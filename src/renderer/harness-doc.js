@@ -76,6 +76,39 @@ const HXD_TIP_LINK_MAC = '⌘+클릭으로 열기';
 // format shortcuts as in Notion: [alt, shift, key code, format]
 const HXD_KEYFMT = [[true, false, 'Digit0', 'para'], [true, false, 'Digit1', 'h1'], [true, false, 'Digit2', 'h2'], [true, false, 'Digit3', 'h3'], [false, true, 'Digit7', 'ol'], [false, true, 'Digit8', 'ul'], [false, true, 'Digit9', 'task'], [true, false, 'Digit8', 'code']];
 
+/* ------------------------------------------------------------------ where the page sits
+ * The 하네스 drawer (an instruction file: rules, saved to disk), or a host of its own: dr.host, the prompt composer's
+ * page (app.js). There every block is a 블록, not a 규칙, and a prompt has no memos, imports or front matter (an agent
+ * reads those lines as words). dr.host: { prompt: true, changed(dr) the text changed, key(e, dr, el) (optional) → true
+ * when it took the key }. The host's window is an overlay: its Esc asks hxdEscape first, its menus open over it.
+ */
+const HXD_PH_BLOCK = '블록을 쓰십시오 · / 를 치면 형식을 고릅니다';
+const HXD_TIP_ADD_BLOCK = '아래에 블록 추가';
+const hxdPrompt = (dr) => !!(dr && dr.host && dr.host.prompt);
+const hxbParseFor = (dr, text) => hxbParse(text, { plain: hxdPrompt(dr) });
+const hxdFormats = (dr) => (hxdPrompt(dr) ? HXD_FORMATS.filter((f) => f.k !== 'memo' && f.k !== 'import') : HXD_FORMATS);
+/** The text changed: the drawer marks it unsaved and paints its outline; a host does what it does. */
+function hxdChangedNow(dr) {
+  if (dr.host) { dr.host.changed(dr); return; }
+  hxDirty(dr);
+  hxPaint(dr);
+}
+const hxdSave = (dr) => { if (!dr.host) hxSave(dr); }; // (a prompt is not a file: Ctrl+S does nothing there)
+/** A rule's / block's menu: in a host's window it opens over that window (which stays open). */
+const hxdOpenMenu = (dr, items, x, y) => openMenu(items, x, y, { over: !!dr.host });
+/** Esc in a host's window: what is open in the page goes first (true; 'pass' when the focused field closes it with its
+ *  own Esc: a code block's editor, the link's address), then the window may close (false). */
+function hxdEscape(dr) {
+  const a = document.activeElement;
+  if (a && a.closest && (a.closest('.hxd-card.editing') || (HXD_BAR && HXD_BAR.contains(a)))) return 'pass';
+  if (HXD_SLASH) { hxdSlashClose(); return true; }
+  if (HXD_LANG) { hxdLangClose(); return true; }
+  if (dr.pick) { hxdPickSet(dr, null); return true; }
+  return false;
+}
+let HXD_HOSTED = null; // the page of a host of its own while it is open (the selection bar follows it)
+const hxdActive = () => (HXD_HOSTED && HXD_HOSTED.el && HXD_HOSTED.el.blocks.isConnected ? HXD_HOSTED : HX.drawer);
+
 /* ------------------------------------------------------------------ a rule's words and format */
 const hxdIsText = (b) => !!b && (b.type === 'item' || b.type === 'para' || b.type === 'heading');
 /** The words of a text rule as markdown (a list item's own words, a paragraph without its indent). */
@@ -191,7 +224,10 @@ const HXD_TPL = document.createElement('template');
 // a mark at the end of a line gets a zero-width space after it, so the caret can sit after the mark (typing there is plain)
 const hxdHTML = (md) => md.split('\n').map((l) => { const x = hxdInline(l); return /<\/(code|strong|em|s|a)>$/.test(x) ? x + HXD_ZW : x; }).join('<br>');
 /** Can these words be shown with their marks and written back exactly? If not, the rule is shown as written. */
-function hxdSafe(md) { HXD_TPL.innerHTML = hxdHTML(md); return hxdMd(HXD_TPL.content) === md; }
+// what the page has no look for, though its words would come back the same: an image (it would read as ! and a link)
+// and a backslash escape (the escaped mark would still be drawn, with its backslash)
+const HXD_UNDRAWN = /!\[[^\]\n]*\]\(|\\[\\`*_{}[\]()#+\-.!>~|]/;
+function hxdSafe(md) { if (HXD_UNDRAWN.test(md)) return false; HXD_TPL.innerHTML = hxdHTML(md); return hxdMd(HXD_TPL.content) === md; }
 const hxdRead = (el) => (el.classList.contains('raw') ? hxdPlain(el) : hxdMd(el)).replace(/\n$/, '');
 
 /* ------------------------------------------------------------------ the caret, counted in visible characters */
@@ -317,16 +353,16 @@ function hxdCut(bs, a, b) {
 function hxdRender(dr, focus) {
   const box = dr.el.blocks;
   dr.cardCommit = null; // (an open card is drawn over: it is gone)
-  if (!dr.blocks || dr.blocksFor !== dr.text) { dr.blocks = hxbParse(dr.text); dr.blocksFor = dr.text; }
+  if (!dr.blocks || dr.blocksFor !== dr.text) { dr.blocks = hxbParseFor(dr, dr.text); dr.blocksFor = dr.text; }
   const bs = dr.blocks;
   const top = box.scrollTop;
   const depth = hxdShape(bs);
   let ln = 1;
   dr.line0 = bs.map((b) => { const s = ln; ln += b.lines.length; return s; });
-  const cx = { changed: hxdChanged(dr), imports: hxdImports(dr) };
+  const cx = { changed: hxdChanged(dr), imports: dr.host ? () => ({}) : hxdImports(dr) };
   let html = '';
   bs.forEach((b, i) => { if (b.type !== 'blank') html += hxdRow(dr, b, i, depth[i], cx); });
-  if (!html) html = `<div class="hxd-empty" data-start>${dr.readonly ? '비어 있습니다' : '여기를 눌러 첫 규칙을 쓰십시오'}</div>${!dr.readonly && hxDraftable(dr.file) ? `<div class="hxd-draftrow hxd-ui"><button type="button" class="hxd-draftbtn" data-draft>${icon('arrowRight')}<span><b>에이전트에게 초안 부탁</b><small>폴더를 살펴보고 이 파일에 씁니다</small></span></button></div>` : ''}`;
+  if (!html) html = `<div class="hxd-empty" data-start>${dr.readonly ? '비어 있습니다' : hxdPrompt(dr) ? '여기를 눌러 첫 블록을 쓰십시오' : '여기를 눌러 첫 규칙을 쓰십시오'}</div>${!dr.readonly && !dr.host && hxDraftable(dr.file) ? `<div class="hxd-draftrow hxd-ui"><button type="button" class="hxd-draftbtn" data-draft>${icon('arrowRight')}<span><b>에이전트에게 초안 부탁</b><small>폴더를 살펴보고 이 파일에 씁니다</small></span></button></div>` : ''}`;
   box.innerHTML = `<div class="hxd-doc${dr.readonly ? ' ro' : ''}">${html}<div class="hxd-tail" data-tail></div></div>`;
   hydrateIcons(box);
   const draft = box.querySelector('[data-draft]');
@@ -348,7 +384,7 @@ function hxdRow(dr, b, i, d, cx) {
   const at = `data-b="${i}"`;
   const chg = cx.changed.add.has(i) ? ' chg' : cx.changed.mod.has(i) ? ' mod' : '';
   const ro = dr.readonly;
-  const gut = ro || b.type === 'front' ? '' : `<span class="hxd-gut hxd-ui" contenteditable="false"><button class="hxd-add" data-add="${i}" tabindex="-1" title="${HXD_TIP_ADD}">${icon('plus')}</button><button class="hxd-grip" data-grip="${i}" tabindex="-1" title="${HXD_TIP_GRIP}">${icon('grip')}</button></span>`;
+  const gut = ro || b.type === 'front' ? '' : `<span class="hxd-gut hxd-ui" contenteditable="false"><button class="hxd-add" data-add="${i}" tabindex="-1" title="${hxdPrompt(dr) ? HXD_TIP_ADD_BLOCK : HXD_TIP_ADD}">${icon('plus')}</button><button class="hxd-grip" data-grip="${i}" tabindex="-1" title="${HXD_TIP_GRIP}">${icon('grip')}</button></span>`;
   const editable = (raw) => (ro ? 'false' : raw ? 'plaintext-only' : 'true');
   if (b.type === 'heading') {
     const w = b.text;
@@ -366,7 +402,7 @@ function hxdRow(dr, b, i, d, cx) {
         : /^\d/.test(b.marker) ? `<span class="hxd-num">${esc(b.marker)}</span>` : `<span class="hxd-dot d${Math.min(2, d)}"></span>`;
       mk = `<span class="hxd-mk hxd-ui" contenteditable="false">${sym}</span>`;
     }
-    return `<div class="hxd-r ${b.type === 'item' ? 'hxd-li' : 'hxd-p'}${ck && ck[1].trim() ? ' done' : ''}${chg}" ${at} style="--d:${d}">${gut}${mk}<div class="hxd-t no-i18n${raw ? ' raw' : ''}${w ? '' : ' empty'}" contenteditable="${editable(raw)}" spellcheck="false" placeholder="${hxdTr(HXD_PH)}"${ck ? ` data-check="${esc(ck[0])}"` : ''}>${raw ? esc(w) : hxdHTML(w)}</div></div>`;
+    return `<div class="hxd-r ${b.type === 'item' ? 'hxd-li' : 'hxd-p'}${ck && ck[1].trim() ? ' done' : ''}${chg}" ${at} style="--d:${d}">${gut}${mk}<div class="hxd-t no-i18n${raw ? ' raw' : ''}${w ? '' : ' empty'}" contenteditable="${editable(raw)}" spellcheck="false" placeholder="${hxdTr(hxdPrompt(dr) ? HXD_PH_BLOCK : HXD_PH)}"${ck ? ` data-check="${esc(ck[0])}"` : ''}>${raw ? esc(w) : hxdHTML(w)}</div></div>`;
   }
   return `<div class="hxd-r hxd-x t-${b.type}${chg}" ${at} style="--d:${d}">${gut}${hxdCard(dr, b, i, cx)}</div>`;
 }
@@ -500,6 +536,7 @@ function hxdLookFresh(dr) {
 }
 /** A small dot at the end of a rule 점검 has something to say about (hover: what). */
 function hxdFlagsPaint(dr) {
+  if (dr.host) return; // (the checks are about files on the map)
   const { dup, secret } = hxdFlagsOf(dr);
   const T = (x) => (window.tr ? window.tr(x) : x);
   for (const row of dr.el.blocks.querySelectorAll('.hxd-r[data-b]')) {
@@ -534,7 +571,7 @@ function hxdChangedPaint(dr, ch = hxdChanged(dr)) {
 }
 /** The outline's row for the section at the top of the page lights up. */
 function hxdSpy(dr) {
-  if (!dr.el || dr.view !== 'blocks' || !dr.line0) return;
+  if (!dr.el || !dr.el.outline || dr.view !== 'blocks' || !dr.line0) return; // (a host has no outline)
   const box = dr.el.blocks;
   const br = box.getBoundingClientRect();
   const heads = [...box.querySelectorAll('.hxd-h')];
@@ -568,7 +605,7 @@ function hxdInput(dr, el, e) {
   const composing = !!(e && e.isComposing);
   let w = hxdRead(el);
   if (!composing) {
-    const a = hxdAuto(b, w, !!el.dataset.check);
+    const a = hxdAuto(b, w, !!el.dataset.check, dr);
     if (a) { const off = Math.max(0, hxdCaret(el) - a.cut); hxdConvert(dr, i, a.fmt, w.slice(a.cut), { off }); return; }
     if (!el.classList.contains('raw') && hxdInlineAuto(el)) w = hxdRead(el);
     hxdSlashCheck(dr, el, w);
@@ -576,30 +613,30 @@ function hxdInput(dr, el, e) {
   const full = (el.dataset.check || '') + w;
   const nb = hxdSet(b, full);
   if (nb === b) return;
-  if (!composing) { const k = hxdHiddenAt(nb); if (k > 0) { hxdSplitHidden(dr, i, nb, k); return; } }
+  if (!composing) { const k = hxdHiddenAt(nb, dr); if (k > 0) { hxdSplitHidden(dr, i, nb, k); return; } }
   hxdMark(dr, i, el);
   dr.blocks[i] = nb;
   dr.text = hxbJoin(dr.blocks);
   dr.blocksFor = dr.text;
   dr.el.ta.value = dr.text;
-  hxDirty(dr);
+  if (dr.host) dr.host.changed(dr); else hxDirty(dr);
   clearTimeout(dr.soon);
   dr.soon = setTimeout(() => {
-    if (HX.drawer !== dr || dr.view !== 'blocks') return;
+    if (hxdActive() !== dr || dr.view !== 'blocks') return;
     let ln = 1;
     dr.line0 = dr.blocks.map((x) => { const s = ln; ln += x.lines.length; return s; });
-    hxPaint(dr);
+    if (!dr.host) hxPaint(dr);
     hxdChangedPaint(dr);
     hxdSpy(dr);
   }, 280);
 }
 /** The line of a text rule (past its first) that would open a code block or a memo, or -1. */
-function hxdHiddenAt(nb) {
+function hxdHiddenAt(nb, dr) {
   if (nb.type !== 'para' && nb.type !== 'item') return -1;
   for (let k = 1; k < nb.lines.length; k++) {
     const l = nb.lines[k];
     if (HXB_FENCE.test(l)) return k;
-    if (l.trim().startsWith('<!--') && !nb.lines.slice(k).join('\n').includes('-->')) return k;
+    if (!hxdPrompt(dr) && l.trim().startsWith('<!--') && !nb.lines.slice(k).join('\n').includes('-->')) return k;
   }
   return -1;
 }
@@ -607,7 +644,7 @@ function hxdHiddenAt(nb) {
 function hxdSplitHidden(dr, i, nb, k) {
   const lead = nb.type === 'item' ? nb.indent + nb.marker.length + nb.gap.length : hxbLead(nb);
   const head = { ...nb, lines: nb.lines.slice(0, k) };
-  let add = hxdSealed(hxbParse(nb.lines.slice(k).map((l) => hxbDedent(l, lead)).join('\n')));
+  let add = hxdSealed(hxbParseFor(dr, nb.lines.slice(k).map((l) => hxbDedent(l, lead)).join('\n')));
   if (lead) add = hxbShift(add, lead);
   const bs = dr.blocks.slice();
   bs.splice(i, 1, head, ...add);
@@ -625,12 +662,12 @@ function hxdMark(dr, i, el) {
   dr.redo = [];
   dr.typing = { i, t: now };
 }
-function hxdAuto(b, w, checked) {
+function hxdAuto(b, w, checked, dr) {
   if (b.type === 'heading' && !/^#{1,3} /.test(w)) return null;
   const now = hxdFmt(b);
   for (const [re, fmt] of HXD_AUTO) {
     const m = re.exec(w);
-    if (!m || fmt === now || (fmt === 'task' && checked)) continue;
+    if (!m || fmt === now || (fmt === 'task' && checked) || (fmt === 'memo' && hxdPrompt(dr))) continue;
     return { fmt, cut: m[0].length };
   }
   return null;
@@ -1018,7 +1055,7 @@ function hxdPickText(dr) {
 function hxdPasteAfter(dr, end, text) {
   const t = String(text || '').replace(/\r\n/g, '\n').replace(/^\n+|\n+$/g, '');
   if (!t) return;
-  const add = hxdSealed(hxbParse(t));
+  const add = hxdSealed(hxbParseFor(dr, t));
   const bs = dr.blocks.slice();
   bs.splice(end, 0, ...add);
   const j = hxdSpace(bs, end, end + add.length - 1);
@@ -1059,7 +1096,7 @@ function hxdPickKey(dr, e) {
   if (ctrl && lk === 'a') { hxdPickSet(dr, rows[0], rows[rows.length - 1]); return true; }
   if (ctrl && k === '/') { const r = dr.el.blocks.querySelector(`.hxd-r[data-b="${a}"]`).getBoundingClientRect(); hxdMenu(dr, a, r.left, r.bottom + 4); return true; }
   if (ctrl && (lk === 'z' || lk === 'y')) { hxbUndo(dr, lk === 'y' || e.shiftKey); return true; }
-  if (ctrl && lk === 's') { hxSave(dr); return true; }
+  if (ctrl && lk === 's') { hxdSave(dr); return true; }
   return k.length === 1 && !ctrl; // typed letters do nothing while rules are picked
 }
 
@@ -1070,8 +1107,8 @@ function hxdMenu(dr, i, x, y) {
   const run = hxdPickRun(dr);
   if (run && i >= run[0] && i < run[1] && hxdRowIdx(dr).filter((r) => r >= run[0] && r < run[1]).length > 1) { // several picked: what applies to them all
     const [a, end] = run;
-    openMenu([
-      { label: '형식' }, ...HXD_FORMATS.filter((f) => hxdTextFmt(f.k)).map((f) => ({ icon: f.icon, text: f.text, hint: f.mark, run: () => hxdTurnRun(dr, a, end, f.k) })), '-',
+    hxdOpenMenu(dr, [
+      { label: '형식' }, ...hxdFormats(dr).filter((f) => hxdTextFmt(f.k)).map((f) => ({ icon: f.icon, text: f.text, hint: f.mark, run: () => hxdTurnRun(dr, a, end, f.k) })), '-',
       { icon: 'arrowUp', text: '위로', hint: 'Alt+↑', run: () => hxdMoveRun(dr, a, end, -1, 'pick') },
       { icon: 'arrowDown', text: '아래로', hint: 'Alt+↓', run: () => hxdMoveRun(dr, a, end, 1, 'pick') },
       { icon: 'arrowRight', text: '들여쓰기', hint: 'Tab', run: () => hxdIndentRun(dr, a, end, 1, 'pick') },
@@ -1084,8 +1121,8 @@ function hxdMenu(dr, i, x, y) {
     return;
   }
   const now = hxdFmt(b);
-  const fmts = b.type === 'front' || b.type === 'table' || b.type === 'quote' ? [] : HXD_FORMATS;
-  openMenu([
+  const fmts = b.type === 'front' || b.type === 'table' || b.type === 'quote' ? [] : hxdFormats(dr);
+  hxdOpenMenu(dr, [
     ...(fmts.length ? [{ label: '형식' }, ...fmts.map((f) => ({ icon: f.icon, text: f.text, hint: f.mark, cls: f.k === now ? 'hxd-on' : '', run: () => hxdConvert(dr, i, f.k) })), '-'] : []),
     ...(b.type === 'front' ? [] : [
       { icon: 'arrowUp', text: '위로', hint: 'Alt+↑', run: () => hxdMove(dr, i, -1, 'end') },
@@ -1122,7 +1159,7 @@ function hxdSlashCheck(dr, el, w, soft) {
 function hxdSlashItems() {
   const q = (HXD_SLASH.q || '').toLowerCase();
   const shown = (t) => (window.tr ? window.tr(t) : t).toLowerCase();
-  return HXD_FORMATS.filter((f) => !q || shown(f.text).includes(q) || f.text.includes(q) || f.words.split(' ').some((x) => x.startsWith(q)));
+  return hxdFormats(HXD_SLASH.dr).filter((f) => !q || shown(f.text).includes(q) || f.text.includes(q) || f.words.split(' ').some((x) => x.startsWith(q)));
 }
 function hxdSlashPaint() {
   const st = HXD_SLASH;
@@ -1210,7 +1247,7 @@ function hxdLinkAsk() {
 }
 function hxdBarUpdate() {
   if (HXD_BAR && HXD_BAR.linking) return;
-  const dr = HX.drawer;
+  const dr = hxdActive();
   const s = getSelection();
   if (!dr || !dr.el || dr.view !== 'blocks' || dr.readonly || !s.rangeCount || s.isCollapsed) { hxdBarHide(); return; }
   const r = s.getRangeAt(0);
@@ -1233,7 +1270,7 @@ function hxdBarUpdate() {
   if (top < box.top + 2) top = rect.bottom + 8;
   Object.assign(HXD_BAR.style, { left: `${Math.max(box.left + 6, Math.min(rect.left + rect.width / 2 - bw / 2, innerWidth - bw - 8))}px`, top: `${top}px` });
 }
-document.addEventListener('selectionchange', () => { if (HX.open || HX_ONLY) requestAnimationFrame(hxdBarUpdate); });
+document.addEventListener('selectionchange', () => { if (HX.open || HX_ONLY || HXD_HOSTED) requestAnimationFrame(hxdBarUpdate); });
 
 /* ------------------------------------------------------------------ a code block's language, picked from a list */
 const HXD_LANGS = ['bash', 'sh', 'powershell', 'cmd', 'ts', 'tsx', 'js', 'jsx', 'json', 'jsonc', 'yaml', 'toml', 'ini', 'python', 'go', 'rust', 'java', 'kotlin', 'swift', 'c', 'cpp', 'csharp', 'php', 'ruby', 'sql', 'graphql', 'html', 'css', 'scss', 'xml', 'markdown', 'diff', 'dockerfile', 'makefile', 'text'];
@@ -1509,8 +1546,9 @@ function hxdEditCard(dr, i, at) {
 /* ------------------------------------------------------------------ keys, clicks, the handle */
 function hxdKey(dr, el, e) {
   e.stopPropagation(); // what is typed here never reaches the app shortcuts or the terminal
-  if (S.overlay) { if (/^(Enter|Tab|Arrow)/.test(e.key)) e.preventDefault(); return; }
+  if (S.overlay && !dr.host) { if (/^(Enter|Tab|Arrow)/.test(e.key)) e.preventDefault(); return; } // (a host's page is the overlay itself)
   if (hxdSlashKey(e)) return;
+  if (dr.host && dr.host.key && dr.host.key(e, dr, el)) return;
   const k = e.key;
   const ctrl = modKey(e);
   const lk = k.toLowerCase();
@@ -1518,7 +1556,7 @@ function hxdKey(dr, el, e) {
   const b = dr.blocks[i];
   if (!b) return;
   if (ctrl && e.shiftKey && lk === 's') { e.preventDefault(); hxdToggle(el, 's'); return; }
-  if (ctrl && lk === 's') { e.preventDefault(); hxSave(dr); return; }
+  if (ctrl && lk === 's') { e.preventDefault(); hxdSave(dr); return; }
   if (ctrl && (lk === 'z' || lk === 'y') && !e.isComposing) { e.preventDefault(); hxbUndo(dr, lk === 'y' || e.shiftKey); return; }
   if (e.isComposing || k === 'Process') { // Enter / Tab pressed while a syllable is being composed: done once it is in
     if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Tab') { e.preventDefault(); dr.afterIme = { code: e.code, shift: e.shiftKey }; }
@@ -1686,7 +1724,7 @@ function hxdPaste(dr, el, e) {
   }
   const [left, right] = hxdSplit(el);
   const pre = el.dataset.check || '';
-  let add = hxdSealed(hxbParse(text.replace(/^\n+|\n+$/g, '')));
+  let add = hxdSealed(hxbParseFor(dr, text.replace(/^\n+|\n+$/g, '')));
   if (b.type === 'item' && add.length && hxbLead(add[0]) === 0) add = hxbShift(add, b.indent);
   const bs = dr.blocks.slice();
   let at = i + 1;
@@ -1755,6 +1793,7 @@ function hxdWire(dr) {
     if (el) { hxdKey(dr, el, e); return; }
     if (e.target.closest('textarea, input')) return;
     if (dr.pick && !dr.readonly && !e.isComposing) { e.stopPropagation(); if (hxdPickKey(dr, e)) e.preventDefault(); return; }
+    if (dr.host && dr.host.key && dr.host.key(e, dr, null)) { e.stopPropagation(); return; } // (the page itself has the focus: send, close)
     e.stopPropagation();
     const k = e.key.toLowerCase();
     if (modKey(e) && (k === 'z' || k === 'y')) { e.preventDefault(); hxbUndo(dr, k === 'y' || e.shiftKey); }

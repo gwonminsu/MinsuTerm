@@ -1,5 +1,5 @@
 'use strict';
-/* global HX, hxDirty, hxPaint, hxdRender, hxdWhere */
+/* global hxdChangedNow, hxbParseFor, hxdRender, hxdWhere */
 
 /*
  * 하네스 보기 · the file model under the 규칙 view (harness-doc.js): an instruction file as blocks — titles, list items,
@@ -20,16 +20,17 @@ const HXB_HEAD = /^(#{1,6})\s+(.*?)(?:\s+#+)?\s*$/; // (closing #s only after a 
 const HXB_HR = /^ {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$/;
 const hxbIndent = (s) => s.replace(/\t/g, '  ').length;
 
-/** Markdown → blocks [{ type, lines, … }]; joining every block's lines with \n gives the text back exactly. */
-function hxbParse(text) {
+/** Markdown → blocks [{ type, lines, … }]; joining every block's lines with \n gives the text back exactly.
+ *  plain (a prompt, not an instruction file): no front matter, memos or imports — an agent reads those lines as words. */
+function hxbParse(text, { plain = false } = {}) {
   const lines = String(text).split('\n');
   const blocks = [];
   let i = 0;
-  if (/^---\s*$/.test(lines[0] || '')) {
+  if (!plain && /^---\s*$/.test(lines[0] || '')) {
     const j = lines.findIndex((l, k) => k > 0 && k < 80 && /^---\s*$/.test(l));
     if (j > 0) { blocks.push({ type: 'front', lines: lines.slice(0, j + 1) }); i = j + 1; }
   }
-  const special = (l) => !l.trim() || HXB_FENCE.test(l) || HXB_HEAD.test(l) || HXB_ITEM.test(l) || l.trim().startsWith('<!--') || /^\s*\|/.test(l) || /^\s*>/.test(l) || /^\s*@\S+\s*$/.test(l);
+  const special = (l) => !l.trim() || HXB_FENCE.test(l) || HXB_HEAD.test(l) || HXB_ITEM.test(l) || (!plain && l.trim().startsWith('<!--')) || /^\s*\|/.test(l) || /^\s*>/.test(l) || (!plain && /^\s*@\S+\s*$/.test(l));
   while (i < lines.length) {
     const l = lines[i];
     if (!l.trim()) { blocks.push({ type: 'blank', lines: [l] }); i++; continue; }
@@ -43,7 +44,7 @@ function hxbParse(text) {
       continue;
     }
     const close = l.indexOf('-->');
-    if (l.trim().startsWith('<!--') && !(close >= 0 && l.slice(close + 3).trim())) {
+    if (!plain && l.trim().startsWith('<!--') && !(close >= 0 && l.slice(close + 3).trim())) {
       let j = i;
       while (j < lines.length && !lines[j].includes('-->')) j++;
       blocks.push({ type: 'comment', lines: lines.slice(i, Math.min(j + 1, lines.length)) });
@@ -65,7 +66,7 @@ function hxbParse(text) {
       i = j;
       continue;
     }
-    if (/^\s*@\S+\s*$/.test(l)) { blocks.push({ type: 'import', lines: [l] }); i++; continue; }
+    if (!plain && /^\s*@\S+\s*$/.test(l)) { blocks.push({ type: 'import', lines: [l] }); i++; continue; }
     if (/^\s*\|/.test(l)) { let j = i; while (j < lines.length && /^\s*\|/.test(lines[j])) j++; blocks.push({ type: 'table', lines: lines.slice(i, j) }); i = j; continue; }
     if (/^\s*>/.test(l)) { let j = i; while (j < lines.length && /^\s*>/.test(lines[j])) j++; blocks.push({ type: 'quote', lines: lines.slice(i, j) }); i = j; continue; }
     let j = i + 1;
@@ -215,8 +216,7 @@ function hxbApply(dr, blocks, { focus = null, renumber = true, quiet = false } =
     dr.redo = [];
     dr.text = next;
     dr.el.ta.value = next;
-    hxDirty(dr);
-    hxPaint(dr);
+    hxdChangedNow(dr);
   }
   dr.blocks = bs;
   dr.blocksFor = dr.text;
@@ -231,11 +231,10 @@ function hxbUndo(dr, redo) {
   const s = typeof st === 'string' ? { text: st, focus: null } : st;
   dr.text = s.text;
   dr.el.ta.value = dr.text;
-  dr.blocks = hxbParse(dr.text);
+  dr.blocks = hxbParseFor(dr, dr.text);
   dr.blocksFor = dr.text;
   dr.typing = null;
-  hxDirty(dr);
-  hxPaint(dr);
+  hxdChangedNow(dr);
   if (dr.view === 'blocks') {
     hxdRender(dr, s.focus);
     if (!dr.el.blocks.contains(document.activeElement)) dr.el.blocks.focus({ preventScroll: true }); // (keys go on working: Ctrl+Z again)

@@ -1246,6 +1246,21 @@ function subagentLine(agent, c, line) {
     while ((m = re.exec(line))) { seen.add(m[1]); end(m[1], m[2]); }
     const re2 = /<tool-use-id>([^<]+)<\/tool-use-id>/g;
     while ((m = re2.exec(line))) if (!seen.has(m[1])) end(m[1], 'completed');
+    // a run that went on by itself (to take a message queued for it as it finished) has no call of its own: its notice
+    // names only the task, the sub-agent's id. The same notice is written several times (queued, taken, shown):
+    // count each once, or a later copy would end the next run.
+    for (const part of line.split('<task-notification>').slice(1)) {
+      const blk = part.split('</task-notification>')[0];
+      if (blk.includes('<tool-use-id>')) continue;
+      const t = /<task-id>([^<]+)<\/task-id>/.exec(blk), st = /<status>([^<]+)<\/status>/.exec(blk);
+      if (!t) continue;
+      const key = require('crypto').createHash('sha1').update(blk).digest('base64');
+      if (!c.notes) c.notes = new Set();
+      if (c.notes.has(key)) continue;
+      c.notes.add(key);
+      if (c.notes.size > 200) c.notes.delete(c.notes.values().next().value);
+      for (const x of map.values()) if (x.agentId === t[1] && x.status === 'running') end(x.id, st ? st[1] : 'completed');
+    }
   }
   // The main agent answering again means every foreground call of its earlier message is over. One still marked
   // running lost its result (the app or the tab was closed in the middle of it): forget it, or it would hold the
@@ -1282,7 +1297,7 @@ function subagentLine(agent, c, line) {
       } else if (q.name === 'SendMessage' && inp.to) {
         // to a sub-agent that had finished, it starts another run (its result says so); the run shows as that agent
         const to = String(inp.to), was = [...map.values()].reverse().find((x) => x.agentId && (x.agentId === to || x.agentId.startsWith(to)));
-        map.set(q.id, { id: q.id, kind: was ? was.kind : 'agent', name: was ? was.name : '', status: 'running', start, end: 0, msg, resume: to, look: was ? was.look || was.id : '' });
+        map.set(q.id, { id: q.id, kind: was ? was.kind : 'agent', name: was ? was.name : '', status: 'running', start, end: 0, msg, resume: to, look: was ? was.look || was.id : '', wasId: was ? was.agentId : '' });
       } else if (inp.run_in_background === true) { // a shell command left running in the background
         map.set(q.id, { id: q.id, kind: 'shell', name: String(inp.description || inp.command || '').replace(/\s+/g, ' ').slice(0, 60), status: 'running', start, end: 0, msg, bg: true, shell: true, cmd: String(inp.command || ''), tool: String(q.name || '') });
       } else if (q.name === 'TaskStop' || q.name === 'KillShell' || q.name === 'KillBash') {
@@ -1294,9 +1309,14 @@ function subagentLine(agent, c, line) {
     for (const q of content) {
       if (q.type !== 'tool_result' || !map.has(q.tool_use_id)) continue;
       const x = map.get(q.tool_use_id), r = o.toolUseResult || {};
-      if (x.resume) { // a message: only one that woke a finished sub-agent starts a run of its own
+      if (x.resume) { // a message: one that woke a finished sub-agent starts a run of its own
         const id = r.resumedAgentId || r.revivedAgentId;
-        if (id && !q.is_error) { x.bg = true; x.agentId = String(id); } else map.delete(x.id);
+        if (id && !q.is_error) { x.bg = true; x.agentId = String(id); continue; }
+        // one queued for a sub-agent ("Message queued for delivery … at its next tool round") says it is at work. With
+        // no run of it running here, it went on by itself to take an earlier queued message (no record of that start)
+        // or was launched before what was read: the run shows from this message on.
+        const aid = x.wasId || (/^a[0-9a-f]{16}$/.test(x.resume) ? x.resume : '');
+        if (aid && !q.is_error && r.success !== false && ![...map.values()].some((y) => y !== x && y.agentId === aid && y.status === 'running')) { x.bg = true; x.agentId = aid; } else map.delete(x.id);
         continue;
       }
       if (x.shell) { if (q.is_error || !r.backgroundTaskId) { x.status = 'failed'; x.end = c.live ? Date.now() : 0; } else x.taskId = String(r.backgroundTaskId); continue; } // started: it goes on
@@ -1472,6 +1492,15 @@ function subagents(agent, cwd, id, since = 0) {
   for (const x of c.map.values()) {
     if (x.agentId && latest.get(x.agentId) !== x.id) continue;
     if (x.status === 'running' && x.bg && x.agentId) { // still writing its own transcript?
+      if (!x.name && !x.metaRead) { // launched before what was read: its name, kind and first call from its meta file
+        x.metaRead = true;
+        try {
+          const m = JSON.parse(fs.readFileSync(path.join(path.dirname(file), id, 'subagents', `agent-${x.agentId}.meta.json`), 'utf8'));
+          x.name = String(m.description || '').slice(0, 60);
+          if (x.kind === 'agent' && m.agentType) x.kind = String(m.agentType);
+          if (!x.look && m.toolUseId) x.look = String(m.toolUseId);
+        } catch { /* none */ }
+      }
       try {
         if (now - fs.statSync(path.join(path.dirname(file), id, 'subagents', `agent-${x.agentId}.jsonl`)).mtimeMs > SUB_LOST) { c.map.delete(x.id); continue; }
       } catch { // not there (yet) — and never, for a copied session: its sub-agents ran under the session it was copied from

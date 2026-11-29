@@ -889,6 +889,24 @@ body.grabbing, body.grabbing * { cursor: grabbing !important; }
 .composer-target .ico { width: 14px; height: 14px; }
 .composer-target.claude .ico { color: var(--claude); }
 .composer-target.codex .ico { color: var(--codex); }
+/* composer: 블록 (the 하네스 규칙 view's page, harness-doc.js) or 원문 (the textarea), in the same place */
+.composer-top { display: flex; justify-content: flex-end; margin: -4px 0 8px; }
+.composer-field .composer-blocks {
+  display: block; height: min(380px, 52vh); resize: vertical; padding: 16px 18px 0 0;
+  background: var(--bg); border: 1px solid var(--border-strong); border-radius: 10px;
+}
+.composer-field .composer-blocks:focus-within { border-color: var(--violet); box-shadow: 0 0 0 3px var(--violet-soft); }
+/* a narrow margin: the handles (+ and ⠿, on hover) are smaller here than in the 하네스 drawer */
+.composer-blocks .hxd-doc { max-width: none; padding-left: 38px; }
+.composer-blocks .hxd-gut { left: -37px; gap: 0; }
+.composer-blocks .hxd-gut button { width: 18px; height: 24px; border-radius: 5px; }
+.composer-blocks .hxd-gut .ico { width: 14px; height: 14px; }
+.composer-blocks .hxd-tail { min-height: 40px; }
+/* (the field's own textarea only: a code block's editor in the page is a textarea too) */
+.composer-field.raw .composer-blocks, .composer-field:not(.raw) > textarea { display: none; }
+/* the terminal's cursor is drawn over the words (composerDeco): the native caret stays out of sight */
+.composer-field.deco .hxd-t { caret-color: transparent; }
+.composer:not(.blocks) .composer-hint-b { display: none; }
 
 /* drop overlay */
 .drop-hint {

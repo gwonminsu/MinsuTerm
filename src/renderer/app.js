@@ -9254,6 +9254,7 @@ function hxAppKey(e) {
 function closeOverlay() {
   if (!S.overlay) return;
   const o = S.overlay;
+  if (o.sub) { o.sub.cleanup(); o.sub.nodes.forEach((n) => n.remove()); o.sub = null; } // (a menu opened over it goes with it)
   S.overlay = null;
   o.cleanup?.();
   o.nodes.forEach((n) => n.remove());
@@ -9265,29 +9266,37 @@ function closeOverlay() {
 /** Where the focus was before a menu or dialog took it (kept across one overlay replacing another). */
 const overlayBack = () => (S.overlay ? S.overlay.back : document.activeElement);
 
-function openMenu(items, x, y) {
-  const back = overlayBack();
-  closeOverlay();
+/**
+ * A menu at x, y. over: opened from inside the window that is open (the prompt composer's block menu), it sits on top
+ * of that window and closes alone (S.overlay.sub); otherwise it takes the place of whatever overlay was open.
+ */
+function openMenu(items, x, y, { over = false } = {}) {
+  const sub = over && !!S.overlay;
+  const back = sub ? document.activeElement : overlayBack(); // (over a window: back to where it was in that window)
+  if (sub) closeSubMenu(); else closeOverlay();
+  const close = sub ? closeSubMenu : closeOverlay;
   const scrim = h('div');
-  scrim.style.cssText = 'position:fixed;inset:0;z-index:99';
+  scrim.style.cssText = `position:fixed;inset:0;z-index:${sub ? 219 : 99}`;
   const menu = h('div', 'menu');
+  if (sub) menu.style.zIndex = '220';
   for (const it of items) {
     if (it === '-') { menu.appendChild(h('div', 'menu-sep')); continue; }
     if (it.label && !it.run) { menu.appendChild(h('div', 'menu-label', esc(it.label))); continue; }
     const b = h('button', 'menu-item' + (it.danger ? ' danger' : '') + (it.cls ? ' ' + it.cls : ''), `${it.icon ? icon(it.icon) : '<span style="width:15px"></span>'}<span>${esc(it.text)}</span>${it.hint ? `<span class="hint">${esc(it.hint)}</span>` : ''}`);
     if (it.disabled) b.disabled = true;
-    b.addEventListener('click', () => { closeOverlay(); it.run(); });
+    b.addEventListener('click', () => { close(); it.run(); });
     menu.appendChild(b);
   }
-  scrim.addEventListener('pointerdown', () => closeOverlay());
-  scrim.addEventListener('contextmenu', (e) => { e.preventDefault(); closeOverlay(); });
+  // (over a window: a press beside the menu only closes it, the caret stays where it was writing)
+  scrim.addEventListener('pointerdown', (e) => { if (sub) e.preventDefault(); close(); });
+  scrim.addEventListener('contextmenu', (e) => { e.preventDefault(); close(); });
   overlayRoot.append(scrim, menu);
   const r = menu.getBoundingClientRect();
   menu.style.left = `${Math.max(6, Math.min(x, innerWidth - r.width - 6))}px`;
   menu.style.top = `${Math.max(6, Math.min(y, innerHeight - r.height - 6))}px`;
   // stopPropagation: focus is still in the terminal (a right-click doesn't move it), which would send this Esc to the agent
   const onKey = (e) => {
-    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeOverlay(); return; }
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); return; }
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
       e.stopPropagation();
@@ -9305,7 +9314,18 @@ function openMenu(items, x, y) {
   };
   menu.addEventListener('pointermove', () => menu.querySelectorAll('.menu-item.focus').forEach((x) => x.classList.remove('focus')));
   window.addEventListener('keydown', onKey, true);
-  S.overlay = { nodes: [scrim, menu], back, cleanup: () => window.removeEventListener('keydown', onKey, true) };
+  const o = { nodes: [scrim, menu], back, cleanup: () => window.removeEventListener('keydown', onKey, true) };
+  if (sub) S.overlay.sub = o; else S.overlay = o;
+}
+/** A menu opened over the window (openMenu over): it goes, the window stays. */
+function closeSubMenu() {
+  const s = S.overlay && S.overlay.sub;
+  if (!s) return false;
+  S.overlay.sub = null;
+  s.cleanup();
+  s.nodes.forEach((n) => n.remove());
+  if (s.back && s.back.isConnected && document.activeElement !== s.back) s.back.focus({ preventScroll: true }); // (what was being written keeps the caret)
+  return true;
 }
 
 function agentQuickItems(t) {
@@ -10354,6 +10374,8 @@ function openModal({ title, body, foot, width }) {
   scrim.addEventListener('pointerdown', () => closeOverlay());
   const onKey = (e) => {
     if (e.key === 'Tab') { // Tab goes round inside the window (and its open dropdown), never out to the page behind
+      if (S.overlay?.sub) { e.preventDefault(); return; } // (a menu over it: Tab stays put)
+      if (document.activeElement && document.activeElement.isContentEditable) return; // a page that writes takes Tab itself (the composer's blocks nest)
       const stops = (S.overlay ? S.overlay.nodes : [m]).flatMap((n) => [...n.querySelectorAll('button, input, select, textarea, [tabindex]')])
         .filter((el) => !el.disabled && el.tabIndex >= 0 && el.offsetParent);
       const at = document.activeElement;
@@ -10361,9 +10383,12 @@ function openModal({ title, body, foot, width }) {
       return;
     }
     if (e.key !== 'Escape' || e.isComposing) return;
+    if (closeSubMenu()) { e.preventDefault(); e.stopPropagation(); return; } // a menu opened over the window goes first
+    const hook = S.overlay?.escHook?.();
+    if (hook === 'pass') return; // the field with the focus closes what it has open with its own Esc
     e.preventDefault();
     e.stopPropagation();
-    if (S.overlay?.escHook?.()) return; // e.g. close an open dropdown first
+    if (hook) return; // e.g. close an open dropdown first
     closeOverlay();
   };
   window.addEventListener('keydown', onKey, true);
@@ -10412,12 +10437,128 @@ function promptDialog(title, value, cb) {
 const drafts = new Map();
 
 /**
- * Input decorations of the terminal, applied to the composer textarea:
- * cursor style / colour, typing effect at the caret, typing sounds.
+ * Input decorations of the terminal, applied to the composer: cursor style / colour, typing effect at the caret,
+ * typing sounds. src says where the caret is and what the cursor's box covers, in px from the field's top left corner
+ * (the fx canvas covers the field): the textarea (원문, composerTextCaret) or the page of blocks (블록, composerBlocksCaret).
  */
-function composerDeco(field, ta) {
+function composerDeco(field, src) {
   const st = S.settings;
-  // where the caret is, measured with a mirror of the textarea's text
+  /*
+   * The cursor: every kind drawn as in the terminal (the native caret has neither the 커서 style's width nor 깜빡임), in
+   * a box over the text inside its border. The box clips it: what a cursor spreads round the caret (레이더's
+   * screen, 십자선's lines, 등대's beam, 후광's pillar of light …) stays in the composer, as the terminal's stays in its
+   * pane, and --pl / --pr / --pt / --pb tell it how far the box reaches (paneReach).
+   */
+  const kind = st.cursorStyle || 'bar';
+  const native = NATIVE_CURSORS[kind];
+  const th = currentTheme();
+  const acc = (window.ACCENTS[st.accent] || window.ACCENTS.violet).c[0];
+  const color = st.cursorColor === 'accent' ? acc : st.cursorColor === 'white' ? (isLight() ? '#1f2430' : '#ffffff') : th.cursor;
+  src.hideNative();
+  const box = h('div', 'composer-curbox');
+  const cur = h('div', `mt-cursor kind-${kind}`);
+  cursorArt(cur, kind);
+  if (native) cur.style.setProperty('--cc', color); // bars / block / underline follow 커서 색 like in the terminal
+  box.appendChild(cur);
+  field.appendChild(box);
+  for (const f of window.CURSOR_INIT || []) f(cur); // cursors that watch their own moves (혜성's tail, 운석's sparks: fx/cursor-up-c.js)
+  let last = '', boxGeo = '', reach = '';
+  let moveTimer = null;
+  const place = () => {
+    const a = src.area();
+    const geo = `${a.x} ${a.y} ${a.w} ${a.h}`;
+    if (geo !== boxGeo) { boxGeo = geo; Object.assign(box.style, { left: `${a.x}px`, top: `${a.y}px`, width: `${a.w}px`, height: `${a.h}px` }); }
+    // like the terminal's: dimmed and held still while the text or the window has no focus; out of sight (its
+    // animations held where they are, not restarted) during a selection, or while its line is scrolled away
+    const focused = src.focused() && document.hasFocus();
+    const blink = st.cursorBlink && !SELF_ANIMATED_CURSORS.includes(kind);
+    const p = src.caret();
+    if (!p) { cur.className = `mt-cursor kind-${kind} off${focused ? '' : ' blurred'}`; return; } // (the caret is in no words: a code block's own editor)
+    const dpr = window.devicePixelRatio || 1;
+    const x = Math.round((p.x - a.x) * dpr) / dpr, y = Math.round((p.y - a.y) * dpr) / dpr; // on whole device pixels: a 1 px bar stays sharp
+    const off = src.selecting() || y + p.lh <= 0 || y >= a.h;
+    cur.className = `mt-cursor kind-${kind}${off ? ' off' : ''}${focused ? '' : ' blurred'}${blink ? ' blink' : ''}${cur.classList.contains('moving') ? ' moving' : ''}`;
+    cur.style.width = `${p.ch}px`;
+    cur.style.height = `${p.lh}px`;
+    const r = [x, a.w - x, y, a.h - y].map((v) => `${+v.toFixed(1)}px`);
+    if (r.join(' ') !== reach) { reach = r.join(' '); ['--pl', '--pr', '--pt', '--pb'].forEach((k, j) => cur.style.setProperty(k, r[j])); }
+    const pos = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+    if (pos !== last) {
+      last = pos;
+      cur.style.transform = pos;
+      for (const f of window.CURSOR_MOVE || []) f(cur, x, y);
+      cur.classList.add('moving');
+      clearTimeout(moveTimer);
+      moveTimer = setTimeout(() => cur.classList.remove('moving'), 260);
+    }
+  };
+  let raf = 0;
+  const schedule = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; place(); }); };
+  for (const ev of src.events) src.el.addEventListener(ev, schedule);
+  document.addEventListener('selectionchange', schedule);
+  window.addEventListener('focus', schedule); // the window's focus: dimmed like the terminal's cursor
+  window.addEventListener('blur', schedule);
+  const ro = new ResizeObserver(schedule);
+  ro.observe(src.el);
+  setTimeout(schedule, 30);
+
+  // typing effect at the caret (the canvas covers the field: the same px as the caret's)
+  let fx = null;
+  let canvas = null;
+  const fxKind = st.typingFx;
+  if (fxKind && fxKind !== 'none') {
+    canvas = h('canvas', 'composer-fx');
+    field.appendChild(canvas);
+    fx = createFx(canvas);
+    const size = () => fx.size(canvas.clientWidth, canvas.clientHeight);
+    new ResizeObserver(size).observe(canvas);
+    size();
+  }
+  const burst = (enter, text) => {
+    if (!fx) return;
+    const at = enter ? src.enterRow() : null;
+    if (enter && !at) return;
+    requestAnimationFrame(() => {
+      if (at) { fx.burst(fxKind, at.x, at.y, { enter, k: st.typingFxIntensity, cw: at.cw, ch: at.ch, text, pre: at.pre, line: at.line }); return; }
+      const p = src.caret(); // the key has gone in: the caret is just after what was typed
+      if (!p) return;
+      // Korean (IME) keys arrive as "Process": use the character now just before the caret
+      const shown = text ?? src.lastChar();
+      fx.burst(fxKind, p.x + p.ch / 2, p.y + p.lh / 2, { enter, k: st.typingFxIntensity, cw: p.ch, ch: p.lh, text: shown });
+    });
+  };
+
+  return {
+    key(e) {
+      if (SILENT_KEYS.has(e.key) || e.key === 'Escape') return;
+      if ((e.ctrlKey || e.metaKey) && e.key !== 'Enter') return; // shortcuts are not typing
+      if (/^(Arrow|Page|Home|End|Tab|F\d)/.test(e.key)) return;
+      let k = 'key';
+      if (e.key === 'Enter') k = modKey(e) ? 'enter' : 'newline';
+      else if (e.key === ' ' || e.code === 'Space') k = 'space';
+      else if (e.key === 'Backspace' || e.key === 'Delete') k = 'back';
+      const snd = st.typingSound;
+      if (snd && snd !== 'none') playKeySound(snd, k, !e.repeat);
+      if (k !== 'enter') burst(k === 'newline', e.key.length === 1 ? e.key : KEY_GLYPHS[e.key] ? e.key : jamoFor(e)); // Korean: the 자모 itself
+    },
+    stop() {
+      fx?.stop();
+      ro.disconnect();
+      for (const ev of src.events) src.el.removeEventListener(ev, schedule);
+      document.removeEventListener('selectionchange', schedule);
+      window.removeEventListener('focus', schedule);
+      window.removeEventListener('blur', schedule);
+      clearTimeout(moveTimer);
+      cancelAnimationFrame(raf);
+      box.remove();
+      canvas?.remove();
+      src.stop();
+    },
+  };
+}
+
+/** The caret in the composer's textarea (원문), measured with a mirror of its text. */
+function composerTextCaret(field, ta) {
   const mirror = h('div', 'composer-mirror no-i18n'); // a copy of what is being typed: translating it would move the measured caret
   field.appendChild(mirror);
   let advFont = '', adv = 0;
@@ -10447,136 +10588,129 @@ function composerDeco(field, ta) {
     const mr = mirror.getBoundingClientRect(), kr = mark.getBoundingClientRect(), z = mr.width / mirror.offsetWidth || 1;
     return { x: ta.offsetLeft + (kr.left - mr.left) / z - ta.scrollLeft, y: ta.offsetTop + (kr.top - mr.top) / z - ta.scrollTop, lh, ch: adv || parseFloat(cs.fontSize) * 0.6 };
   };
-
-  /*
-   * The cursor: every kind drawn as in the terminal (the native caret has neither the 커서 style's width nor 깜빡임), in
-   * a box over the textarea inside its border. The box clips it: what a cursor spreads round the caret (레이더's
-   * screen, 십자선's lines, 등대's beam, 후광's pillar of light …) stays in the composer, as the terminal's stays in its
-   * pane, and --pl / --pr / --pt / --pb tell it how far the box reaches (paneReach).
-   */
-  const kind = st.cursorStyle || 'bar';
-  const native = NATIVE_CURSORS[kind];
-  const th = currentTheme();
-  const acc = (window.ACCENTS[st.accent] || window.ACCENTS.violet).c[0];
-  const color = st.cursorColor === 'accent' ? acc : st.cursorColor === 'white' ? (isLight() ? '#1f2430' : '#ffffff') : th.cursor;
-  ta.style.caretColor = 'transparent';
-  const box = h('div', 'composer-curbox');
-  const cur = h('div', `mt-cursor kind-${kind}`);
-  cursorArt(cur, kind);
-  if (native) cur.style.setProperty('--cc', color); // bars / block / underline follow 커서 색 like in the terminal
-  box.appendChild(cur);
-  field.appendChild(box);
-  for (const f of window.CURSOR_INIT || []) f(cur); // cursors that watch their own moves (혜성's tail, 운석's sparks: fx/cursor-up-c.js)
-  let last = '', boxGeo = '', reach = '';
-  let moveTimer = null;
-  const place = () => {
-    const p = caretXY();
-    const bx = ta.offsetLeft + ta.clientLeft, by = ta.offsetTop + ta.clientTop, W = ta.clientWidth, H = ta.clientHeight;
-    const geo = `${bx} ${by} ${W} ${H}`;
-    if (geo !== boxGeo) { boxGeo = geo; Object.assign(box.style, { left: `${bx}px`, top: `${by}px`, width: `${W}px`, height: `${H}px` }); }
-    const dpr = window.devicePixelRatio || 1;
-    const x = Math.round((p.x - bx) * dpr) / dpr, y = Math.round((p.y - by) * dpr) / dpr; // on whole device pixels: a 1 px bar stays sharp
-    // like the terminal's: dimmed and held still while the textarea or the window has no focus; out of sight (its
-    // animations held where they are, not restarted) during a selection, or while its line is scrolled away
-    const focused = document.activeElement === ta && document.hasFocus();
-    const off = ta.selectionStart !== ta.selectionEnd || y + p.lh <= 0 || y >= H;
-    const blink = st.cursorBlink && !SELF_ANIMATED_CURSORS.includes(kind);
-    cur.className = `mt-cursor kind-${kind}${off ? ' off' : ''}${focused ? '' : ' blurred'}${blink ? ' blink' : ''}${cur.classList.contains('moving') ? ' moving' : ''}`;
-    cur.style.width = `${p.ch}px`;
-    cur.style.height = `${p.lh}px`;
-    const r = [x, W - x, y, H - y].map((v) => `${+v.toFixed(1)}px`);
-    if (r.join(' ') !== reach) { reach = r.join(' '); ['--pl', '--pr', '--pt', '--pb'].forEach((k, j) => cur.style.setProperty(k, r[j])); }
-    const pos = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
-    if (pos !== last) {
-      last = pos;
-      cur.style.transform = pos;
-      for (const f of window.CURSOR_MOVE || []) f(cur, x, y);
-      cur.classList.add('moving');
-      clearTimeout(moveTimer);
-      moveTimer = setTimeout(() => cur.classList.remove('moving'), 260);
-    }
-  };
-  let raf = 0;
-  const schedule = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; place(); }); };
-  for (const ev of ['input', 'click', 'keyup', 'select', 'scroll', 'focus', 'blur', 'compositionupdate']) ta.addEventListener(ev, schedule);
-  document.addEventListener('selectionchange', schedule);
-  window.addEventListener('focus', schedule); // the window's focus: dimmed like the terminal's cursor
-  window.addEventListener('blur', schedule);
-  const ro = new ResizeObserver(schedule);
-  ro.observe(ta);
-  setTimeout(schedule, 30);
-
-  // typing effect at the caret (the canvas covers the field: the same px as caretXY's)
-  let fx = null;
-  const fxKind = st.typingFx;
-  if (fxKind && fxKind !== 'none') {
-    const canvas = h('canvas', 'composer-fx');
-    field.appendChild(canvas);
-    fx = createFx(canvas);
-    const size = () => fx.size(canvas.clientWidth, canvas.clientHeight);
-    new ResizeObserver(size).observe(canvas);
-    size();
-  }
-  /*
-   * Enter starts a new line; its flourish plays where it was pressed, at the end of the row (read before the newline
-   * goes in), as the terminal's plays on the line it sends. A wrapped line's row starts at its first character on the
-   * caret's row. The row's text goes along only when it is all half-width: those cells are the composer's own, but a
-   * Korean syllable is narrower here than the terminal's two cells, and copies of it would drift off the line.
-   */
-  const enterAt = () => {
-    const p = caretXY(), v = ta.value, end = ta.selectionEnd;
-    let a = v.lastIndexOf('\n', end - 1) + 1, b = end;
-    while (a < b) { const m = (a + b) >> 1; if (caretXY(m + 1).y < p.y - 1) a = m + 1; else b = m; } // the first character after which the caret would be on this row
-    const left = ta.offsetLeft + ta.clientLeft + parseFloat(getComputedStyle(ta).paddingLeft) - ta.scrollLeft;
-    const row = v.slice(a, end);
-    return { x: p.x + p.ch / 2, y: p.y + p.lh / 2, cw: p.ch, ch: p.lh, pre: { left: p.x, top: p.y }, line: { text: /^[\x20-\x7e]*$/.test(row) ? row : '', left, top: p.y, cols: Math.max(0, (p.x - left) / p.ch) } };
-  };
-  const burst = (enter, text) => {
-    if (!fx) return;
-    const at = enter ? enterAt() : null;
-    requestAnimationFrame(() => {
-      if (at) { fx.burst(fxKind, at.x, at.y, { enter, k: st.typingFxIntensity, cw: at.cw, ch: at.ch, text, pre: at.pre, line: at.line }); return; }
-      const p = caretXY(); // the key has gone in: the caret is just after what was typed
-      // Korean (IME) keys arrive as "Process": use the character now just before the caret
-      const shown = text ?? (ta.value[ta.selectionEnd - 1] || '');
-      fx.burst(fxKind, p.x + p.ch / 2, p.y + p.lh / 2, { enter, k: st.typingFxIntensity, cw: p.ch, ch: p.lh, text: shown });
-    });
-  };
-
   return {
-    key(e) {
-      if (SILENT_KEYS.has(e.key) || e.key === 'Escape') return;
-      if ((e.ctrlKey || e.metaKey) && e.key !== 'Enter') return; // shortcuts are not typing
-      if (/^(Arrow|Page|Home|End|Tab|F\d)/.test(e.key)) return;
-      let k = 'key';
-      if (e.key === 'Enter') k = modKey(e) ? 'enter' : 'newline';
-      else if (e.key === ' ' || e.code === 'Space') k = 'space';
-      else if (e.key === 'Backspace' || e.key === 'Delete') k = 'back';
-      const snd = st.typingSound;
-      if (snd && snd !== 'none') playKeySound(snd, k, !e.repeat);
-      if (k !== 'enter') burst(k === 'newline', e.key.length === 1 ? e.key : KEY_GLYPHS[e.key] ? e.key : jamoFor(e)); // Korean: the 자모 itself
+    el: ta,
+    events: ['input', 'click', 'keyup', 'select', 'scroll', 'focus', 'blur', 'compositionupdate'],
+    hideNative: () => { ta.style.caretColor = 'transparent'; },
+    area: () => ({ x: ta.offsetLeft + ta.clientLeft, y: ta.offsetTop + ta.clientTop, w: ta.clientWidth, h: ta.clientHeight }),
+    caret: () => caretXY(),
+    focused: () => document.activeElement === ta,
+    selecting: () => ta.selectionStart !== ta.selectionEnd,
+    lastChar: () => ta.value[ta.selectionEnd - 1] || '',
+    /*
+     * Enter starts a new line; its flourish plays where it was pressed, at the end of the row (read before the
+     * newline goes in), as the terminal's plays on the line it sends. A wrapped line's row starts at its first
+     * character on the caret's row. The row's text goes along only when it is all half-width: those cells are the
+     * composer's own, but a Korean syllable is narrower here than the terminal's two cells, and copies of it would
+     * drift off the line.
+     */
+    enterRow() {
+      const p = caretXY(), v = ta.value, end = ta.selectionEnd;
+      let a = v.lastIndexOf('\n', end - 1) + 1, b = end;
+      while (a < b) { const m = (a + b) >> 1; if (caretXY(m + 1).y < p.y - 1) a = m + 1; else b = m; } // the first character after which the caret would be on this row
+      const left = ta.offsetLeft + ta.clientLeft + parseFloat(getComputedStyle(ta).paddingLeft) - ta.scrollLeft;
+      const row = v.slice(a, end);
+      return { x: p.x + p.ch / 2, y: p.y + p.lh / 2, cw: p.ch, ch: p.lh, pre: { left: p.x, top: p.y }, line: { text: /^[\x20-\x7e]*$/.test(row) ? row : '', left, top: p.y, cols: Math.max(0, (p.x - left) / p.ch) } };
     },
-    stop() {
-      fx?.stop();
-      ro.disconnect();
-      document.removeEventListener('selectionchange', schedule);
-      window.removeEventListener('focus', schedule);
-      window.removeEventListener('blur', schedule);
-      clearTimeout(moveTimer);
-    },
+    stop: () => mirror.remove(),
   };
 }
 
+/**
+ * The caret in the composer's page of blocks (블록), read from the selection: a range's rectangle, as tall as the
+ * line its block sets (a title's is taller), taken back out of the modal's opening zoom. An empty block has no
+ * rectangle to read: its words' box, past its padding, is where the caret stands. The text is proportional: the
+ * cell is the next character's width (a 0 where there is none).
+ */
+function composerBlocksCaret(field, page) {
+  const measure = document.createElement('canvas').getContext('2d');
+  const at = () => {
+    const s = getSelection();
+    if (!s.rangeCount || !s.focusNode) return null;
+    const n = s.focusNode;
+    const el = (n.nodeType === 1 ? n : n.parentElement)?.closest('.hxd-t');
+    return el && page.contains(el) ? { s, el, n, off: s.focusOffset } : null;
+  };
+  const caret = () => {
+    const w = at();
+    if (!w) return null;
+    const cs = getComputedStyle(w.el);
+    const fs = parseFloat(cs.fontSize) || 14;
+    const lh = parseFloat(cs.lineHeight) || fs * 1.6;
+    const r = document.createRange();
+    r.setStart(w.n, w.off);
+    r.collapse(true);
+    const rects = r.getClientRects();
+    let left;
+    let top;
+    const rc = rects.length ? rects[rects.length - 1] : null;
+    if (rc && (rc.width || rc.height)) { left = rc.left; top = rc.top + rc.height / 2 - lh / 2; } else {
+      const er = w.el.getBoundingClientRect();
+      left = er.left + w.el.clientLeft + parseFloat(cs.paddingLeft);
+      top = er.top + w.el.clientTop + parseFloat(cs.paddingTop);
+    }
+    let ch = 0;
+    if (w.n.nodeType === 3 && w.off < w.n.length) { const r2 = document.createRange(); r2.setStart(w.n, w.off); r2.setEnd(w.n, w.off + 1); ch = r2.getBoundingClientRect().width; }
+    if (!ch || ch > fs * 2) { measure.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; ch = measure.measureText('0').width; }
+    const fr = field.getBoundingClientRect(), z = fr.width / field.offsetWidth || 1;
+    return { x: (left - fr.left) / z - field.clientLeft, y: (top - fr.top) / z - field.clientTop, lh, ch };
+  };
+  return {
+    el: page,
+    events: ['input', 'click', 'keyup', 'scroll', 'focusin', 'focusout', 'compositionupdate'],
+    hideNative: () => field.classList.add('deco'),
+    area: () => ({ x: page.offsetLeft + page.clientLeft, y: page.offsetTop + page.clientTop, w: page.clientWidth, h: page.clientHeight }),
+    caret,
+    focused: () => { const a = document.activeElement; return !!a && a.isContentEditable && page.contains(a); },
+    selecting: () => !getSelection().isCollapsed,
+    lastChar: () => { const w = at(); return w && w.n.nodeType === 3 ? w.n.data[w.off - 1] || '' : ''; },
+    // (proportional text: the row's words are not copied along, they would drift off the line)
+    enterRow: () => { const p = caret(); return p && { x: p.x + p.ch / 2, y: p.y + p.lh / 2, cw: p.ch, ch: p.lh, pre: { left: p.x, top: p.y }, line: { text: '', left: p.x, top: p.y, cols: 0 } }; },
+    stop: () => field.classList.remove('deco'),
+  };
+}
+
+const COMPOSER_VIEW_KEY = 'mt-composer-view'; // the composer's view the user picked last: 블록 (default) or 원문
+/** Paths dropped on the page: into the words under the pointer, or a block of their own at the end. */
+function composerDropPaths(dr, e, paths) {
+  const r = document.caretRangeFromPoint(e.clientX, e.clientY);
+  const n = r && r.startContainer;
+  const el = n && (n.nodeType === 1 ? n : n.parentElement)?.closest('.hxd-t');
+  const add = paths.join(' ') + ' ';
+  if (el && dr.el.blocks.contains(el) && el.isContentEditable) {
+    el.focus({ preventScroll: true });
+    const s = getSelection();
+    s.removeAllRanges();
+    s.addRange(r);
+    document.execCommand('insertText', false, add);
+    return;
+  }
+  // (an empty last block takes them; else they get one of their own)
+  const bs = dr.blocks.filter((b, k) => !(k === dr.blocks.length - 1 && b.type === 'para' && !hxbJoin([b]).trim()));
+  bs.push({ type: 'para', lines: [add.trimEnd()] });
+  const at = hxdSpace(bs, bs.length - 1);
+  hxbApply(dr, bs, { focus: { b: at, off: 'end' } });
+}
+
+/**
+ * 프롬프트 작성기: a page written like a Notion page (the 하네스 규칙 view's editor, harness-doc.js, where every block is
+ * a 블록: titles, lists, to-dos, code, quotes, tables; / picks a format), or the markdown as written (원문). What is
+ * sent is the markdown either way; the draft is kept per tab when the window closes.
+ */
 function openComposer() {
   const t = activeTab();
   if (!t || !t.agent) return toast('Claude 또는 Codex 실행 중인 탭에서 사용할 수 있습니다', { icon: 'info' });
   const A = AGENTS[t.agent];
   const body = h('div', 'composer');
-  body.innerHTML = `<div class="composer-field"><textarea spellcheck="false" placeholder="${A.name}에게 보낼 내용을 편하게 작성하십시오.\n여러 줄, 한글 입력, 긴 프롬프트 모두 문제없습니다.\n파일을 끌어다 놓으면 경로가 들어갑니다."></textarea></div>
-    <div class="composer-hint"><span><kbd>Ctrl</kbd><kbd>Enter</kbd> 보내기</span><span><kbd>Esc</kbd> 닫기 (초안은 보관)</span></div>`;
+  body.innerHTML = `<div class="composer-top"><div class="hx-seg composer-seg" title="블록: 문서처럼 바로 쓰기 · 원문: 마크다운 그대로"><button type="button" data-view="blocks">${icon('list')}블록</button><button type="button" data-view="raw">${icon('code')}원문</button></div></div>
+    <div class="composer-field"><div class="hxb composer-blocks" tabindex="-1"></div><textarea spellcheck="false" placeholder="${A.name}에게 보낼 내용을 편하게 작성하십시오.\n여러 줄, 한글 입력, 긴 프롬프트 모두 문제없습니다.\n파일을 끌어다 놓으면 경로가 들어갑니다."></textarea></div>
+    <div class="composer-hint"><span><kbd>Ctrl</kbd><kbd>Enter</kbd> 보내기</span><span class="composer-hint-b"><kbd>/</kbd> 형식 고르기</span><span><kbd>Esc</kbd> 닫기 (초안은 보관)</span></div>`;
+  const field = body.querySelector('.composer-field');
   const ta = body.querySelector('textarea');
-  ta.value = drafts.get(t.id) || '';
-  const deco = composerDeco(body.querySelector('.composer-field'), ta);
+  const page = body.querySelector('.composer-blocks');
+  const dr = { text: drafts.get(t.id) || '', saved: '', create: true, readonly: false, view: localStorage.getItem(COMPOSER_VIEW_KEY) === 'raw' ? 'raw' : 'blocks', el: { blocks: page, ta }, undo: [], redo: [] };
+  ta.value = dr.text;
+  let deco = null;
   const send = h('button', 'btn small primary', `${icon('arrowRight')}보내기`);
   const insert = h('button', 'btn small', '입력창에 넣기');
   insert.title = '전송하지 않고 입력창에만 넣기';
@@ -10584,17 +10718,20 @@ function openComposer() {
   right.append(insert, send);
   const label = h('span', `composer-target no-i18n ${t.agent}`, `${icon(A.icon)}${esc(tabLabel(t))}`);
   openModal({ title: '프롬프트 작성', body, foot: [label, right], width: 720 });
+  HXD_HOSTED = dr;
   const prev = S.overlay.cleanup;
-  S.overlay.cleanup = () => { prev?.(); deco.stop(); drafts.set(t.id, ta.value); };
+  S.overlay.cleanup = () => { prev?.(); deco?.stop(); hxdSlashClose(); hxdBarHide(); hxdLangClose(); if (HXD_HOSTED === dr) HXD_HOSTED = null; drafts.set(t.id, dr.text); };
+  S.overlay.escHook = () => dr.view === 'blocks' && hxdEscape(dr); // what is open in the page goes first
 
   const deliver = (submit) => {
-    const text = ta.value.replace(/\s+$/, '');
+    if (dr.cardCommit) dr.cardCommit(); // (a code block being written: its words go in first)
+    const text = dr.text.replace(/​/g, '').replace(/\s+$/, '');
     if (!text) return;
     // the tab may have changed while this window was open: with the agent gone the text would run in the shell,
     // and while it asks something the Enter would pick the highlighted answer (the text stays here)
     if (!t.agent || !t.alive) return toast('Claude 또는 Codex 실행 중인 탭에서 사용할 수 있습니다', { icon: 'info' });
     if (t.awaitChoice) return toast('선택이 필요합니다', { icon: 'info' });
-    ta.value = '';
+    dr.text = '';
     closeOverlay();
     drafts.delete(t.id);
     activate(t.id);
@@ -10603,22 +10740,88 @@ function openComposer() {
   };
   send.addEventListener('click', () => deliver(true));
   insert.addEventListener('click', () => deliver(false));
+
+  // 블록: the page; the rest is the page's own (Enter starts the next block, / picks a format)
+  dr.host = { prompt: true, changed: () => {} }; // (the draft is kept when the window closes)
+  hxdWire(dr);
+  // every key in the page, before the page takes it (also in a code block's or a table's own editor): it sounds and
+  // flourishes as typing does, and Ctrl+Enter sends from anywhere
+  page.addEventListener('keydown', (e) => {
+    deco?.key(e);
+    if (e.isComposing || e.key !== 'Enter' || !modKey(e)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    deliver(true);
+  }, true);
+  page.addEventListener('dragover', (e) => e.preventDefault());
+  page.addEventListener('drop', (e) => {
+    const paths = droppedPaths(e);
+    if (!paths.length) return;
+    e.preventDefault();
+    e.stopPropagation();
+    composerDropPaths(dr, e, paths);
+  }, true);
+  /** The page drawn from the text, the caret at the end of the last block's words (an empty page: one empty block). */
+  const showPage = () => {
+    dr.blocks = hxbParseFor(dr, dr.text);
+    while (dr.blocks.length && dr.blocks[dr.blocks.length - 1].type === 'blank') dr.blocks.pop();
+    const lastText = dr.blocks.length && hxdIsText(dr.blocks[dr.blocks.length - 1]);
+    if (!lastText) { // (nothing yet, or a code block last: somewhere to write)
+      const k = dr.blocks.length;
+      dr.blocks.push({ type: 'para', lines: [''] });
+      if (k) hxdSpace(dr.blocks, k, k);
+    }
+    dr.text = hxbJoin(dr.blocks);
+    dr.blocksFor = dr.text;
+    ta.value = dr.text;
+    hxdRender(dr, { b: dr.blocks.length - 1, off: 'end' });
+  };
+
+  // 원문: the markdown as written (a list carries on with Enter)
+  ta.addEventListener('input', () => { dr.text = ta.value; });
   ta.addEventListener('keydown', (e) => {
     e.stopPropagation();
-    deco.key(e);
+    deco?.key(e);
     if (e.isComposing) return;
-    if (e.key === 'Enter' && modKey(e)) { e.preventDefault(); deliver(true); }
-    if (e.key === 'Escape') { e.preventDefault(); closeOverlay(); }
+    if (e.key === 'Enter' && modKey(e)) { e.preventDefault(); deliver(true); return; }
+    if (e.key === 'Enter' && hxRawKeys(e, dr)) e.preventDefault();
   });
   ta.addEventListener('dragover', (e) => e.preventDefault());
   ta.addEventListener('drop', (e) => {
     e.preventDefault();
     e.stopPropagation();
     const paths = droppedPaths(e);
-    if (paths.length) ta.setRangeText(paths.join(' ') + ' ', ta.selectionStart, ta.selectionEnd, 'end');
+    if (paths.length) { ta.setRangeText(paths.join(' ') + ' ', ta.selectionStart, ta.selectionEnd, 'end'); dr.text = ta.value; }
   });
-  ta.focus();
-  ta.setSelectionRange(ta.value.length, ta.value.length);
+
+  const setView = (v) => {
+    if (dr.cardCommit) dr.cardCommit();
+    if (v === 'raw' && dr.view !== 'raw') dr.rawFrom = dr.text;
+    else if (v !== 'raw' && dr.view === 'raw' && dr.rawFrom != null) { // (the writing in 원문 is one step back)
+      if (dr.rawFrom !== dr.text) { dr.undo.push({ text: dr.rawFrom, focus: null }); dr.redo = []; }
+      dr.rawFrom = null;
+    }
+    dr.view = v;
+    localStorage.setItem(COMPOSER_VIEW_KEY, v);
+    for (const b of body.querySelectorAll('[data-view]')) b.classList.toggle('on', b.dataset.view === v);
+    field.classList.toggle('raw', v === 'raw');
+    body.classList.toggle('blocks', v === 'blocks');
+    hxdSlashClose();
+    hxdBarHide();
+    hxdLangClose();
+    deco?.stop();
+    if (v === 'raw') {
+      ta.value = dr.text;
+      deco = composerDeco(field, composerTextCaret(field, ta));
+      ta.focus();
+      ta.setSelectionRange(ta.value.length, ta.value.length);
+    } else {
+      deco = composerDeco(field, composerBlocksCaret(field, page));
+      showPage();
+    }
+  };
+  body.addEventListener('click', (e) => { const v = e.target.closest('[data-view]'); if (v && v.dataset.view !== dr.view) setView(v.dataset.view); });
+  setView(dr.view);
 }
 
 /* --- settings ------------------------------------------------------- */

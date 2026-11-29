@@ -2996,5 +2996,12 @@
  "해 주십시오": "yourself",
  "알렸습니다": "Notified",
  "지웠습니다": "Deleted",
- "했습니다": "I did it"
+ "했습니다": "I did it",
+ "블록: 문서처럼 바로 쓰기": "Blocks: write in place, like a document",
+ "블록: 문서처럼 바로 쓰기 · 원문: 마크다운 그대로": "Blocks: write in place, like a document · Raw: the markdown as it is",
+ "블록을 쓰십시오": "Write a block",
+ "블록을 쓰십시오 · / 를 치면 형식을 고릅니다": "Write a block · type / to pick a format",
+ "아래에 블록 추가": "Add a block below",
+ "여기를 눌러 첫 블록을 쓰십시오": "Click here to write the first block",
+ "형식 고르기": "Pick a format"
 }
