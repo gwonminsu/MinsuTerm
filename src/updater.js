@@ -5,14 +5,17 @@
  * Mac zip for this chip), checked against the size and the sha256 GitHub lists, then installed:
  *   Windows  the installer runs silently (one admin prompt: the app is installed for all users) and starts the new
  *            version itself; the app quits right after starting it
- *   Mac      the zip is shown in Finder (replacing a running .app in place is left to the user)
+ *   Mac      the zip is unzipped and checked (an .app of the expected version), then a small script swaps it in for
+ *            the running app once the app has quit (the old one comes back if that fails) and opens it; where the
+ *            app cannot be replaced (run from Downloads or a disk image, a folder it may not write) the zip is shown
+ *            in Finder instead
  * A note in userData says what was installed, so the next start can say so (or say it did not happen).
  * Nothing is sent but the request itself; no automatic checks.
  */
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { spawn } = require('child_process');
+const { spawn, spawnSync } = require('child_process');
 
 const REPO = 'gwonminsu/MinsuTerm';
 let CFG = { app: null, net: null, shell: null, api: '' };
@@ -127,12 +130,72 @@ function install({ quit, dry }) {
     setTimeout(quit, 300);
     return { ok: true };
   }
-  if (process.platform === 'darwin') {
+  if (process.platform === 'darwin') return installMac({ quit });
+  throw new Error('platform');
+}
+
+/** The running app's bundle: …/MinsuTerm.app/Contents/MacOS/MinsuTerm → …/MinsuTerm.app ('' when it is not in one). */
+function macBundle(exe = process.execPath) {
+  const app = path.posix.resolve(exe, '..', '..', '..'); // (a Mac path: posix rules everywhere, also in tests)
+  return /\.app$/i.test(app) ? app : '';
+}
+/** Where a bundle can be swapped: not a translocated or mounted copy, and its folder writable. */
+function macReplaceable(app, access = fs.accessSync) {
+  if (!app || /\/AppTranslocation\//i.test(app) || app.startsWith('/Volumes/')) return 'place';
+  try { access(path.posix.dirname(app), fs.constants.W_OK); access(app, fs.constants.W_OK); } catch { return 'write'; }
+  return '';
+}
+const shq = (s) => `'${String(s).replace(/'/g, "'\\''")}'`;
+/** The swap, run by /bin/sh after this process has gone: the new bundle in, the old one back if that fails, then open. */
+function macSwapScript({ pid, app, next, old }) {
+  return [
+    '#!/bin/sh',
+    `PID=${Number(pid)}`,
+    `APP=${shq(app)}`,
+    `NEW=${shq(next)}`,
+    `OLD=${shq(old)}`,
+    'i=0',
+    'while kill -0 "$PID" 2>/dev/null; do i=$((i+1)); [ "$i" -gt 300 ] && break; sleep 0.2; done',
+    'if mv "$APP" "$OLD"; then',
+    '  if mv "$NEW" "$APP"; then rm -rf "$OLD"; else mv "$OLD" "$APP"; fi',
+    'fi',
+    'open "$APP"',
+    '',
+  ].join('\n');
+}
+function installMac({ quit }) {
+  const manual = (why) => {
     try { fs.rmSync(marker(), { force: true }); } catch { /* none */ }
     CFG.shell.showItemInFolder(ready.file);
-    return { ok: true, manual: true };
-  }
-  throw new Error('platform');
+    return { ok: true, manual: true, why };
+  };
+  const app = macBundle();
+  const where = macReplaceable(app);
+  if (where) return manual(where);
+  // unzip beside the download and check what came out before anything is touched
+  const stage = path.join(tempDir(), 'stage');
+  try { fs.rmSync(stage, { recursive: true, force: true }); fs.mkdirSync(stage, { recursive: true }); } catch { return manual('unzip'); }
+  const r = spawnSync('/usr/bin/ditto', ['-x', '-k', ready.file, stage], { timeout: 180000 });
+  if (r.status !== 0) return manual('unzip');
+  const find = (dir, depth) => {
+    for (const n of fs.readdirSync(dir)) {
+      const p = path.join(dir, n);
+      if (/\.app$/i.test(n)) return p;
+      if (depth && fs.statSync(p).isDirectory()) { const f = find(p, depth - 1); if (f) return f; }
+    }
+    return '';
+  };
+  const next = find(stage, 2);
+  let plist = '';
+  try { plist = fs.readFileSync(path.join(next, 'Contents', 'Info.plist'), 'utf8'); } catch { return manual('unzip'); }
+  const v = /<key>CFBundleShortVersionString<\/key>\s*<string>([^<]*)<\/string>/.exec(plist);
+  if (!v || v[1].trim() !== ready.version) return manual('unzip');
+  spawnSync('/usr/bin/xattr', ['-dr', 'com.apple.quarantine', next]); // (a file fetched by the app carries none; to be sure)
+  const script = path.join(tempDir(), 'swap.sh');
+  fs.writeFileSync(script, macSwapScript({ pid: process.pid, app, next, old: `${app.replace(/\.app$/i, '')}-${CFG.app.getVersion()}-old.app` }), { mode: 0o755 });
+  spawn('/bin/sh', [script], { detached: true, stdio: 'ignore' }).unref();
+  setTimeout(quit, 300);
+  return { ok: true };
 }
 
 /** Once, at the start after an update: what it was meant to install and whether this is that version. `pretend`
@@ -148,4 +211,4 @@ function justUpdated({ pretend = false } = {}) {
   return { from: m.from, to: m.to, now, ok };
 }
 
-module.exports = { configure, check, download, install, justUpdated, newer, parseVer, assetFor, allowedUrl };
+module.exports = { configure, check, download, install, justUpdated, newer, parseVer, assetFor, allowedUrl, macBundle, macReplaceable, macSwapScript };

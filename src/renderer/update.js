@@ -137,7 +137,7 @@ async function updGet() {
   // agents at work: the restart ends them, so a confirm window first; then the settings window again, where the
   // button shows the download
   const agents = S.tabs.filter((t) => t.agent && t.alive);
-  if (agents.length && info.platform === 'win32') {
+  if (agents.length && (info.platform === 'win32' || info.platform === 'darwin')) {
     const names = agents.slice(0, 5).map((t) => `· ${tabLabel(t)}`);
     const more = agents.length > 5 ? [updT(`외 ${agents.length - 5}개`)] : [];
     const after = S.settings.restoreSessions ? updT('업데이트하면 앱이 다시 시작됩니다. 세션 복원이 켜져 있어 대화는 다시 켜진 뒤 그대로 이어집니다.') : updT('업데이트하면 앱이 다시 시작되고 이 세션들은 끝납니다.');
@@ -183,7 +183,11 @@ async function updGet() {
   if (UPD.tok !== tok) return;
   const ins = await window.mt.update.install().catch(() => ({ ok: false }));
   if (ins && ins.ok && !ins.manual && !ins.dry) return; // (Windows: the app is closing; the new version starts itself)
-  if (ins && ins.manual) { updSet(`<span class="u-g">✓</span> ${esc(updT('받은 파일을 Finder에 열어 두었습니다'))}`, 'latest', '압축을 풀어 응용 프로그램 폴더의 MinsuTerm을 바꾸면 됩니다'); updLater(tok, 10000); return; }
+  if (ins && ins.manual) { // (a Mac where the app cannot be swapped: the zip in Finder)
+    updSet(`<span class="u-g">✓</span> ${esc(updT('받은 파일을 Finder에 열어 두었습니다'))}`, 'latest', ins.why === 'place' ? '응용 프로그램 폴더로 옮긴 MinsuTerm에서 다시 누르면 자동으로 바뀝니다' : '압축을 풀어 응용 프로그램 폴더의 MinsuTerm을 바꾸면 됩니다');
+    updLater(tok, 10000);
+    return;
+  }
   if (ins && ins.dry) { updSet(`<span class="u-d">${esc(updT('개발 실행이라 설치는 건너뛰었습니다'))}</span>`, 'latest', ''); updLater(tok, 6000); return; }
   updSet(`<span class="u-r">✗</span> ${esc(updT('설치를 시작하지 못했습니다'))}`, 'error', UPD_TIP.retry);
   updLater(tok, 6000);
