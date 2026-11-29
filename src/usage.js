@@ -176,19 +176,18 @@ function hasNode() {
   }
   return nodeCheck;
 }
+/** MinsuTerm run as Node (where there is no Node): a wrapper holding the path of the app that wrote it. */
+const NODE_WRAPPERS = [path.join(DIR, 'bin', 'mtnode.cmd'), path.join(DIR, 'bin', 'mtnode')];
+const nodeWrapper = (file) => (file.endsWith('.cmd')
+  ? `@echo off\r\nset ELECTRON_RUN_AS_NODE=1\r\n"${process.execPath}" %*\r\nexit /b %ERRORLEVEL%\r\n`
+  : `#!/bin/sh\nELECTRON_RUN_AS_NODE=1 exec "${process.execPath}" "$@"\n`);
 async function nodeCommand() {
   if (await hasNode()) return 'node';
-  const bin = path.join(DIR, 'bin');
-  fs.mkdirSync(bin, { recursive: true });
-  if (IS_WIN) {
-    const cmd = path.join(bin, 'mtnode.cmd');
-    fs.writeFileSync(cmd, `@echo off\r\nset ELECTRON_RUN_AS_NODE=1\r\n"${process.execPath}" %*\r\nexit /b %ERRORLEVEL%\r\n`);
-    return `"${slash(cmd)}"`;
-  }
-  const sh = path.join(bin, 'mtnode');
-  fs.writeFileSync(sh, `#!/bin/sh\nELECTRON_RUN_AS_NODE=1 exec "${process.execPath}" "$@"\n`);
-  fs.chmodSync(sh, 0o755);
-  return `"${sh}"`;
+  fs.mkdirSync(path.join(DIR, 'bin'), { recursive: true });
+  const file = NODE_WRAPPERS[IS_WIN ? 0 : 1];
+  fs.writeFileSync(file, nodeWrapper(file));
+  if (!IS_WIN) fs.chmodSync(file, 0o755);
+  return `"${IS_WIN ? slash(file) : file}"`;
 }
 function writeBridge() {
   fs.mkdirSync(USAGE_DIR, { recursive: true });
@@ -244,6 +243,11 @@ function refreshBridge() {
     let have = '';
     try { have = fs.readFileSync(`${BRIDGE}.hash`, 'utf8').trim(); } catch { /* none */ }
     if (have !== bundledHash() || !fs.existsSync(BRIDGE)) writeBridge();
+    // the app moved (1.34.3: from Program Files to the user's own folder, the old copy removed): a Node wrapper
+    // written by the app where it was points at nothing, so it is written again for the app running now
+    for (const w of NODE_WRAPPERS) {
+      try { if (fs.existsSync(w) && !fs.readFileSync(w, 'utf8').includes(process.execPath)) fs.writeFileSync(w, nodeWrapper(w)); } catch { /* next start tries again */ }
+    }
     const old = Date.now() - 14 * 864e5;
     for (const f of fs.readdirSync(USAGE_DIR)) {
       const p = path.join(USAGE_DIR, f);

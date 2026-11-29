@@ -2359,11 +2359,11 @@ ipcMain.handle('update:download', async (e) => {
     return await updater.download((got, total) => { if (!e.sender.isDestroyed()) e.sender.send('update:progress', { got, total }); });
   } catch (err) { return { ok: false, reason: String((err && err.message) || err) }; }
 });
-ipcMain.handle('update:install', () => {
+ipcMain.handle('update:install', async () => {
   try {
     // a source run never installs (tests and development): it only leaves the note. A trial (MT_UPDATE_DEMO, tests
     // only) restarts the app as if it had been updated
-    const r = updater.install({ dry: !app.isPackaged, quit: () => { forceClose = true; app.quit(); } });
+    const r = await updater.install({ dry: !app.isPackaged, quit: () => { forceClose = true; app.quit(); } });
     if (r.dry && TEST_DIR && process.env.MT_UPDATE_DEMO) { setTimeout(() => { forceClose = true; app.relaunch(); app.quit(); }, 300); return { ok: true }; }
     return r;
   } catch (err) { return { ok: false, reason: String((err && err.message) || err) }; }

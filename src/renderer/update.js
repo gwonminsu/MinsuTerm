@@ -22,7 +22,7 @@ const UPD_CARET = '<span class="upd-caret"></span>';
 const updT = (s) => (window.tr ? window.tr(s) : s);
 const updWait = (ms) => new Promise((r) => setTimeout(r, ms));
 const UPD_IDLE = `<span class="u-p">&gt;_</span> update check${UPD_CARET}`;
-const UPD_TIP = { idle: 'GitHub에서 새 버전을 찾습니다', available: '누르면 받아서 설치하고 다시 시작합니다', error: '인터넷 연결을 확인한 뒤 다시 누르면 됩니다', retry: '잠시 뒤에 다시 누르면 됩니다' };
+const UPD_TIP = { idle: 'GitHub에서 새 버전을 찾습니다', available: '누르면 받아서 설치하고 다시 시작합니다', error: '인터넷 연결을 확인한 뒤 다시 누르면 됩니다', retry: '잠시 뒤에 다시 누르면 됩니다', denied: 'Windows 확인 창에서 예를 눌러야 설치됩니다. 다시 누르면 됩니다' };
 
 /** The button for the settings footer (one at a time: a new settings window takes it over). */
 function updButton() {
@@ -189,7 +189,7 @@ async function updGet() {
   const ins = await window.mt.update.install().catch(() => ({ ok: false }));
   if (ins && ins.ok && !ins.dry) return; // (the app is closing; the new version starts itself)
   if (ins && ins.dry) { updSet(`<span class="u-d">${esc(updT('개발 실행이라 설치는 건너뛰었습니다'))}</span>`, 'latest', ''); updLater(tok, 6000); return; }
-  updSet(`<span class="u-r">✗</span> ${esc(updT('설치를 시작하지 못했습니다'))}`, 'error', UPD_TIP.retry);
+  updSet(`<span class="u-r">✗</span> ${esc(updT('설치를 시작하지 못했습니다'))}`, 'error', ins && ins.reason === 'denied' ? UPD_TIP.denied : UPD_TIP.retry);
   updLater(tok, 6000);
 }
 

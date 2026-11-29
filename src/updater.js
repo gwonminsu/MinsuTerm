@@ -3,8 +3,11 @@
  * 업데이트 확인: only when the user presses the button in the settings window's footer, MinsuTerm asks GitHub for the
  * latest release of gwonminsu/MinsuTerm. A newer one is downloaded (this computer's file: the Windows installer, or the
  * Mac zip for this chip), checked against the size and the sha256 GitHub lists, then installed:
- *   Windows  the installer runs silently (one admin prompt: the app is installed for all users) and starts the new
- *            version itself; the app quits right after starting it
+ *   Windows  the installer runs silently and starts the new version itself; the app quits once it has started.
+ *            From 1.34.3 MinsuTerm is installed for this user only (build/installer.nsh): no administrator prompt.
+ *            Moving from an install for all users (up to 1.34.2) asks once, to remove the old copy. The installer is
+ *            started through ShellExecute (startInstaller): one that asks for administrator rights could not be
+ *            started otherwise, and a declined prompt leaves the app as it is (the button says why)
  *   Mac      the zip is unzipped and checked (an .app of the expected version), then a small script swaps it in for
  *            the running app once the app has quit (the old one comes back if that fails) and opens it; where the
  *            app cannot be replaced (run from Downloads or a disk image, a folder it may not write) the install fails
@@ -120,18 +123,51 @@ async function download(onProgress) {
 }
 
 /** Install what was downloaded. `dry` (tests, a source run): only the note, nothing runs, nothing quits. */
-function install({ quit, dry }) {
+/** The note is taken back: nothing was installed (the button says so). */
+function failed(why) {
+  try { fs.rmSync(marker(), { force: true }); } catch { /* none */ }
+  return { ok: false, reason: why };
+}
+
+async function install({ quit, dry }) {
   if (!ready) throw new Error('nofile');
   fs.writeFileSync(marker(), JSON.stringify({ from: CFG.app.getVersion(), to: ready.version, at: Date.now() }));
   if (dry) return { ok: true, dry: true };
   if (process.platform === 'win32') {
-    // /S silent, --updated keeps the install folder and shortcuts, --force-run starts the new version when done
-    spawn(ready.file, ['/S', '--updated', '--force-run'], { detached: true, stdio: 'ignore' }).unref();
+    // /S silent, --updated keeps the install folder and shortcuts, --force-run starts the new version when done. The
+    // app closes only once the installer has started (the Windows prompt answered yes).
+    const why = await startInstaller(ready.file, ['/S', '--updated', '--force-run']);
+    if (why) return failed(why);
     setTimeout(quit, 300);
     return { ok: true };
   }
   if (process.platform === 'darwin') return installMac({ quit });
   throw new Error('platform');
+}
+
+/**
+ * Up to 1.34.2 the Windows installer asked for administrator rights (MinsuTerm was installed for all users, in
+ * Program Files). CreateProcess cannot start such a program: spawn failed with EACCES (ERROR_ELEVATION_REQUIRED),
+ * with no prompt (1.34.1, 1.34.2). ShellExecute can: PowerShell's Start-Process shows the Windows prompt when one is
+ * needed and returns once the installer has started. The path and arguments go in the environment, so nothing in
+ * them needs quoting.
+ * → '' (started), 'denied' (the prompt was answered no), 'start' (it could not be started).
+ */
+function startInstaller(file, args, run = spawn) {
+  return new Promise((resolve) => {
+    const ps = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+    const script = [
+      'try { Start-Process -FilePath $env:MT_UPDATE_FILE -ArgumentList ($env:MT_UPDATE_ARGS -split "\\n") -ErrorAction Stop; exit 0 }',
+      'catch { $e = $_.Exception; while ($e.InnerException) { $e = $e.InnerException }; if ($e.NativeErrorCode -eq 1223) { exit 2 }; exit 1 }', // (1223: the prompt answered no)
+    ].join(' ');
+    let child;
+    try {
+      child = run(ps, ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', script],
+        { env: { ...process.env, MT_UPDATE_FILE: file, MT_UPDATE_ARGS: args.join('\n') }, windowsHide: true, stdio: 'ignore' });
+    } catch { resolve('start'); return; }
+    child.on('error', () => resolve('start')); // (an error event never left unheard: it would be an uncaught exception)
+    child.on('exit', (code) => resolve(code === 0 ? '' : code === 2 ? 'denied' : 'start'));
+  });
 }
 
 /** The running app's bundle: …/MinsuTerm.app/Contents/MacOS/MinsuTerm → …/MinsuTerm.app ('' when it is not in one). */
@@ -163,11 +199,8 @@ function macSwapScript({ pid, app, next, old }) {
     '',
   ].join('\n');
 }
-function installMac({ quit }) {
-  const fail = (why) => { // (nothing was touched: the button says it could not install)
-    try { fs.rmSync(marker(), { force: true }); } catch { /* none */ }
-    return { ok: false, reason: why };
-  };
+async function installMac({ quit }) {
+  const fail = failed; // (nothing was touched: the button says it could not install)
   const app = macBundle();
   const where = macReplaceable(app);
   if (where) return fail(where);
@@ -192,7 +225,14 @@ function installMac({ quit }) {
   spawnSync('/usr/bin/xattr', ['-dr', 'com.apple.quarantine', next]); // (a file fetched by the app carries none; to be sure)
   const script = path.join(tempDir(), 'swap.sh');
   fs.writeFileSync(script, macSwapScript({ pid: process.pid, app, next, old: `${app.replace(/\.app$/i, '')}-${CFG.app.getVersion()}-old.app` }), { mode: 0o755 });
-  spawn('/bin/sh', [script], { detached: true, stdio: 'ignore' }).unref();
+  // the app closes only once the script runs (a spawn that fails says so with an error event, never left unheard)
+  const started = await new Promise((resolve) => {
+    let child;
+    try { child = spawn('/bin/sh', [script], { detached: true, stdio: 'ignore' }); } catch { resolve(false); return; }
+    child.once('spawn', () => { child.unref(); resolve(true); });
+    child.once('error', () => resolve(false));
+  });
+  if (!started) return fail('start');
   setTimeout(quit, 300);
   return { ok: true };
 }
@@ -210,4 +250,4 @@ function justUpdated({ pretend = false } = {}) {
   return { from: m.from, to: m.to, now, ok };
 }
 
-module.exports = { configure, check, download, install, justUpdated, newer, parseVer, assetFor, allowedUrl, macBundle, macReplaceable, macSwapScript };
+module.exports = { configure, check, download, install, justUpdated, newer, parseVer, assetFor, allowedUrl, macBundle, macReplaceable, macSwapScript, startInstaller };

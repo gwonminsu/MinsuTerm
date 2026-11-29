@@ -125,16 +125,14 @@ open "$DEST"
 
 const README = `MinsuTerm ${pkg.version} (macOS)
 
-설치
-  1. 이 폴더의 "MinsuTerm 설치.command" 를 오른쪽 클릭 → 열기 → 열기
-     (처음 한 번은 macOS 가 "확인되지 않은 개발자" 라고 물어봅니다)
-  2. 끝! /Applications 에 설치되고 바로 실행됩니다.
+설치 (터미널)
+  1. 터미널을 엽니다.
+  2. cd 와 빈칸을 친 뒤, Finder 에서 이 폴더를 터미널 창으로 끌어다 놓고 Enter 를 누릅니다.
+  3. 아래 명령을 실행합니다.
 
-  MinsuTerm.app 을 응용 프로그램 폴더로 직접 옮겨도 됩니다. 처음 열 때 막히면:
-  시스템 설정 → 개인정보 보호 및 보안 → 아래쪽 "그래도 열기" 를 누르세요.
+       bash "MinsuTerm 설치.command"
 
-터미널로 설치하려면
-  cd 이 폴더 && bash "MinsuTerm 설치.command"
+  /Applications 에 설치되고 바로 실행됩니다. 암호를 물으면 이 Mac 의 로그인 암호를 넣습니다.
 
 제거
   /Applications/MinsuTerm.app 을 휴지통으로 옮기면 됩니다.

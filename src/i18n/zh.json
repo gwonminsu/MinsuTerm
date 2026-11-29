@@ -360,6 +360,7 @@
  "UTF-#이 아닌 파일이라 읽기만 할 수 있습니다": "不是 UTF-# 文件，只能阅读",
  "UTF-#이 아닌 파일이라 하네스 보기에서 고칠 수 없습니다": "不是 UTF-# 文件，无法在 Harness 中编辑",
  "VU 미터": "VU 表",
+ "Windows 확인 창에서 예를 눌러야 설치됩니다. 다시 누르면 됩니다": "在 Windows 确认窗口中选择“是”才会安装。请再次点击",
  "bg: () => [nameOf(BG_KINDS, cur('bgAnim') || 'none'), cur('bgImage') ? '이미지' : '', cur('crt') ? 'CRT' : ''].filter(Boolean).join('": "bg: () => [nameOf(BG_KINDS, cur('bgAnim') || 'none'), cur('bgImage') ? '图片' : '', cur('crt') ? 'CRT' : ''].filter(Boolean).join('",
  "bg: () => [nameOf(BG_KINDS, cur('bgAnim') || 'none'), cur('bgImage') ? '이미지' : '', cur('crt') ? 'CRT' : ''].filter(Boolean).join(' · '),": "bg: () => [nameOf(BG_KINDS, cur('bgAnim') || 'none'), cur('bgImage') ? '图片' : '', cur('crt') ? 'CRT' : ''].filter(Boolean).join(' · '),",
  "claudeMdExcludes 설정으로 빠집니다": "被 claudeMdExcludes 设置排除",

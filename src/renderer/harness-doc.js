@@ -225,8 +225,9 @@ const HXD_TPL = document.createElement('template');
 const hxdHTML = (md) => md.split('\n').map((l) => { const x = hxdInline(l); return /<\/(code|strong|em|s|a)>$/.test(x) ? x + HXD_ZW : x; }).join('<br>');
 /** Can these words be shown with their marks and written back exactly? If not, the rule is shown as written. */
 // what the page has no look for, though its words would come back the same: an image (it would read as ! and a link)
-// and a backslash escape (the escaped mark would still be drawn, with its backslash)
-const HXD_UNDRAWN = /!\[[^\]\n]*\]\(|\\[\\`*_{}[\]()#+\-.!>~|]/;
+// and a backslash escape (the escaped mark would still be drawn, with its backslash). (\x60: the backtick, written so
+// that the i18n extractor does not take it for the start of a template)
+const HXD_UNDRAWN = /!\[[^\]\n]*\]\(|\\[\\\x60*_{}[\]()#+\-.!>~|]/;
 function hxdSafe(md) { if (HXD_UNDRAWN.test(md)) return false; HXD_TPL.innerHTML = hxdHTML(md); return hxdMd(HXD_TPL.content) === md; }
 const hxdRead = (el) => (el.classList.contains('raw') ? hxdPlain(el) : hxdMd(el)).replace(/\n$/, '');
 
