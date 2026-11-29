@@ -5,7 +5,7 @@
  * 업데이트 확인: a small terminal next to the version in the settings window's footer (picked from the sketches: B6
  * typing, TD7 time left, TE2 boot). The state lives here, not in the button, so closing and opening the settings
  * window while a download runs shows where it is.
- *   idle         >_ update▌
+ *   idle         >_ update check▌
  *   checking     "$ minsuterm update --check" typed, then a braille spinner and 새 버전 찾는 중
  *   latest       ✓ 최신 버전입니다                     (back to idle after a while)
  *   error        ✗ 연결할 수 없습니다                     (〃)
@@ -21,7 +21,7 @@ const UPD_SPIN = ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇',
 const UPD_CARET = '<span class="upd-caret"></span>';
 const updT = (s) => (window.tr ? window.tr(s) : s);
 const updWait = (ms) => new Promise((r) => setTimeout(r, ms));
-const UPD_IDLE = `<span class="u-p">&gt;_</span> update${UPD_CARET}`;
+const UPD_IDLE = `<span class="u-p">&gt;_</span> update check${UPD_CARET}`;
 const UPD_TIP = { idle: 'GitHub에서 새 버전을 찾습니다', available: '누르면 받아서 설치하고 다시 시작합니다', error: '인터넷 연결을 확인한 뒤 다시 누르면 됩니다', retry: '잠시 뒤에 다시 누르면 됩니다' };
 
 /** The button for the settings footer (one at a time: a new settings window takes it over). */
@@ -31,6 +31,10 @@ function updButton() {
   b.innerHTML = '<span class="upd-scr no-i18n"></span>';
   UPD.el = b;
   UPD.hover = false; // (a new settings window: the pointer is not on it yet)
+  // the settings window opened again: a result not acted on goes back to >_ update (a download under way stays, and so
+  // does the update the confirm window has just let go on)
+  if (!UPD.keep && ['available', 'latest', 'error'].includes(UPD.state)) { UPD.tok++; UPD.html = UPD_IDLE; UPD.state = 'idle'; UPD.title = UPD_TIP.idle; }
+  UPD.keep = false;
   b.addEventListener('click', () => { updTipHide(); updPress(); });
   b.addEventListener('mouseenter', () => { UPD.hover = true; updTipShow(b); });
   b.addEventListener('mouseleave', () => { UPD.hover = false; updTipHide(); });
@@ -142,6 +146,7 @@ async function updGet() {
     const more = agents.length > 5 ? [updT(`외 ${agents.length - 5}개`)] : [];
     const after = S.settings.restoreSessions ? updT('업데이트하면 앱이 다시 시작됩니다. 세션 복원이 켜져 있어 대화는 다시 켜진 뒤 그대로 이어집니다.') : updT('업데이트하면 앱이 다시 시작되고 이 세션들은 끝납니다.');
     const ok = await confirmDialog(updT('업데이트하시겠습니까?'), [updT(`실행 중인 에이전트 세션이 ${agents.length}개 있습니다.`), ...names, ...more, '', after].join('\n'), updT('업데이트'));
+    UPD.keep = true; // (the settings window comes back as it was)
     openSettings();
     if (!ok || UPD.state !== 'available') return;
   }
@@ -182,12 +187,7 @@ async function updGet() {
   await updWait(700);
   if (UPD.tok !== tok) return;
   const ins = await window.mt.update.install().catch(() => ({ ok: false }));
-  if (ins && ins.ok && !ins.manual && !ins.dry) return; // (Windows: the app is closing; the new version starts itself)
-  if (ins && ins.manual) { // (a Mac where the app cannot be swapped: the zip in Finder)
-    updSet(`<span class="u-g">✓</span> ${esc(updT('받은 파일을 Finder에 열어 두었습니다'))}`, 'latest', ins.why === 'place' ? '응용 프로그램 폴더로 옮긴 MinsuTerm에서 다시 누르면 자동으로 바뀝니다' : '압축을 풀어 응용 프로그램 폴더의 MinsuTerm을 바꾸면 됩니다');
-    updLater(tok, 10000);
-    return;
-  }
+  if (ins && ins.ok && !ins.dry) return; // (the app is closing; the new version starts itself)
   if (ins && ins.dry) { updSet(`<span class="u-d">${esc(updT('개발 실행이라 설치는 건너뛰었습니다'))}</span>`, 'latest', ''); updLater(tok, 6000); return; }
   updSet(`<span class="u-r">✗</span> ${esc(updT('설치를 시작하지 못했습니다'))}`, 'error', UPD_TIP.retry);
   updLater(tok, 6000);

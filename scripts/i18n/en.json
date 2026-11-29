@@ -2464,7 +2464,6 @@
  "받기": "Get",
  "받는 중": "Downloading",
  "받다가 연결이 끊겼어요": "Connection lost while downloading",
- "받은 파일을 Finder에 열어 두었어요": "The download is open in Finder",
  "받은 파일이 맞지 않아요": "The downloaded file does not match",
  "받지 못했어요": "Could not download",
  "분 남음": "min left",
@@ -2472,7 +2471,6 @@
  "설치 준비": "preparing to install",
  "설치가 취소됐거나 끝나지 않았어요. 다시 눌러 주세요": "The install was cancelled or did not finish. Click to try again",
  "설치를 시작하지 못했어요": "Could not start the install",
- "압축을 풀어 응용 프로그램 폴더의 MinsuTerm을 바꿔 주세요": "Unzip it and replace MinsuTerm in the Applications folder",
  "약 #분 남음": "about # min left",
  "약 #초 남음": "about # s left",
  "업데이트 확인": "Check for updates",
@@ -2509,7 +2507,6 @@
  "받다가 연결이 끊겼습니다": "Connection lost while downloading",
  "받은 파일이 맞지 않습니다": "The downloaded file does not match",
  "받지 못했습니다": "Could not download",
- "받은 파일을 Finder에 열어 두었습니다": "The download is open in Finder",
  "개발 실행이라 설치는 건너뛰었습니다": "Development run: install skipped",
  "설치를 시작하지 못했습니다": "Could not start the install",
  "업데이트가 끝나지 않았습니다": "The update did not finish",
@@ -2518,7 +2515,6 @@
  "잠시 뒤에 다시 누르면 됩니다": "Click again in a moment",
  "이 컴퓨터용 파일이 없어 릴리스 페이지를 엽니다": "No file for this computer: opens the release page",
  "설치가 취소됐거나 끝나지 않았습니다. 다시 누르면 됩니다": "The install was cancelled or did not finish. Click to try again",
- "압축을 풀어 응용 프로그램 폴더의 MinsuTerm을 바꾸면 됩니다": "Unzip it and replace MinsuTerm in the Applications folder",
  "업데이트하시겠습니까?": "Update now?",
  "업데이트하면 앱이 다시 시작됩니다. 세션 복원이 켜져 있어 대화는 다시 켜진 뒤 그대로 이어집니다.": "Updating restarts the app. Session restore is on, so your conversations carry on after the restart.",
  "업데이트하면 앱이 다시 시작되고 이 세션들은 끝납니다.": "Updating restarts the app, and these sessions end.",
@@ -3000,6 +2996,5 @@
  "해 주십시오": "yourself",
  "알렸습니다": "Notified",
  "지웠습니다": "Deleted",
- "했습니다": "I did it",
- "응용 프로그램 폴더로 옮긴 MinsuTerm에서 다시 누르면 자동으로 바뀝니다": "Move MinsuTerm to the Applications folder and click again there to update automatically"
+ "했습니다": "I did it"
 }

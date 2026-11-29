@@ -7,8 +7,8 @@
  *            version itself; the app quits right after starting it
  *   Mac      the zip is unzipped and checked (an .app of the expected version), then a small script swaps it in for
  *            the running app once the app has quit (the old one comes back if that fails) and opens it; where the
- *            app cannot be replaced (run from Downloads or a disk image, a folder it may not write) the zip is shown
- *            in Finder instead
+ *            app cannot be replaced (run from Downloads or a disk image, a folder it may not write) the install fails
+ *            and the button says so, as on Windows
  * A note in userData says what was installed, so the next start can say so (or say it did not happen).
  * Nothing is sent but the request itself; no automatic checks.
  */
@@ -164,19 +164,18 @@ function macSwapScript({ pid, app, next, old }) {
   ].join('\n');
 }
 function installMac({ quit }) {
-  const manual = (why) => {
+  const fail = (why) => { // (nothing was touched: the button says it could not install)
     try { fs.rmSync(marker(), { force: true }); } catch { /* none */ }
-    CFG.shell.showItemInFolder(ready.file);
-    return { ok: true, manual: true, why };
+    return { ok: false, reason: why };
   };
   const app = macBundle();
   const where = macReplaceable(app);
-  if (where) return manual(where);
+  if (where) return fail(where);
   // unzip beside the download and check what came out before anything is touched
   const stage = path.join(tempDir(), 'stage');
-  try { fs.rmSync(stage, { recursive: true, force: true }); fs.mkdirSync(stage, { recursive: true }); } catch { return manual('unzip'); }
+  try { fs.rmSync(stage, { recursive: true, force: true }); fs.mkdirSync(stage, { recursive: true }); } catch { return fail('unzip'); }
   const r = spawnSync('/usr/bin/ditto', ['-x', '-k', ready.file, stage], { timeout: 180000 });
-  if (r.status !== 0) return manual('unzip');
+  if (r.status !== 0) return fail('unzip');
   const find = (dir, depth) => {
     for (const n of fs.readdirSync(dir)) {
       const p = path.join(dir, n);
@@ -187,9 +186,9 @@ function installMac({ quit }) {
   };
   const next = find(stage, 2);
   let plist = '';
-  try { plist = fs.readFileSync(path.join(next, 'Contents', 'Info.plist'), 'utf8'); } catch { return manual('unzip'); }
+  try { plist = fs.readFileSync(path.join(next, 'Contents', 'Info.plist'), 'utf8'); } catch { return fail('unzip'); }
   const v = /<key>CFBundleShortVersionString<\/key>\s*<string>([^<]*)<\/string>/.exec(plist);
-  if (!v || v[1].trim() !== ready.version) return manual('unzip');
+  if (!v || v[1].trim() !== ready.version) return fail('unzip');
   spawnSync('/usr/bin/xattr', ['-dr', 'com.apple.quarantine', next]); // (a file fetched by the app carries none; to be sure)
   const script = path.join(tempDir(), 'swap.sh');
   fs.writeFileSync(script, macSwapScript({ pid: process.pid, app, next, old: `${app.replace(/\.app$/i, '')}-${CFG.app.getVersion()}-old.app` }), { mode: 0o755 });
