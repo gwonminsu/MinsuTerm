@@ -3004,5 +3004,7 @@
  "아래에 블록 추가": "Add a block below",
  "여기를 눌러 첫 블록을 쓰십시오": "Click here to write the first block",
  "형식 고르기": "Pick a format",
- "Windows 확인 창에서 예를 눌러야 설치됩니다. 다시 누르면 됩니다": "Choose Yes in the Windows prompt to install. Click again to retry"
+ "Windows 확인 창에서 예를 눌러야 설치됩니다. 다시 누르면 됩니다": "Choose Yes in the Windows prompt to install. Click again to retry",
+ "스크롤 감도": "Scroll sensitivity",
+ "마우스 휠 한 칸에 움직이는 양": "How far one notch of the mouse wheel scrolls"
 }

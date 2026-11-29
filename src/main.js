@@ -94,6 +94,7 @@ const DEFAULT_STORE = {
     cursorStyle: 'bar', // bar-thin | bar | bar-thick | block | underline
     cursorColor: 'theme', // theme | accent | white
     letterSpacing: 0,
+    scrollSensitivity: 1, // 0.25 .. 5: how far one notch of the mouse wheel scrolls a terminal, as a multiple
     uiZoom: 1,
     typingFx: 'none', // none | glow | ripple | particles
     typingFxIntensity: 1, // 0.3 .. 2

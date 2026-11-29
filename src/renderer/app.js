@@ -5828,6 +5828,8 @@ try {
   }, () => {});
 } catch { /* no font loading API */ }
 
+/** 스크롤 감도: one notch of the mouse wheel scrolls this many times xterm's own amount (0.25 .. 5, 1 as it was). */
+const clampScrollSensitivity = (v) => Math.max(0.25, Math.min(5, Number(v) || 1));
 function termOptions() {
   const st = S.settings;
   return {
@@ -5841,6 +5843,7 @@ function termOptions() {
     allowTransparency: needsClearTerminal(), // transparent rendering is slower: only when an effect needs it
     cursorInactiveStyle: cursorPreset().custom ? 'none' : 'outline',
     scrollback: 20000,
+    scrollSensitivity: clampScrollSensitivity(st.scrollSensitivity),
     allowProposedApi: true,
     drawBoldTextInBrightColors: false,
     fontWeightBold: '600',
@@ -9116,6 +9119,7 @@ function applySettings() {
     t.term.options.fontFamily = termFont(S.settings.fontFamily);
     t.term.options.fontSize = S.settings.fontSize;
     t.term.options.lineHeight = clampLineHeight(S.settings.lineHeight);
+    t.term.options.scrollSensitivity = clampScrollSensitivity(S.settings.scrollSensitivity);
   }
   applyAppearance();
   for (const t of S.tabs) fitTab(t);
@@ -11157,6 +11161,8 @@ function openSettings() {
     <div class="field"><div class="field-label"><b>기본 셸</b><span>새 탭(Ctrl+Shift+T)에 사용</span></div>
       <select data-k="defaultShell">${S.shells.map((s) => `<option value="${s.id}" ${s.id === st.defaultShell ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></div>
     <div class="field"><div class="field-label"><b>커서 깜빡임</b></div>${sw('cursorBlink')}</div>
+    <div class="field"><div class="field-label"><b>스크롤 감도</b><span>마우스 휠 한 칸에 움직이는 양</span></div>
+      <div class="range"><input type="range" min="0.25" max="5" step="0.25" data-k="scrollSensitivity" value="${clampScrollSensitivity(st.scrollSensitivity)}"><span class="range-val no-i18n">×${clampScrollSensitivity(st.scrollSensitivity)}</span></div></div>
     </div>
     <div class="set-panel" data-panel="agent">
     <div class="field"><div class="field-label"><b>Claude 추가 인자</b><span>이어서 열기 · 세션 복원 때 붙일 옵션 (예: --model opus)</span></div><input type="text" data-k="claudeArgs" value="${esc(st.claudeArgs)}" placeholder="(없음)"></div>
@@ -11321,6 +11327,7 @@ function openSettings() {
       if (k === 'fontSize') v = Math.max(8, Math.min(32, v));
       if (k === 'letterSpacing') v = Math.max(-2, Math.min(6, v)); // far below zero there is no cell width left (the terminal drops to 2 columns)
       if (k === 'lineHeight') v = clampLineHeight(v);
+      if (k === 'scrollSensitivity') { v = clampScrollSensitivity(v); el.parentElement.querySelector('.range-val').textContent = `×${v}`; }
       if (k === 'transparency') {
         el.parentElement.querySelector('.range-val').textContent = `${Math.round(v * 100)}%`;
         saveSettings({ bgOpacity: Math.round((1 - v) * 100) / 100 });
