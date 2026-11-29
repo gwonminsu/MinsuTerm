@@ -21,13 +21,13 @@ const HXD_CHECK = /^\[( |x|X)\]\s+/;
 const HXD_ZW = '\u200B'; // a zero-width space: the caret goes on after a mark just made
 const HXD_BT3 = HX_BT.repeat(3);
 // (plain strings: the i18n extractor does not read attribute values written inside an HTML string)
-const HXD_PH = '규칙을 쓰세요 · / 를 치면 형식을 골라요';
+const HXD_PH = '규칙을 쓰십시오 · / 를 치면 형식을 고릅니다';
 const HXD_PH_TITLE = '구역 제목';
 const HXD_TIP_ADD = '아래에 규칙 추가';
 const HXD_TIP_GRIP = '끌어서 옮기기 · 누르면 형식과 메뉴';
 const HXD_TIP_CHECK = '체크';
-const HXD_TIP_NEST_ITEM = '바로 위 항목보다 한 단계까지만 들여쓸 수 있어요';
-const HXD_TIP_NEST_PARA = '위에 목록 항목이 있어야 들여쓸 수 있어요 · - 로 시작하면 목록이 돼요';
+const HXD_TIP_NEST_ITEM = '바로 위 항목보다 한 단계까지만 들여쓸 수 있습니다';
+const HXD_TIP_NEST_PARA = '위에 목록 항목이 있어야 들여쓸 수 있습니다 · - 로 시작하면 목록이 됩니다';
 // (placeholders sit on the words, which are never translated: they are translated as they are drawn)
 const hxdTr = (s) => esc(window.tr ? window.tr(s) : s);
 const HXD_FORMATS = [
@@ -326,7 +326,7 @@ function hxdRender(dr, focus) {
   const cx = { changed: hxdChanged(dr), imports: hxdImports(dr) };
   let html = '';
   bs.forEach((b, i) => { if (b.type !== 'blank') html += hxdRow(dr, b, i, depth[i], cx); });
-  if (!html) html = `<div class="hxd-empty" data-start>${dr.readonly ? '비어 있어요' : '여기를 눌러 첫 규칙을 쓰세요'}</div>${!dr.readonly && hxDraftable(dr.file) ? `<div class="hxd-draftrow hxd-ui"><button type="button" class="hxd-draftbtn" data-draft>${icon('arrowRight')}<span><b>에이전트에게 초안 부탁</b><small>폴더를 살펴보고 이 파일에 써요</small></span></button></div>` : ''}`;
+  if (!html) html = `<div class="hxd-empty" data-start>${dr.readonly ? '비어 있습니다' : '여기를 눌러 첫 규칙을 쓰십시오'}</div>${!dr.readonly && hxDraftable(dr.file) ? `<div class="hxd-draftrow hxd-ui"><button type="button" class="hxd-draftbtn" data-draft>${icon('arrowRight')}<span><b>에이전트에게 초안 부탁</b><small>폴더를 살펴보고 이 파일에 씁니다</small></span></button></div>` : ''}`;
   box.innerHTML = `<div class="hxd-doc${dr.readonly ? ' ro' : ''}">${html}<div class="hxd-tail" data-tail></div></div>`;
   hydrateIcons(box);
   const draft = box.querySelector('[data-draft]');
@@ -380,12 +380,12 @@ function hxdCard(dr, b, i, cx) {
     const label = lang ? `<span class="no-i18n">${esc(lang)}</span>` : '코드';
     return `<div class="hxd-card hxd-codecard">${dr.readonly ? `<span class="hxd-lang">${label}</span>` : `<button class="hxd-lang hxd-langbtn" data-lang="${i}" tabindex="-1" title="${HXD_TIP_LANGPICK}">${label}${icon('chevronDown')}</button>`}<pre class="no-i18n">${esc(hxdBody(b)) || ' '}</pre></div>`;
   }
-  if (b.type === 'comment') return `<div class="hxd-card hxd-memo"><span class="hxd-memo-h">${icon('eyeOff')}메모 · 에이전트에게 안 보여요</span><div class="no-i18n">${esc(hxdBody(b)).replace(/\n/g, '<br>') || ' '}</div></div>`;
+  if (b.type === 'comment') return `<div class="hxd-card hxd-memo"><span class="hxd-memo-h">${icon('eyeOff')}메모 · 에이전트에게 안 보입니다</span><div class="no-i18n">${esc(hxdBody(b)).replace(/\n/g, '<br>') || ' '}</div></div>`;
   if (b.type === 'import') {
     const p = hxdBody(b);
     const st = cx.imports(b, i, p);
     return `<div class="hxd-card hxd-import${st.bad ? ' bad' : ''}">${icon('link')}<b class="no-i18n">@${esc(p)}</b>
-      <span>${st.bad ? '가져올 파일이 없어요' : st.target ? `이 자리에 ${esc(st.target.name)} 내용이 들어가요 · ${hxKB(st.target.bytes)}` : '다른 파일을 이 자리에 가져와요'}</span>
+      <span>${st.bad ? '가져올 파일이 없습니다' : st.target ? `이 자리에 ${esc(st.target.name)} 내용이 들어갑니다 · ${hxKB(st.target.bytes)}` : '다른 파일을 이 자리에 가져옵니다'}</span>
       ${st.target ? `<button class="btn small" data-open="${esc(st.target.path)}">열기</button>` : ''}</div>`;
   }
   if (b.type === 'table') return `<div class="hxd-card hxd-table no-i18n">${hxMarkdown(ls.join('\n'))}</div>`;
@@ -402,7 +402,7 @@ function hxdCard(dr, b, i, cx) {
       if (li && inPaths) paths.push(li[1].trim().replace(/^["']|["']$/g, ''));
     }
     return `<div class="hxd-card hxd-front"><span class="hxd-front-h">머리 정보</span>
-      ${paths.length ? `<div class="hxd-paths"><span>이 경로의 파일을 다룰 때만 읽어요</span>${paths.map((x) => `<code class="no-i18n">${esc(x)}</code>`).join('')}</div>` : ''}
+      ${paths.length ? `<div class="hxd-paths"><span>이 경로의 파일을 다룰 때만 읽습니다</span>${paths.map((x) => `<code class="no-i18n">${esc(x)}</code>`).join('')}</div>` : ''}
       ${kv.map(([k, v]) => `<div class="hxd-kv no-i18n"><b>${esc(k)}</b> ${esc(v)}</div>`).join('')}</div>`;
   }
   return `<div class="hxd-card hxd-other no-i18n">${esc(ls.join('\n'))}</div>`;
@@ -467,8 +467,8 @@ function hxdChanged(dr) {
   return out;
 }
 const HXD_TIP_GONE = '지운 줄';
-const HXD_TIP_DUP = '다른 지침 파일에도 같은 줄이 있어요';
-const HXD_TIP_SECRET = '비밀 정보로 보이는 값이 있어요. 지침 파일에는 넣지 않는 게 좋아요';
+const HXD_TIP_DUP = '다른 지침 파일에도 같은 줄이 있습니다';
+const HXD_TIP_SECRET = '비밀 정보로 보이는 값이 있습니다. 지침 파일에는 넣지 않는 게 좋습니다';
 /** What 점검 found in this file, by line: the lines another file the same agent reads has too, the lines that look like
  *  a secret (taken from the saved text by number, then matched by what they say, so edits elsewhere do not move them). */
 function hxdFlagsOf(dr) {
@@ -1451,7 +1451,7 @@ function hxdEditCard(dr, i, at) {
   }
   card.classList.add('editing');
   card.innerHTML = `${lang != null ? `<button class="hxd-langin" tabindex="-1" title="${HXD_TIP_LANGPICK}"></button>` : ''}<textarea class="hxd-cta no-i18n" spellcheck="false" rows="1"></textarea>
-    <div class="hxd-chint">Esc · Ctrl+Enter 로 끝내요</div>`;
+    <div class="hxd-chint">Esc · Ctrl+Enter 로 끝냅니다</div>`;
   const ta = card.querySelector('textarea');
   const li = card.querySelector('.hxd-langin');
   ta.value = value;
@@ -1475,7 +1475,7 @@ function hxdEditCard(dr, i, at) {
     if (cur === b && ta.value === v0 && (lang || '') === lang0) return j; // (nothing changed: the lines stay as they are written)
     const lines = make(ta.value, lang || '');
     if (lines.join('\n') === cur.lines.join('\n')) return j;
-    if (b.type === 'comment' && ta.value.includes('-->') && !cur.warned) toast('메모 안의 --> 는 -- > 로 적었어요 (메모가 거기서 끝나지 않게)', { icon: 'info', ms: 3200 });
+    if (b.type === 'comment' && ta.value.includes('-->') && !cur.warned) toast('메모 안의 --> 는 -- > 로 적었습니다 (메모가 거기서 끝나지 않게)', { icon: 'info', ms: 3200 });
     const bs = dr.blocks.slice();
     cur = bs[j] = { ...cur, lines, warned: ta.value.includes('-->'), ...(b.type === 'code' ? { lang: lang || '' } : {}) };
     hxbApply(dr, bs, { quiet: true });

@@ -113,6 +113,13 @@ contextBridge.exposeInMainWorld('mt', {
     onChanged: (fn) => on('harness:changed', fn),
     window: (dir, title) => ipcRenderer.invoke('harness:window', dir, title),
   },
+  update: {
+    check: () => ipcRenderer.invoke('update:check'),
+    download: () => ipcRenderer.invoke('update:download'),
+    install: () => ipcRenderer.invoke('update:install'),
+    justUpdated: () => ipcRenderer.invoke('update:justUpdated'),
+    onProgress: (fn) => on('update:progress', fn),
+  },
   openUserData: () => ipcRenderer.send('open:userdata'),
   diagRecord: (ms, snapshot) => ipcRenderer.invoke('diag:record', ms, snapshot),
   devtools: () => ipcRenderer.send('win:devtools'),

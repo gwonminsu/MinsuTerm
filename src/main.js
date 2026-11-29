@@ -1,6 +1,6 @@
 'use strict';
 
-const { app, BrowserWindow, ipcMain, dialog, shell, Notification, clipboard, nativeTheme, Menu, screen } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, Notification, clipboard, nativeTheme, Menu, screen, net } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
@@ -116,7 +116,7 @@ const DEFAULT_STORE = {
     celebrateStyle: 'party',
     // 작업 완료 텍스트: one of these phrases appears over the screen when a task finishes
     doneText: false,
-    doneTexts: ['수고했어요! 🎉', '완료! 멋져요 ✨', '오늘도 한 건 해냈다', '굿잡 👍', '다음 거 가자!'],
+    doneTexts: ['수고했습니다! 🎉', '완료! 멋집니다 ✨', '오늘도 한 건 해냈다', '굿잡 👍', '다음 거 가자!'],
     doneTextStyle: 'pop',
     doneTextFont: 'ui',
     doneTextSize: 48,
@@ -2240,7 +2240,7 @@ ipcMain.on('open:folder', (_e, dir) => { if (isFolder(dir)) shell.openPath(dir);
 ipcMain.handle('progress:status', () => progress.status());
 ipcMain.handle('progress:setup', () => progress.setup());
 ipcMain.handle('progress:open', (_e, dir) => {
-  if (!isFolder(dir) || !fs.existsSync(dir)) throw new Error('폴더를 찾지 못했어요');
+  if (!isFolder(dir) || !fs.existsSync(dir)) throw new Error('폴더를 찾지 못했습니다');
   return progress.open(dir);
 });
 /*
@@ -2251,7 +2251,7 @@ ipcMain.handle('progress:open', (_e, dir) => {
  */
 const progressWins = new Map();
 ipcMain.handle('progress:window', async (_e, dir, title) => {
-  if (!isFolder(dir) || !fs.existsSync(dir)) throw new Error('폴더를 찾지 못했어요');
+  if (!isFolder(dir) || !fs.existsSync(dir)) throw new Error('폴더를 찾지 못했습니다');
   const key = path.resolve(dir).toLowerCase();
   const had = progressWins.get(key);
   if (had && !had.isDestroyed()) { if (had.isMinimized()) had.restore(); had.focus(); return true; }
@@ -2299,30 +2299,50 @@ function harnessReady() {
 }
 const projectRoots = () => (Array.isArray(store.projects) ? store.projects : []).map((p) => p && p.path).filter((p) => typeof p === 'string' && p);
 const harnessProject = (dir) => {
-  if (!isFolder(dir) || !projectRoots().some((r) => samePath(r, dir))) throw new Error('폴더를 찾지 못했어요');
+  if (!isFolder(dir) || !projectRoots().some((r) => samePath(r, dir))) throw new Error('폴더를 찾지 못했습니다');
   return dir;
 };
 const harnessFile = (file) => {
   harnessReady();
-  if (typeof file !== 'string' || !path.isAbsolute(file) || !harness.readable(file, projectRoots())) throw new Error('열 수 없는 파일이에요');
+  if (typeof file !== 'string' || !path.isAbsolute(file) || !harness.readable(file, projectRoots())) throw new Error('열 수 없는 파일입니다');
   return file;
 };
 ipcMain.handle('harness:scan', (_e, project, at, opts) => {
   harnessReady();
   harnessProject(project);
-  if (at && !isFolder(at)) throw new Error('폴더를 찾지 못했어요');
+  if (at && !isFolder(at)) throw new Error('폴더를 찾지 못했습니다');
   return harness.scan({ project, at: at || project, light: !!(opts && opts.light) });
 });
 ipcMain.handle('harness:combined', (_e, project, at) => {
   harnessReady();
   harnessProject(project);
-  if (at && !isFolder(at)) throw new Error('폴더를 찾지 못했어요');
+  if (at && !isFolder(at)) throw new Error('폴더를 찾지 못했습니다');
   return harness.combined({ project, at: at || project });
 });
 ipcMain.handle('harness:read', (_e, file) => harness.read(harnessFile(file)));
+
+/* ------------------------------------------------------------------ 업데이트 확인 (the settings window's footer button) */
+const updater = require('./updater');
+updater.configure({ app, net, shell, api: (TEST_DIR && process.env.MT_UPDATE_API) || '' }); // (tests: a made-up release server)
+ipcMain.handle('update:check', () => updater.check());
+ipcMain.handle('update:download', async (e) => {
+  try {
+    return await updater.download((got, total) => { if (!e.sender.isDestroyed()) e.sender.send('update:progress', { got, total }); });
+  } catch (err) { return { ok: false, reason: String((err && err.message) || err) }; }
+});
+ipcMain.handle('update:install', () => {
+  try {
+    // a source run never installs (tests and development): it only leaves the note. A trial (MT_UPDATE_DEMO, tests
+    // only) restarts the app as if it had been updated
+    const r = updater.install({ dry: !app.isPackaged, quit: () => { forceClose = true; app.quit(); } });
+    if (r.dry && TEST_DIR && process.env.MT_UPDATE_DEMO) { setTimeout(() => { forceClose = true; app.relaunch(); app.quit(); }, 300); return { ok: true }; }
+    return r;
+  } catch (err) { return { ok: false, reason: String((err && err.message) || err) }; }
+});
+ipcMain.handle('update:justUpdated', () => updater.justUpdated({ pretend: !!(TEST_DIR && process.env.MT_UPDATE_DEMO) }));
 ipcMain.handle('harness:write', (_e, file, text, opts) => {
   harnessReady();
-  if (typeof file !== 'string' || !path.isAbsolute(file) || typeof text !== 'string') throw new Error('저장할 수 없어요');
+  if (typeof file !== 'string' || !path.isAbsolute(file) || typeof text !== 'string') throw new Error('저장할 수 없습니다');
   const o = opts && typeof opts === 'object' ? opts : {};
   return harness.write(file, text, { base: typeof o.base === 'string' ? o.base : null, create: o.create === true, projects: projectRoots() });
 });
@@ -2535,8 +2555,8 @@ function openAppWindow({ x, y, width, height, init }) {
     if (quitting || forceClose || !store.settings.confirmClose || running === 0) return;
     const choice = dialog.showMessageBoxSync(w, {
       type: 'question', buttons: [T('닫기'), T('취소')], defaultId: 1, cancelId: 1, title: 'MinsuTerm',
-      message: T(`이 창에서 실행 중인 에이전트 세션 ${running}개가 있습니다. 창을 닫을까요?`),
-      detail: T('창을 닫으면 이 창의 세션이 종료됩니다. 탭을 다른 창으로 끌어다 놓으면 이어서 쓸 수 있어요.'),
+      message: T(`이 창에서 실행 중인 에이전트 세션 ${running}개가 있습니다. 창을 닫으시겠습니까?`),
+      detail: T('창을 닫으면 이 창의 세션이 종료됩니다. 탭을 다른 창으로 끌어다 놓으면 이어서 쓸 수 있습니다.'),
       noLink: true,
     });
     if (choice === 1) e.preventDefault();
@@ -2559,7 +2579,7 @@ function saveWindowsSoon() { clearTimeout(windowsT); windowsT = setTimeout(() =>
 
 ipcMain.handle('tab:detach', (_e, payload) => {
   const r = payload && ptys.get(payload.id);
-  if (!r) throw new Error('터미널을 찾지 못했어요');
+  if (!r) throw new Error('터미널을 찾지 못했습니다');
   const from = BrowserWindow.fromWebContents(_e.sender) || win;
   const b = from.getBounds();
   const width = Math.max(640, Math.min(b.width, Number(payload.width) || 1000));
@@ -2627,7 +2647,7 @@ function createWindow() {
     dialog.showMessageBox(win, {
       type: 'error',
       title: 'MinsuTerm',
-      message: T('화면이 계속 멈춰서 다시 불러오지 않았습니다. MinsuTerm을 종료한 뒤 다시 실행해 주세요.'),
+      message: T('화면이 계속 멈춰서 다시 불러오지 않았습니다. MinsuTerm을 종료한 뒤 다시 실행해 주십시오.'),
       detail: `${details.reason} (${details.exitCode})`,
       noLink: true,
     }).catch(() => {});
@@ -2659,7 +2679,7 @@ function createWindow() {
       defaultId: 1,
       cancelId: 1,
       title: 'MinsuTerm',
-      message: T(`실행 중인 에이전트 세션 ${runningCount}개가 있습니다. 종료할까요?`),
+      message: T(`실행 중인 에이전트 세션 ${runningCount}개가 있습니다. 종료하시겠습니까?`),
       detail: store.settings.restoreSessions
         ? T('다음 실행 시 탭 구성이 복원되고 Claude / Codex 대화가 그대로 이어집니다.')
         : T('모든 세션이 종료됩니다.'),
@@ -2925,7 +2945,7 @@ app.on('before-quit', (e) => {
   if (!quitting && !forceClose && store.settings.confirmClose && runningCount > 0 && win && !win.isDestroyed()) {
     const choice = dialog.showMessageBoxSync(win, {
       type: 'question', buttons: [T('종료'), T('취소')], defaultId: 1, cancelId: 1, title: 'MinsuTerm',
-      message: T(`실행 중인 에이전트 세션 ${runningCount}개가 있습니다. 종료할까요?`),
+      message: T(`실행 중인 에이전트 세션 ${runningCount}개가 있습니다. 종료하시겠습니까?`),
       detail: store.settings.restoreSessions ? T('다음 실행 시 탭 구성이 복원되고 Claude / Codex 대화가 그대로 이어집니다.') : T('모든 세션이 종료됩니다.'),
       noLink: true,
     });

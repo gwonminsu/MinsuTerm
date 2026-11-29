@@ -96,7 +96,7 @@ MinsuTerm이 그 용도로 만든 터미널입니다. 작업 현황과 서브에
 아니요. cmd, PowerShell, zsh 등 원래 쓰던 셸을 그대로 씁니다.
 
 **무료인가요? 내 데이터는 어디로 가나요?**
-무료(MIT)이고, 인터넷으로 보내는 건 없습니다. Claude Code / Codex가 원래 PC에 저장하는 대화 기록 파일을 읽고, 하네스 보기에서는 지침과 설정 파일을 읽습니다. 쓰는 것은 하네스 보기에서 저장을 누른 지침 파일뿐입니다.
+무료(MIT)이고, 인터넷으로 보내는 건 없습니다. 설정 창의 업데이트 확인을 누를 때만 GitHub에 최신 버전을 물어봅니다. Claude Code / Codex가 원래 PC에 저장하는 대화 기록 파일을 읽고, 하네스 보기에서는 지침과 설정 파일을 읽습니다. 쓰는 것은 하네스 보기에서 저장을 누른 지침 파일뿐입니다.
 
 **하네스 보기는 무엇을 바꾸나요?**
 저장을 누른 지침 파일(CLAUDE.md, AGENTS.md, `.claude/rules`)만 바꾸고, 저장하기 전 내용은 기록에 남아 되돌릴 수 있습니다. 스킬, MCP, 훅, 플러그인 설정은 보여 주기만 하고 고치지 않습니다. 켜고 끄기는 에이전트에게 맡기며, MCP의 키와 환경 변수는 보여 주지 않습니다.
@@ -126,7 +126,7 @@ Run `claude` or `codex` in your usual shell (cmd, PowerShell, zsh) and the tab s
 
 **Download** from [Releases](../../releases/latest): the `.exe` for Windows, or the `.zip` for your Mac (`arm64` for Apple Silicon, `x64` for Intel). On Windows, choose *More info > Run anyway* if SmartScreen appears. On macOS, if the app is reported as damaged, run `xattr -cr .` in the unzipped folder, then `bash "MinsuTerm 설치.command"`. The app isn't notarized yet.
 
-**Privacy.** Nothing is sent over the network. MinsuTerm reads the transcript files Claude Code and Codex already keep on your computer and, for the harness view, their instruction and settings files. It writes only the instruction files you save there.
+**Privacy.** Nothing is sent over the network; only the update button in the settings asks GitHub for the latest release, when you press it. MinsuTerm reads the transcript files Claude Code and Codex already keep on your computer and, for the harness view, their instruction and settings files. It writes only the instruction files you save there.
 
 **Support.** It's a one-person project. If you like it, [buy me a coffee](https://buymeacoffee.com/minsugwon) or sponsor on GitHub. It goes toward Apple notarization and Windows code signing first.
 

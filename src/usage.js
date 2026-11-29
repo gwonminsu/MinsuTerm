@@ -208,7 +208,7 @@ function linkState() {
 /** Put the link in front of the user's own status line (kept in PREV and run after ours). */
 async function link() {
   const s = readSettings();
-  if (s === null) throw new Error('~/.claude/settings.json을 읽지 못해서 건드리지 않았어요');
+  if (s === null) throw new Error('~/.claude/settings.json을 읽지 못해서 건드리지 않았습니다');
   if (isOurs(s.statusLine)) { writeBridge(); return linkState(); }
   fs.mkdirSync(DIR, { recursive: true });
   if (!fs.existsSync(BACKUP) && fs.existsSync(SETTINGS)) fs.copyFileSync(SETTINGS, BACKUP);
@@ -225,7 +225,7 @@ async function link() {
 /** Take the link out: the user's own status line goes back as it was (or none, if there was none). */
 function unlink() {
   const s = readSettings();
-  if (s === null) throw new Error('~/.claude/settings.json을 읽지 못해서 건드리지 않았어요');
+  if (s === null) throw new Error('~/.claude/settings.json을 읽지 못해서 건드리지 않았습니다');
   if (isOurs(s.statusLine)) {
     let prev = null;
     try { prev = JSON.parse(fs.readFileSync(PREV, 'utf8')).statusLine || null; } catch { /* none */ }

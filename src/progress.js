@@ -128,11 +128,11 @@ function writeData(root, d) {
 const opened = new Map(); // key -> root
 function projectFor(url) {
   const key = url.searchParams.get('p');
-  if (!key) throw new HttpError(400, '프로젝트를 고르지 않았어요');
+  if (!key) throw new HttpError(400, '프로젝트를 고르지 않았습니다');
   let root = opened.get(key);
   if (!root) { const hit = readRegistry().projects.find((p) => keyOf(p.root) === key); if (hit) root = path.resolve(hit.root); }
-  if (!root) throw new HttpError(400, '모르는 프로젝트예요');
-  if (!fs.existsSync(dataFile(root))) throw new HttpError(400, '그 프로젝트에는 진행 기록이 없어요');
+  if (!root) throw new HttpError(400, '모르는 프로젝트입니다');
+  if (!fs.existsSync(dataFile(root))) throw new HttpError(400, '그 프로젝트에는 진행 기록이 없습니다');
   return { key, root };
 }
 
@@ -158,7 +158,7 @@ const doneCount = (d) => (Array.isArray(d?.log) ? d.log : []).reduce((n, day) =>
 const TRASH = path.join(HOME, '.claude', 'progress', 'trash');
 function renameProject(proj, body) {
   const name = String(body.name ?? '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 80);
-  if (!name) throw new HttpError(400, '이름이 비어 있어요');
+  if (!name) throw new HttpError(400, '이름이 비어 있습니다');
   const d = readData(proj.root);
   d.project = name;
   writeData(proj.root, d);
@@ -195,9 +195,9 @@ function trashProject(proj) {
 /* only the record copies inside ~/.claude/progress/trash are ever removed: never memory, sessions or project files */
 function trashDir(id) {
   const name = String(id ?? '');
-  if (!name || name === '.' || name === '..' || /[\\/]/.test(name)) throw new HttpError(400, '휴지통 항목 이름이 잘못됐어요');
+  if (!name || name === '.' || name === '..' || /[\\/]/.test(name)) throw new HttpError(400, '휴지통 항목 이름이 잘못됐습니다');
   const dir = path.join(TRASH, name);
-  if (path.dirname(dir) !== TRASH || !fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) throw new HttpError(400, '휴지통에 그 항목이 없어요');
+  if (path.dirname(dir) !== TRASH || !fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) throw new HttpError(400, '휴지통에 그 항목이 없습니다');
   return dir;
 }
 function trashEntries() {
@@ -221,9 +221,9 @@ function restoreTrash(id) {
   const dir = trashDir(id);
   let root = '';
   try { root = fs.readFileSync(path.join(dir, 'from.txt'), 'utf8').trim(); } catch { /* refused below */ }
-  if (!root) throw new HttpError(400, '원래 프로젝트 위치를 알 수 없어요');
-  if (!fs.existsSync(root)) throw new HttpError(400, `원래 프로젝트 폴더가 없어요: ${root}`);
-  if (fs.existsSync(dataFile(root))) throw new HttpError(400, '그 프로젝트에 이미 새 진행 기록이 있어요. 새 기록을 먼저 지운 뒤 되살려 주세요');
+  if (!root) throw new HttpError(400, '원래 프로젝트 위치를 알 수 없습니다');
+  if (!fs.existsSync(root)) throw new HttpError(400, `원래 프로젝트 폴더가 없습니다: ${root}`);
+  if (fs.existsSync(dataFile(root))) throw new HttpError(400, '그 프로젝트에 이미 새 진행 기록이 있습니다. 새 기록을 먼저 지운 뒤 되살려 주십시오');
   fs.mkdirSync(progressDir(root), { recursive: true });
   for (const f of ['data.json', 'inbox.jsonl']) if (fs.existsSync(path.join(dir, f))) moveFile(path.join(dir, f), path.join(progressDir(root), f));
   fs.rmSync(dir, { recursive: true, force: true });
@@ -232,7 +232,7 @@ function restoreTrash(id) {
   return { root };
 }
 function purgeTrash(body) {
-  if (body.confirm !== true) throw new HttpError(400, '영구 삭제하려면 confirm: true가 필요해요');
+  if (body.confirm !== true) throw new HttpError(400, '영구 삭제하려면 confirm: true가 필요합니다');
   const dirs = body.all === true ? trashEntries().map((e) => path.join(TRASH, e.id)) : [trashDir(body.id)];
   for (const dir of dirs) {
     if (path.dirname(dir) !== TRASH) continue; // never outside the trash
@@ -359,20 +359,20 @@ const nextRequestId = (d) => d.requests.reduce((m, r) => Math.max(m, Number(r.id
 const posts = {
   '/ack'(d, body) {
     const n = d.notices.find((x) => String(x.id) === String(body.id));
-    if (!n) throw new HttpError(400, '그 공지를 찾지 못했어요');
+    if (!n) throw new HttpError(400, '그 공지를 찾지 못했습니다');
     n.ackedAt = stamp();
     return { type: 'ack', id: n.id, text: n.text };
   },
   '/request'(d, body) {
     const text = String(body.text ?? '').trim().slice(0, 2000);
-    if (!text) throw new HttpError(400, '요청 내용이 비어 있어요');
+    if (!text) throw new HttpError(400, '요청 내용이 비어 있습니다');
     const id = nextRequestId(d);
     d.requests.push({ id, text, at: stamp(), status: 'new' });
     return { type: 'request', id, text };
   },
   '/bump'(d, body) {
     const i = d.items.findIndex((x) => x.id === Number(body.id));
-    if (i < 0) throw new HttpError(400, '그 항목을 찾지 못했어요');
+    if (i < 0) throw new HttpError(400, '그 항목을 찾지 못했습니다');
     const [item] = d.items.splice(i, 1);
     item.bumpedAt = stamp();
     d.items.unshift(item);
@@ -404,9 +404,9 @@ const posts = {
    */
   '/answer'(d, body) {
     const item = d.items.find((x) => x.id === Number(body.id));
-    if (!item) throw new HttpError(400, '그 항목을 찾지 못했어요');
+    if (!item) throw new HttpError(400, '그 항목을 찾지 못했습니다');
     const text = String(body.text ?? '').trim().slice(0, 2000);
-    if (!text) throw new HttpError(400, '답이 비어 있어요');
+    if (!text) throw new HttpError(400, '답이 비어 있습니다');
     if (!Array.isArray(item.notes)) item.notes = [];
     const at = stamp();
     item.notes.push({ at: at.slice(11, 16), text, by: 'user' });
@@ -421,7 +421,7 @@ const posts = {
    */
   '/unrequest'(d, body) {
     const i = d.requests.findIndex((r) => String(r.id) === String(body.id));
-    if (i < 0) throw new HttpError(400, '그 요청을 찾지 못했어요');
+    if (i < 0) throw new HttpError(400, '그 요청을 찾지 못했습니다');
     const [r] = d.requests.splice(i, 1);
     if (r.status !== 'new') return null;
     if (r.answerTo == null) return { type: 'unrequest', id: r.id, text: r.text };
@@ -459,12 +459,12 @@ function readBody(req) {
     let size = 0;
     req.on('data', (c) => {
       size += c.length;
-      if (size > 64 * 1024) { reject(new HttpError(400, '보낸 내용이 너무 커요')); req.destroy(); } else chunks.push(c);
+      if (size > 64 * 1024) { reject(new HttpError(400, '보낸 내용이 너무 큽니다')); req.destroy(); } else chunks.push(c);
     });
     req.on('end', () => {
       const t = Buffer.concat(chunks).toString('utf8');
       if (!t.trim()) return resolve({});
-      try { const v = JSON.parse(t); resolve(v && typeof v === 'object' ? v : {}); } catch { reject(new HttpError(400, 'JSON 형식이 아니에요')); }
+      try { const v = JSON.parse(t); resolve(v && typeof v === 'object' ? v : {}); } catch { reject(new HttpError(400, 'JSON 형식이 아닙니다')); }
     });
     req.on('error', reject);
   });
@@ -484,7 +484,7 @@ const localHosts = () => [`127.0.0.1:${serverPort}`, `localhost:${serverPort}`];
 async function handle(req, res) {
   try {
     const host = String(req.headers.host ?? '').toLowerCase();
-    if (!localHosts().includes(host)) return send(res, 403, '허용하지 않는 주소예요'); // no other site can reach this server
+    if (!localHosts().includes(host)) return send(res, 403, '허용하지 않는 주소입니다'); // no other site can reach this server
     const url = new URL(req.url, `http://${HOST}:${serverPort}`);
     if (req.method === 'GET') {
       switch (url.pathname) {
@@ -507,7 +507,7 @@ async function handle(req, res) {
           const room = /^\/rooms\/([a-z0-9-]{1,24})\.js$/.exec(url.pathname);
           const file = room ? path.join(BUNDLED['minsuterm-progress'], 'scripts', 'rooms', `${room[1]}.js`) : '';
           if (file && fs.existsSync(file)) return send(res, 200, fs.readFileSync(file), 'text/javascript; charset=utf-8');
-          return send(res, 404, '없는 경로예요');
+          return send(res, 404, '없는 경로입니다');
         }
       }
     }
@@ -515,18 +515,18 @@ async function handle(req, res) {
     const trashOp = url.pathname === '/trash/restore' || url.pathname === '/trash/purge';
     if (req.method === 'POST' && (manage || trashOp || Object.hasOwn(posts, url.pathname))) {
       const origin = req.headers.origin;
-      if (origin && !localHosts().map((h) => `http://${h}`).includes(origin.toLowerCase())) return send(res, 403, '다른 사이트에서 보낸 요청은 받지 않아요');
+      if (origin && !localHosts().map((h) => `http://${h}`).includes(origin.toLowerCase())) return send(res, 403, '다른 사이트에서 보낸 요청은 받지 않습니다');
       if (!/^application\/json\b/i.test(String(req.headers['content-type'] ?? ''))) throw new HttpError(400, 'Content-Type은 application/json이어야 해요');
       if (trashOp) {
         const body = await readBody(req);
         return send(res, 200, JSON.stringify(url.pathname === '/trash/restore' ? restoreTrash(body.id) : purgeTrash(body)), JSON_TYPE);
       }
       if (manage) {
-        if (!url.searchParams.get('p')) throw new HttpError(400, '어느 프로젝트인지 p로 알려 주세요');
+        if (!url.searchParams.get('p')) throw new HttpError(400, '어느 프로젝트인지 p로 알려 주십시오');
         const proj = projectFor(url);
         const body = await readBody(req);
         if (url.pathname === '/rename') { renameProject(proj, body); return send(res, 204); }
-        if (body.confirm !== true) throw new HttpError(400, '지우려면 confirm: true가 필요해요');
+        if (body.confirm !== true) throw new HttpError(400, '지우려면 confirm: true가 필요합니다');
         return send(res, 200, JSON.stringify({ trash: trashProject(proj) }), JSON_TYPE);
       }
       const proj = projectFor(url);
@@ -538,10 +538,10 @@ async function handle(req, res) {
       if (entry) fs.appendFileSync(inboxFile(proj.root), JSON.stringify({ ...entry, at: stamp() }) + '\n');
       return send(res, 204);
     }
-    return send(res, 404, '없는 경로예요');
+    return send(res, 404, '없는 경로입니다');
   } catch (e) {
     if (res.headersSent) return res.end();
-    send(res, e instanceof HttpError ? e.status : 400, e instanceof HttpError ? e.message : `처리하지 못했어요: ${e.message}`);
+    send(res, e instanceof HttpError ? e.status : 400, e instanceof HttpError ? e.message : `처리하지 못했습니다: ${e.message}`);
   }
 }
 
@@ -570,7 +570,7 @@ function startServer() {
         return serverPort;
       } catch (e) { last = e; if (e.code !== 'EADDRINUSE' && e.code !== 'EACCES') break; }
     }
-    throw last || new Error('빈 포트를 찾지 못했어요');
+    throw last || new Error('빈 포트를 찾지 못했습니다');
   })().finally(() => { starting = null; });
   return starting;
 }
@@ -659,7 +659,7 @@ function forCodex(md) {
 /** Write one skill: the bundled files, SKILL.md filled in for this machine, the Node wrapper when needed, the marker. */
 function installSkill(name, useNode, agent = 'claude') {
   const b = bundle(name);
-  if (!b.files.length) throw new Error(`${name}: 앱에 스킬 파일이 없어요`);
+  if (!b.files.length) throw new Error(`${name}: 앱에 스킬 파일이 없습니다`);
   const st = skillState(name, agent);
   const target = st.target;
   if (st.installed && !st.ours) return { name, agent, skipped: 'own' }; // someone's own skill of that name: never touched

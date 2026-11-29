@@ -658,7 +658,7 @@
   :root[data-embed] .done-list li { padding: 4px 0; }
   :root[data-embed] .hash { font-size: 11.5px; }
 
-  /* 공지와 자러 가기 띠. '했어요'를 누른 공지는 Claude가 확인할 때까지 한 줄로 줄여 둔다 */
+  /* 공지와 자러 가기 띠. '했습니다'를 누른 공지는 Claude가 확인할 때까지 한 줄로 줄여 둔다 */
   :root[data-embed] .notice.acked { display: flex; align-items: baseline; gap: 10px; padding: 7px 14px; box-shadow: none; }
   :root[data-embed] .notice.acked .n-label { flex: none; }
   :root[data-embed] .notice.acked .n-text { flex: 1; min-width: 0; margin: 0; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -880,15 +880,15 @@
 
   <section id="guide" class="card guide">
     <svg viewBox="0 0 24 24" width="40" height="40" aria-hidden="true"><path d="M3.5 6.8A1.8 1.8 0 0 1 5.3 5h3.9l2 2.1h7.5a1.8 1.8 0 0 1 1.8 1.8v8.3a1.8 1.8 0 0 1-1.8 1.8H5.3a1.8 1.8 0 0 1-1.8-1.8z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 13h6M12 10v6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-    <h2>먼저 프로젝트 스코프를 선택해 주세요</h2>
-    <p>지금은 고른 프로젝트가 <b>없음</b>이에요. 위의 <b>다른 프로젝트</b> 버튼을 눌러 볼 프로젝트를 고르면 그 프로젝트의 할 일, 진행도, Claude의 방이 여기에 보여요.</p>
+    <h2>먼저 프로젝트 스코프를 선택해 주십시오</h2>
+    <p>지금은 고른 프로젝트가 <b>없음</b>입니다. 위의 <b>다른 프로젝트</b> 버튼을 눌러 볼 프로젝트를 고르면 그 프로젝트의 할 일, 진행도, Claude의 방이 여기에 보입니다.</p>
     <button id="guidePick" class="btn primary" type="button">프로젝트 고르기</button>
   </section>
 
   <!-- minsuterm: MinsuTerm 안에서 불러오지 못했거나 기록이 지워졌을 때 -->
   <section id="loadErr" class="card guide load-err" hidden>
     <svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 7.8v5.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="16.2" r="1.1" fill="currentColor"/></svg>
-    <h2 id="loadErrTitle">진행 기록을 불러오지 못했어요</h2>
+    <h2 id="loadErrTitle">진행 기록을 불러오지 못했습니다</h2>
     <p id="loadErrMsg"></p>
     <button class="btn primary" type="button" data-act="retry">다시 시도</button>
   </section>
@@ -1031,10 +1031,10 @@
       <div class="req-box">
         <div class="req-head">
           <label for="reqText">요청 남기기</label>
-          <button id="reqHelp" class="help-q" type="button" aria-label="요청은 언제 전달되나요?" aria-expanded="false" aria-describedby="reqHelpTip">
+          <button id="reqHelp" class="help-q" type="button" aria-label="요청은 언제 전달됩니까?" aria-expanded="false" aria-describedby="reqHelpTip">
             <svg viewBox="0 0 16 16" aria-hidden="true"><circle class="q-ring" cx="8" cy="8" r="6.6"/><path class="q-mark" d="M6.15 6.35a1.9 1.9 0 0 1 3.75.45c0 1.25-1.9 1.45-1.9 2.6"/><circle class="q-dot" cx="8" cy="11.55" r=".85"/></svg>
           </button>
-          <div id="reqHelpTip" class="help-tip" role="tooltip">세션이 작업 중일 때 Claude에게 전달돼요. 쉬는 중에 남기면 다음 작업을 시작할 때 읽어요.</div>
+          <div id="reqHelpTip" class="help-tip" role="tooltip">세션이 작업 중일 때 Claude에게 전달됩니다. 쉬는 중에 남기면 다음 작업을 시작할 때 읽습니다.</div>
         </div>
         <div class="req-row">
           <textarea id="reqText" rows="1" maxlength="2000" placeholder="Claude에게 부탁할 일 (Ctrl+Enter로 보내기)"></textarea>
@@ -1055,8 +1055,8 @@
 
 <dialog id="projDlg" aria-labelledby="projTitle">
   <div class="dlg">
-    <h2 id="projTitle">볼 프로젝트를 골라 주세요</h2>
-    <p id="projDesc">진행 기록(progress/data.json)이 있는 프로젝트예요. 고르면 할 일·요청·자러 가기가 그 프로젝트로 이어져요.</p>
+    <h2 id="projTitle">볼 프로젝트를 골라 주십시오</h2>
+    <p id="projDesc">진행 기록(progress/data.json)이 있는 프로젝트입니다. 고르면 할 일·요청·자러 가기가 그 프로젝트로 이어집니다.</p>
     <div id="projList" class="dlg-body"></div>
     <div class="dlg-foot"><button id="trashBtn" class="btn small" type="button" data-act="trashView">휴지통</button>
       <div class="dlg-btns"><button class="btn" type="button" data-act="closeDlg">닫기</button></div></div>
@@ -1065,8 +1065,8 @@
 
 <dialog id="sleepDlg" aria-labelledby="sleepTitle">
   <div class="dlg">
-    <h2 id="sleepTitle">자러 갈 에이전트를 골라 주세요</h2>
-    <p id="sleepLead">고른 작업을 마치면 남은 일을 정리하고 잠들어요. 아무것도 고르지 않으면 바로 정리하고 잠들어요.</p>
+    <h2 id="sleepTitle">자러 갈 에이전트를 골라 주십시오</h2>
+    <p id="sleepLead">고른 작업을 마치면 남은 일을 정리하고 잠듭니다. 아무것도 고르지 않으면 바로 정리하고 잠듭니다.</p>
     <div id="sleepAgents" class="sleep-agents" role="radiogroup" aria-label="자러 갈 에이전트"></div>
     <div id="sleepList" class="dlg-body"></div>
     <div class="dlg-foot">
@@ -1084,7 +1084,7 @@
 
 <dialog id="kickDlg" aria-labelledby="kickTitle">
   <div class="dlg">
-    <h2 id="kickTitle" class="no-i18n">방에서 내쫓을까요?</h2>
+    <h2 id="kickTitle" class="no-i18n">방에서 내쫓으시겠습니까?</h2>
     <p id="kickLead" class="no-i18n"></p>
     <div id="kickBody"></div>
     <div class="dlg-foot">
@@ -1247,8 +1247,8 @@
 
   // 불러오지 못했거나 기록이 사라졌을 때의 카드 (MinsuTerm 안에서만)
   function showLoadErr(e, title) {
-    $('loadErrTitle').textContent = title || '진행 기록을 불러오지 못했어요';
-    $('loadErrMsg').textContent = e instanceof TypeError ? '진행 서버에 연결하지 못했어요. MinsuTerm 위쪽의 새로고침을 눌러 주세요.' : (e?.message || '알 수 없는 오류예요');
+    $('loadErrTitle').textContent = title || '진행 기록을 불러오지 못했습니다';
+    $('loadErrMsg').textContent = e instanceof TypeError ? '진행 서버에 연결하지 못했습니다. MinsuTerm 위쪽의 새로고침을 눌러 주십시오.' : (e?.message || '알 수 없는 오류입니다');
     $('loadErr').hidden = false;
     $('main').hidden = true;
     tellHost({ ready: true, ok: false });
@@ -1267,7 +1267,7 @@
   function renderScope() {
     $('scopeBar').classList.toggle('scope-none', !scope);
     $('scopeName').textContent = scope ? (data?.project || scope.name) : T('없음');
-    $('scopePath').textContent = scope ? scope.root : T('볼 프로젝트를 아직 고르지 않았어요');
+    $('scopePath').textContent = scope ? scope.root : T('볼 프로젝트를 아직 고르지 않았습니다');
   }
 
   function setDot(on, hide) {
@@ -1346,10 +1346,10 @@
       if (EMBED) { // minsuterm: 고를 다른 프로젝트가 없으니 사정을 알리는 카드를 보인다
         es?.close();
         tellHost({ live: false });
-        showLoadErr(new Error('브라우저 화면 등에서 이 폴더의 진행 기록을 지웠어요. Claude가 진행 보고를 다시 시작하면 새 기록이 생겨요.'), '이 폴더의 진행 기록이 지워졌어요');
+        showLoadErr(new Error('브라우저 화면 등에서 이 폴더의 진행 기록을 지웠습니다. Claude가 진행 보고를 다시 시작하면 새 기록이 생깁니다.'), '이 폴더의 진행 기록이 지워졌습니다');
         return;
       }
-      toast('이 진행 기록이 지워져서 없음으로 돌아가요', true);
+      toast('이 진행 기록이 지워져서 없음으로 돌아갑니다', true);
       setScope(null);
     });
   }
@@ -1365,14 +1365,14 @@
     } catch (e) {
       if (t !== token) return;
       if (EMBED) { // minsuterm: 처음 불러오기에 실패했거나 기록이 없으면 다시 시도 카드를 보인다
-        const missing = /모르는 프로젝트|진행 기록이 없어요/.test(e.message);
+        const missing = /모르는 프로젝트|진행 기록이 없습니다/.test(e.message);
         if (missing) es?.close();
         if (missing || !data) showLoadErr(e);
         else toast(`불러오기 실패: ${e.message}`, true);
         return;
       }
-      if (/모르는 프로젝트|진행 기록이 없어요/.test(e.message)) {
-        toast('이 진행 기록을 찾을 수 없어 없음으로 돌아가요', true);
+      if (/모르는 프로젝트|진행 기록이 없습니다/.test(e.message)) {
+        toast('이 진행 기록을 찾을 수 없어 없음으로 돌아갑니다', true);
         setScope(null);
         return;
       }
@@ -1466,12 +1466,12 @@
 
     const empty = el('section', 'card mt-empty', `
       <svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><rect x="4" y="4.5" width="16" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 9.5h8M8 13h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-      <h2>아직 진행 기록이 비어 있어요</h2>
-      <p>이 폴더에서 Claude가 진행 보고를 시작하면 할 일, 진행도, 끝낸 일이 여기에 바로 채워져요.</p>
-      <p class="small">Claude 탭에서 <code>/minsuterm-progress</code>를 입력하면 진행 보고를 시작해요. 아래 <b>요청 남기기</b>로 할 일을 먼저 부탁해도 돼요.</p>`);
+      <h2>아직 진행 기록이 비어 있습니다</h2>
+      <p>이 폴더에서 Claude가 진행 보고를 시작하면 할 일, 진행도, 끝낸 일이 여기에 바로 채워집니다.</p>
+      <p class="small">Claude 탭에서 <code>/minsuterm-progress</code>를 입력하면 진행 보고를 시작합니다. 아래 <b>요청 남기기</b>로 할 일을 먼저 부탁해도 됩니다.</p>`);
     empty.id = 'mtEmpty';
     empty.hidden = true;
-    const noItems = el('p', 'card empty mt-noitems', '남은 할 일이 없어요. 새로 부탁할 일이 있으면 요청을 남겨 주세요.');
+    const noItems = el('p', 'card empty mt-noitems', '남은 할 일이 없습니다. 새로 부탁할 일이 있으면 요청을 남겨 주십시오.');
     noItems.id = 'mtNoItems';
     noItems.hidden = true;
 
@@ -1567,7 +1567,7 @@
     const b = renderLog();
     const empty = $('searchEmpty');
     if (query && !a && !b) {
-      const msg = T(`'${D(query)}'와 맞는 내용이 없어요`);
+      const msg = T(`'${D(query)}'와 맞는 내용이 없습니다`);
       if (!empty) $('groups').insertAdjacentHTML('beforeend', `<p id="searchEmpty" class="card empty no-i18n">${esc(msg)}</p>`);
       else empty.textContent = msg;
     } else empty?.remove();
@@ -1585,8 +1585,8 @@
     $('reqText').placeholder = `${agentName()}에게 부탁할 일 (Ctrl+Enter로 보내기)`;
     // (Codex에는 알림 감시가 없다: 차례를 시작할 때와 할 일을 시작하고 끝낼 때 기록을 본다)
     $('reqHelpTip').textContent = data?.agent === 'codex'
-      ? 'Codex는 다음 차례를 시작할 때나 할 일을 시작하고 끝낼 때 읽어요.'
-      : `세션이 작업 중일 때 ${agentName()}에게 전달돼요. 쉬는 중에 남기면 다음 작업을 시작할 때 읽어요.`;
+      ? 'Codex는 다음 차례를 시작할 때나 할 일을 시작하고 끝낼 때 읽습니다.'
+      : `세션이 작업 중일 때 ${agentName()}에게 전달됩니다. 쉬는 중에 남기면 다음 작업을 시작할 때 읽습니다.`;
 
     renderScope();
   }
@@ -1598,8 +1598,8 @@
     const ids = Array.isArray(s.ids) ? s.ids : [];
     const live = new Map(data.items.map((i) => [i.id, i]));
     const left = ids.filter((id) => live.has(id));
-    const head = !ids.length ? '정리하고 바로 잠들어요'
-      : left.length ? `${left.length}개 남은 작업을 마치면 잠들어요` : '다 마쳤어요. 정리하고 잠드는 중';
+    const head = !ids.length ? '정리하고 바로 잠듭니다'
+      : left.length ? `${left.length}개 남은 작업을 마치면 잠듭니다` : '다 마쳤습니다. 정리하고 잠드는 중';
     const list = ids.map((id) => {
       const done = !live.has(id);
       const title = live.get(id)?.title ?? s.titles?.[id] ?? `#${id}`;
@@ -1615,9 +1615,9 @@
 
   function renderNotices() {
     $('notices').innerHTML = data.notices.map((n) => n.ackedAt
-      ? `<section class="card notice acked"><div class="n-label">알렸어요 · ${esc(when(n.ackedAt))}</div><div class="n-text no-i18n">${esc(n.text)}</div></section>`
+      ? `<section class="card notice acked"><div class="n-label">알렸습니다 · ${esc(when(n.ackedAt))}</div><div class="n-text no-i18n">${esc(n.text)}</div></section>`
       : `<section class="card notice"><div class="n-head"><span class="n-label">해 주셔야 할 일</span>
-          <button class="btn small amber" type="button" data-act="ack" data-id="${esc(n.id)}">했어요</button></div>
+          <button class="btn small amber" type="button" data-act="ack" data-id="${esc(n.id)}">했습니다</button></div>
           <div class="n-text no-i18n">${esc(n.text)}</div><div class="n-since">${esc(when(n.since))}부터</div></section>`).join('');
   }
 
@@ -1646,7 +1646,7 @@
     const sp = $('summary').querySelector('.pb-ring > span');
     if (!sp) return;
     sp.classList.add('no-i18n');
-    if (sp.textContent === '모두 끝냈어요') sp.textContent = T('모두 끝냈어요');
+    if (sp.textContent === '모두 끝냈습니다') sp.textContent = T('모두 끝냈습니다');
   }
 
   // minsuterm: 진행 바 (꾸미기 → 진행도에서 고른 스타일, progress-bars.js). 고리는 옆에 지금(없으면 다음) 할 일을 보인다
@@ -1731,7 +1731,7 @@
   function answerHTML(i) {
     const opinion = !i.wait && i.group === 'hold';
     if (!i.wait && !(opinion && opinionOpen.has(i.id))) return '';
-    const ph = opinion ? '다시 할지, 그만둘지, 더 기다릴지 적어 주세요 · Ctrl+Enter로 보내기' : '이 항목에 답하기 · Ctrl+Enter로 보내기';
+    const ph = opinion ? '다시 할지, 그만둘지, 더 기다릴지 적어 주십시오 · Ctrl+Enter로 보내기' : '이 항목에 답하기 · Ctrl+Enter로 보내기';
     const label = opinion ? T(`${D(`#${i.id}`)}에 의견 보내기`) : T(`${D(`#${i.id}`)}에 답하기`);
     return `<div class="answer"><textarea class="ans-text no-i18n" data-id="${i.id}" rows="1" maxlength="2000" placeholder="${esc(T(ph))}" aria-label="${esc(label)}">${esc(answerDrafts.get(i.id) ?? '')}</textarea>
       <button class="btn small" type="button" data-act="answer" data-id="${i.id}">${opinion ? '보내기' : '답하기'}</button></div>`;
@@ -1759,7 +1759,7 @@
     if (g === 'next') {
       return `<li class="item${flash}" data-id="${i.id}"><div class="item-row">
         <span class="item-main">${title}${detail}</span>
-        <button class="btn small" type="button" data-act="bump" data-id="${i.id}">먼저 해 주세요</button></div>${sent}${answerHTML(i)}</li>`;
+        <button class="btn small" type="button" data-act="bump" data-id="${i.id}">먼저 해 주십시오</button></div>${sent}${answerHTML(i)}</li>`;
     }
     const op = opinionOpen.has(i.id);
     const opBtn = i.wait ? '' : `<button class="btn small" type="button" data-act="opinion" data-id="${i.id}" aria-expanded="${op}">${op ? '닫기' : '의견 보내기'}</button>`;
@@ -1785,7 +1785,7 @@
     const ta = document.querySelector(`.ans-text[data-id="${id}"]`);
     const text = (ta?.value ?? '').trim();
     const opinion = data?.items.find((x) => x.id === id)?.group === 'hold' && !data.items.find((x) => x.id === id)?.wait;
-    if (!text) { toast(opinion ? '의견을 적어 주세요' : '답을 적어 주세요', true); ta?.focus(); return; }
+    if (!text) { toast(opinion ? '의견을 적어 주십시오' : '답을 적어 주십시오', true); ta?.focus(); return; }
     if (btn) btn.disabled = true;
     try {
       await post('/answer', { id, text });
@@ -1793,8 +1793,8 @@
       if (ta) { ta.value = ''; ta.blur(); }
       if (opinion) {
         opinionOpen.delete(id);
-        toast(data?.agent === 'codex' ? '의견을 보냈어요 · Codex는 다음 차례에 확인해요' : '의견을 보냈어요');
-      } else toast(data?.agent === 'codex' ? '답을 보냈어요 · Codex는 다음 차례에 확인해요' : '답을 보냈어요');
+        toast(data?.agent === 'codex' ? '의견을 보냈습니다 · Codex는 다음 차례에 확인합니다' : '의견을 보냈습니다');
+      } else toast(data?.agent === 'codex' ? '답을 보냈습니다 · Codex는 다음 차례에 확인합니다' : '답을 보냈습니다');
       openItems.add(id); // 답이 그 항목의 메모에 쌓인 것이 보이게 펼친다
       store.set(`progress:${scope.key}:items`, [...openItems]);
       load(false);
@@ -2041,28 +2041,28 @@
     const S = (o) => ({ cap: false, props: {}, mark: false, ...o, spot: SPOTS[o.spot] });
     // minsuterm: 방에서 내쫓기는 중이면 인사하고 나간다. 나간 뒤에는 방이 빈다(진행 보고를 다시 하면 돌아온다)
     if (leave) {
-      const go = { key: 'leaving', name: '방을 나가는 중', desc: '인사하고 방을 나가요', cap: leave.cap };
-      if (leave.step === 'up') return S({ ...go, spot: 'front', face: 'open', act: '', say: '네, 나갈게요' });
-      if (leave.step === 'bow') return S({ ...go, spot: 'front', face: 'smile', act: 'bow', say: '그동안 고마웠어요' });
-      if (leave.step === 'bye') return S({ ...go, spot: 'front', face: 'smile', act: 'bye', say: '안녕히 계세요!' });
+      const go = { key: 'leaving', name: '방을 나가는 중', desc: '인사하고 방을 나갑니다', cap: leave.cap };
+      if (leave.step === 'up') return S({ ...go, spot: 'front', face: 'open', act: '', say: '네, 나가겠습니다' });
+      if (leave.step === 'bow') return S({ ...go, spot: 'front', face: 'smile', act: 'bow', say: '그동안 고마웠습니다' });
+      if (leave.step === 'bye') return S({ ...go, spot: 'front', face: 'smile', act: 'bye', say: '안녕히 계십시오!' });
       if (leave.step === 'out') return S({ ...go, spot: 'out', face: 'open', act: '', say: '' });
       return S({ ...go, gone: true, spot: 'out', face: 'open', act: '', say: '' });
     }
     if (data.leftAt) {
-      return S({ key: 'left', gone: true, name: '방이 비었어요', desc: `${hm(data.leftAt)}에 방을 나갔어요. 진행 보고를 다시 시작하면 돌아와요`, spot: 'out', face: 'open', act: '', say: '' });
+      return S({ key: 'left', gone: true, name: '방이 비었습니다', desc: `${hm(data.leftAt)}에 방을 나갔습니다. 진행 보고를 다시 시작하면 돌아옵니다`, spot: 'out', face: 'open', act: '', say: '' });
     }
     if (data.asleepAt) {
-      return S({ key: 'sleep', name: '자는 중', desc: `${hm(data.asleepAt)}에 잠들었어요. 깨우면 이어서 해요`, spot: 'bed', face: 'closed', cap: true, act: 'sleep', say: '' });
+      return S({ key: 'sleep', name: '자는 중', desc: `${hm(data.asleepAt)}에 잠들었습니다. 깨우면 이어서 합니다`, spot: 'bed', face: 'closed', cap: true, act: 'sleep', say: '' });
     }
     if (sleepIsMain(data)) {
       const left = (data.sleep.ids || []).map((id) => items.find((i) => i.id === id)).filter(Boolean);
       if (left.length) {
         return S({ key: 'wrapup', name: '자기 전에 마무리하는 중', desc: `${left.length}개 남음: ${D(left[0].title)}`, spot: 'desk', face: 'focus', cap: true, act: 'work', say: `마무리 중 · ${D(left[0].title)}` });
       }
-      return S({ key: 'tobed', name: '자러 가는 중', desc: '', spot: 'bedside', face: 'sleepy', cap: true, act: 'tobed', say: '하암… 이제 잘게요' });
+      return S({ key: 'tobed', name: '자러 가는 중', desc: '', spot: 'bedside', face: 'sleepy', cap: true, act: 'tobed', say: '하암… 이제 자겠습니다' });
     }
     if (data.restAt) {
-      return S({ key: 'wake', name: '쉬는 중', desc: `${hm(data.restAt)}에 일어났어요`, spot: 'chair', face: 'smile', act: 'stretch', say: '잘 잤어요! 기지개 쭉~' });
+      return S({ key: 'wake', name: '쉬는 중', desc: `${hm(data.restAt)}에 일어났습니다`, spot: 'chair', face: 'smile', act: 'stretch', say: '잘 잤습니다! 기지개 쭉~' });
     }
     const me = data.owner ? crew.find((s) => s.id === data.owner) : null;
     const meActive = Boolean(me && me.ago < 150);
@@ -2079,30 +2079,30 @@
     if (needUser) {
       return S({
         key: 'ask', name: '확인을 기다리는 중', spot: 'call', face: 'open', act: 'call', mark: true,
-        desc: unacked.length ? '해 주셔야 할 일이 있어요' : `${D(`#${waiting[0].id}`)} 확인을 기다려요`,
-        say: unacked.length ? `부탁드려요: ${D(unacked[0].text)}` : `확인해 주세요: ${D(waiting[0].title)}`,
+        desc: unacked.length ? '해 주셔야 할 일이 있습니다' : `${D(`#${waiting[0].id}`)} 확인을 기다립니다`,
+        say: unacked.length ? `부탁드립니다: ${D(unacked[0].text)}` : `확인해 주십시오: ${D(waiting[0].title)}`,
       });
     }
     if (doing.length) {
-      return S({ key: 'stalled', name: '잠깐 멈춘 중', desc: `${D(doing[0].title)} · 한동안 진행이 없어요`, spot: 'desk', face: 'sleepy', act: 'doze', say: '잠깐 손을 멈췄어요', props: { z: true } });
+      return S({ key: 'stalled', name: '잠깐 멈춘 중', desc: `${D(doing[0].title)} · 한동안 진행이 없습니다`, spot: 'desk', face: 'sleepy', act: 'doze', say: '잠깐 손을 멈췄습니다', props: { z: true } });
     }
     const running = items.filter((i) => i.group === 'agent').length + (me?.agents || []).filter((a) => !a.finished).length;
     if (running) {
-      return S({ key: 'watch', name: '에이전트를 기다리는 중', desc: '다른 에이전트의 작업을 기다려요', spot: 'table', face: 'down', act: 'watch', say: `에이전트 작업을 기다려요 (${running})`, props: { mug: true }, mark: freshReq });
+      return S({ key: 'watch', name: '에이전트를 기다리는 중', desc: '다른 에이전트의 작업을 기다립니다', spot: 'table', face: 'down', act: 'watch', say: `에이전트 작업을 기다립니다 (${running})`, props: { mug: true }, mark: freshReq });
     }
     if (meActive) {
-      return S({ key: 'chat', name: '이야기하는 중', desc: freshReq ? '새 요청을 보고 있어요' : '지금 하는 일은 없어요', spot: 'chair', face: 'talk', act: 'talk', say: freshReq ? '새 요청을 보고 있어요' : '이야기하는 중…', mark: freshReq });
+      return S({ key: 'chat', name: '이야기하는 중', desc: freshReq ? '새 요청을 보고 있습니다' : '지금 하는 일은 없습니다', spot: 'chair', face: 'talk', act: 'talk', say: freshReq ? '새 요청을 보고 있습니다' : '이야기하는 중…', mark: freshReq });
     }
     if (!me || me.ago >= 1800) {
-      return S({ key: 'doze', name: '조는 중', desc: '한참 조용해서 꾸벅꾸벅 졸아요', spot: 'chair', face: 'closed', act: 'doze', say: '꾸벅…', props: { z: true }, mark: freshReq });
+      return S({ key: 'doze', name: '조는 중', desc: '한참 조용해서 꾸벅꾸벅 좁니다', spot: 'chair', face: 'closed', act: 'doze', say: '꾸벅…', props: { z: true }, mark: freshReq });
     }
     const h = new Date().getHours();
-    if (h >= 23 || h < 5) return S({ key: 'yawn', name: '졸린 중', desc: '밤이 깊었어요', spot: 'chair', face: 'sleepy', act: 'yawn', say: '밤이 깊었네요… 하암', mark: freshReq });
+    if (h >= 23 || h < 5) return S({ key: 'yawn', name: '졸린 중', desc: '밤이 깊었습니다', spot: 'chair', face: 'sleepy', act: 'yawn', say: '밤이 깊었습니다… 하암', mark: freshReq });
     if (next.length) {
       return S({ key: 'plan', name: '쉬는 중', desc: `다음 할 일 ${next.length}개`, spot: 'chair', face: 'down', act: 'read', say: `다음엔 '${D(next[0].title)}'`, props: { book: true }, mark: freshReq });
     }
     const idle = IDLE[Math.floor(Date.now() / 40000) % IDLE.length];
-    return S({ key: idle.key, name: '쉬는 중', desc: '할 일이 없어 쉬고 있어요', spot: idle.spot, face: idle.face, act: idle.act, say: idle.say, props: idle.props, mark: freshReq });
+    return S({ key: idle.key, name: '쉬는 중', desc: '할 일이 없어 쉬고 있습니다', spot: idle.spot, face: idle.face, act: idle.act, say: idle.say, props: idle.props, mark: freshReq });
   }
 
   // minsuterm: 방에서 내쫓기는 중. 메인 에이전트는 leave({ step: up→bow→bye→out→gone, cap }), 다른 세션은
@@ -2229,24 +2229,24 @@
     if (next.leftAt && !prev.leftAt) return; // 방에서 내쫓겼다: 자러 가기가 지워진 것에 대답하지 않는다
     const total = (d) => d.log.reduce((n, day) => n + day.items.length, 0);
     if (total(next) > total(prev)) {
-      sayFor(`끝냈어요! ${D(next.log[0]?.items[0]?.title ?? '')}`, 4500, true);
+      sayFor(`끝냈습니다! ${D(next.log[0]?.items[0]?.title ?? '')}`, 4500, true);
       return;
     }
     const seen = new Set(prev.requests.map((r) => r.id));
-    if (next.requests.some((r) => !seen.has(r.id) && r.answerTo == null)) { sayFor('요청 받았어요! 곧 볼게요', 3500); return; }
+    if (next.requests.some((r) => !seen.has(r.id) && r.answerTo == null)) { sayFor('요청 받았습니다! 곧 보겠습니다', 3500); return; }
     const kept = new Set(next.requests.map((r) => r.id));
     const gone = prev.requests.filter((r) => r.status === 'new' && !kept.has(r.id));
-    if (gone.some((r) => r.answerTo == null)) { sayFor('알겠어요, 그 요청은 안 할게요', 3000); return; }
-    if (gone.length) { sayFor('알겠어요, 그 답은 없던 걸로 할게요', 3000); return; }
+    if (gone.some((r) => r.answerTo == null)) { sayFor('알겠습니다, 그 요청은 안 하겠습니다', 3000); return; }
+    if (gone.length) { sayFor('알겠습니다, 그 답은 없던 걸로 하겠습니다', 3000); return; }
     const answers = (i) => (i?.notes || []).filter((n) => n.by === 'user').length;
     const answered = next.items.find((i) => answers(i) > answers(prev.items.find((p) => p.id === i.id)));
-    if (answered) { sayFor(answered.group === 'hold' && !answered.wait ? '의견 고마워요! 어떻게 할지 볼게요' : '답 고마워요! 확인해 볼게요', 3500); return; }
+    if (answered) { sayFor(answered.group === 'hold' && !answered.wait ? '의견 고맙습니다! 어떻게 할지 보겠습니다' : '답 고맙습니다! 확인해 보겠습니다', 3500); return; }
     const bumped = next.items.find((i) => i.bumpedAt && i.bumpedAt !== prev.items.find((p) => p.id === i.id)?.bumpedAt);
-    if (bumped) { sayFor(`네, '${D(bumped.title)}' 먼저 할게요`, 3500); return; }
+    if (bumped) { sayFor(`네, '${D(bumped.title)}' 먼저 하겠습니다`, 3500); return; }
     const acked = next.notices.find((n) => n.ackedAt && !prev.notices.find((p) => String(p.id) === String(n.id))?.ackedAt);
-    if (acked) { sayFor('고마워요! 확인해 볼게요', 3500); return; }
-    if (!prev.sleep && sleepIsMain(next)) { sayFor('네, 마무리하고 잘게요', 3500); return; }
-    if (prev.sleep && !next.sleep && !next.asleepAt) sayFor('알겠어요, 계속할게요', 3000);
+    if (acked) { sayFor('고맙습니다! 확인해 보겠습니다', 3500); return; }
+    if (!prev.sleep && sleepIsMain(next)) { sayFor('네, 마무리하고 자겠습니다', 3500); return; }
+    if (prev.sleep && !next.sleep && !next.asleepAt) sayFor('알겠습니다, 계속하겠습니다', 3000);
   }
 
   // 서브 에이전트가 일을 끝내면 그 에이전트가 폴짝 뛴다
@@ -2671,28 +2671,28 @@
   let kickTarget = null;
   async function openKick(t) {
     const info = await askHost({ op: 'kickInfo', owner: t.sid, agent: t.agent, main: t.main });
-    if (!info) { toast('MinsuTerm이 답하지 않아요. 잠시 뒤 다시 해 주세요', true); return; }
+    if (!info) { toast('MinsuTerm이 답하지 않습니다. 잠시 뒤 다시 해 주십시오', true); return; }
     kickTarget = { ...t, info };
     const kind = (info.found ? info.agent : t.agent) === 'codex' ? 'Codex' : 'Claude';
     const quit = kind === 'Codex' ? '/quit' : '/exit';
-    $('kickTitle').textContent = T(t.main ? `${agentName()}를 방에서 내쫓을까요?` : `'${D(fit(t.title || T('이름 없는 세션'), 17, 250))}' 세션을 방에서 내쫓을까요?`);
+    $('kickTitle').textContent = T(t.main ? `${agentName()}를 방에서 내쫓으시겠습니까?` : `'${D(fit(t.title || T('이름 없는 세션'), 17, 250))}' 세션을 방에서 내쫓으시겠습니까?`);
     if (info.found) {
-      $('kickLead').textContent = T(`'${D(info.label)}' 탭의 ${kind} 세션이 종료돼요(${quit}). 탭은 셸로 남아요.`);
+      $('kickLead').textContent = T(`'${D(info.label)}' 탭의 ${kind} 세션이 종료됩니다(${quit}). 탭은 셸로 남습니다.`);
       const asleep = t.main && Boolean(data.asleepAt);
       const lost = [
-        info.working && (asleep ? '지금 하던 기억 정리(수면)가 중간에 멈춰요' : '지금 하던 작업이 중간에 멈춰요'),
-        info.subs && '돌고 있는 서브 에이전트도 함께 멈춰요',
-        info.bg && '백그라운드에서 돌던 명령도 함께 멈춰요',
-        info.draft && '입력창에 써 두고 보내지 않은 글이 지워져요',
-        '세션 안에서만 돌던 감시와 예약(진행도 알림 받기 같은)이 꺼져요',
+        info.working && (asleep ? '지금 하던 기억 정리(수면)가 중간에 멈춥니다' : '지금 하던 작업이 중간에 멈춥니다'),
+        info.subs && '돌고 있는 서브 에이전트도 함께 멈춥니다',
+        info.bg && '백그라운드에서 돌던 명령도 함께 멈춥니다',
+        info.draft && '입력창에 써 두고 보내지 않은 글이 지워집니다',
+        '세션 안에서만 돌던 감시와 예약(진행도 알림 받기 같은)이 꺼집니다',
       ].filter(Boolean);
       $('kickBody').innerHTML = `<p class="kick-what">사라지는 것</p><ul class="kick-list">${lost.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
-        <p class="kick-keep">대화 기록과 진행 기록(할 일·끝낸 일·요청)은 그대로 남아요. 대화는 나중에 이어서 열 수 있어요.</p>
-        ${t.main && !info.sure ? `<p class="kick-guess no-i18n">${esc(T(`이 폴더에 열린 ${kind} 탭이 '${D(info.label)}' 하나라서 그 탭으로 골랐어요.`))}</p>` : ''}`;
+        <p class="kick-keep">대화 기록과 진행 기록(할 일·끝낸 일·요청)은 그대로 남습니다. 대화는 나중에 이어서 열 수 있습니다.</p>
+        ${t.main && !info.sure ? `<p class="kick-guess no-i18n">${esc(T(`이 폴더에 열린 ${kind} 탭이 '${D(info.label)}' 하나라서 그 탭으로 골랐습니다.`))}</p>` : ''}`;
       $('kickGo').textContent = '내쫓기';
     } else {
-      $('kickLead').textContent = T('이 세션이 열린 MinsuTerm 탭을 찾지 못했어요. 세션은 건드리지 않고 캐릭터만 방에서 내보내요.');
-      $('kickBody').innerHTML = '<p class="kick-keep">세션이 이미 끝났거나 MinsuTerm 밖에서 열려 있을 수 있어요. 진행 기록은 그대로 남아요.</p>';
+      $('kickLead').textContent = T('이 세션이 열린 MinsuTerm 탭을 찾지 못했습니다. 세션은 건드리지 않고 캐릭터만 방에서 내보냅니다.');
+      $('kickBody').innerHTML = '<p class="kick-keep">세션이 이미 끝났거나 MinsuTerm 밖에서 열려 있을 수 있습니다. 진행 기록은 그대로 남습니다.</p>';
       $('kickGo').textContent = '내보내기';
     }
     $('kickGo').disabled = false;
@@ -2714,13 +2714,13 @@
     if (!res || !res.ok) { // 세션이 그대로면 캐릭터도 방으로 돌아온다
       if (t.main) stopLeave();
       else { goneOthers.delete(t.sid); renderRoom(); }
-      toast(res ? '세션을 끝내지 못해서 방에 그대로 있어요' : 'MinsuTerm이 답하지 않아 세션을 끝내지 못했어요', true);
+      toast(res ? '세션을 끝내지 못해서 방에 그대로 있습니다' : 'MinsuTerm이 답하지 않아 세션을 끝내지 못했습니다', true);
       return;
     }
     try {
       await post('/leave', t.main ? { main: true, sid: t.sid } : { sid: t.sid });
       await load(false);
-    } catch (e) { toast(`방을 비운 것을 기록하지 못했어요: ${e.message}`, true); }
+    } catch (e) { toast(`방을 비운 것을 기록하지 못했습니다: ${e.message}`, true); }
     goneOthers.delete(t.sid); // 이제 기록의 away가 가린다
     if (t.main) stopLeave(); else renderRoom();
   }
@@ -2763,7 +2763,7 @@
     nameTarget = t;
     const kind = t.agent === 'codex' ? 'Codex' : 'Claude';
     $('nameTitle').textContent = t.main ? `${agentName()} 이름 바꾸기` : '세션 이름 바꾸기';
-    $('nameLead').textContent = `${kind} 세션의 이름이 바뀌어요(/rename). 이어서 열기 목록과 MinsuTerm 대화 목록에도 이 이름으로 보여요.`;
+    $('nameLead').textContent = `${kind} 세션의 이름이 바뀝니다(/rename). 이어서 열기 목록과 MinsuTerm 대화 목록에도 이 이름으로 보입니다.`;
     const inp = $('nameInput');
     inp.value = t.title || '';
     inp.placeholder = '새 이름';
@@ -2776,13 +2776,13 @@
     const t = nameTarget;
     if (!t) return;
     const name = $('nameInput').value.replace(/\s+/g, ' ').trim();
-    if (!name) { toast('이름을 적어 주세요', true); return; }
+    if (!name) { toast('이름을 적어 주십시오', true); return; }
     if (t.named && name === t.title) { $('nameDlg').close(); return; }
     const btn = $('nameSave');
     btn.disabled = true;
     const r = await askHost({ op: 'rename', owner: t.sid, agent: t.agent, main: t.main, name }, 8000);
     btn.disabled = false;
-    if (!r || !r.ok) { toast(r?.error || 'MinsuTerm이 답하지 않아 바꾸지 못했어요', true); return; }
+    if (!r || !r.ok) { toast(r?.error || 'MinsuTerm이 답하지 않아 바꾸지 못했습니다', true); return; }
     $('nameDlg').close();
     nameTarget = null;
     const sid = t.sid || data.owner;
@@ -2792,7 +2792,7 @@
       if (s) { s.title = r.name || name; s.named = true; }
     }
     renderRoom();
-    toast('이름을 바꿨어요');
+    toast('이름을 바꿨습니다');
     setTimeout(() => pollCrew(true), 2000);
   }
   $('kickGo').addEventListener('click', doKick);
@@ -2812,7 +2812,7 @@
     try {
       await Promise.all([fetchProjects(), loadTrash()]);
     } catch (e) {
-      $('projList').innerHTML = `<p class="muted">목록을 불러오지 못했어요: ${esc(e.message)}</p>`;
+      $('projList').innerHTML = `<p class="muted">목록을 불러오지 못했습니다: ${esc(e.message)}</p>`;
       return;
     }
     renderProjList();
@@ -2823,8 +2823,8 @@
   let projView = 'list';
   let trashItems = [];
   let purgingId = null; // 'ALL'이면 휴지통 비우기 확인 중
-  const PROJ_DESC = '진행 기록(progress/data.json)이 있는 프로젝트예요. 고르면 할 일·요청·자러 가기가 그 프로젝트로 이어져요.';
-  const SAFE_NOTE = '지워지는 것은 진행 기록(할 일·끝낸 일·요청·공지)뿐이에요. 기억(메모리)·세션 기록·프로젝트 파일은 그대로예요.';
+  const PROJ_DESC = '진행 기록(progress/data.json)이 있는 프로젝트입니다. 고르면 할 일·요청·자러 가기가 그 프로젝트로 이어집니다.';
+  const SAFE_NOTE = '지워지는 것은 진행 기록(할 일·끝낸 일·요청·공지)뿐입니다. 기억(메모리)·세션 기록·프로젝트 파일은 그대로입니다.';
 
   async function loadTrash() {
     try {
@@ -2837,8 +2837,8 @@
 
   function setProjHead() {
     const trash = projView === 'trash';
-    $('projTitle').textContent = trash ? '휴지통' : '볼 프로젝트를 골라 주세요';
-    $('projDesc').textContent = trash ? `${T('지운 진행 기록이에요. 되살리거나 영구 삭제할 수 있어요.')} ${T(SAFE_NOTE)}` : T(PROJ_DESC);
+    $('projTitle').textContent = trash ? '휴지통' : '볼 프로젝트를 골라 주십시오';
+    $('projDesc').textContent = trash ? `${T('지운 진행 기록입니다. 되살리거나 영구 삭제할 수 있습니다.')} ${T(SAFE_NOTE)}` : T(PROJ_DESC);
     const b = $('trashBtn');
     b.dataset.act = trash ? 'listView' : 'trashView';
     b.textContent = trash ? '← 프로젝트 목록' : `휴지통${trashItems.length ? ` ${trashItems.length}` : ''}`;
@@ -2848,7 +2848,7 @@
     projView = 'trash';
     setProjHead();
     if (!trashItems.length) {
-      $('projList').innerHTML = '<p class="muted">휴지통이 비어 있어요.</p>';
+      $('projList').innerHTML = '<p class="muted">휴지통이 비어 있습니다.</p>';
       return;
     }
     const confirmBox = (id, text) => `<div class="proj-confirm" role="alert"><p>${text}</p>
@@ -2860,14 +2860,14 @@
           <span class="muted small">${esc(when(x.deletedAt))}에 지움 · 할 일 ${x.remaining}개 · 끝낸 일 ${x.done}개</span>
           <div class="proj-form-btns"><button class="btn small" type="button" data-act="restore" data-id="${esc(x.id)}">되살리기</button>
             <button class="btn small" type="button" data-act="purge" data-id="${esc(x.id)}">영구 삭제</button></div>
-        </div>${purgingId === x.id ? confirmBox(x.id, `<b class="no-i18n">${esc(T(`'${D(x.name)}' 진행 기록을 영구 삭제할까요?`))}</b><br>되돌릴 수 없어요. <span>${SAFE_NOTE}</span>`) : ''}</div>`).join('') +
+        </div>${purgingId === x.id ? confirmBox(x.id, `<b class="no-i18n">${esc(T(`'${D(x.name)}' 진행 기록을 영구 삭제하시겠습니까?`))}</b><br>되돌릴 수 없습니다. <span>${SAFE_NOTE}</span>`) : ''}</div>`).join('') +
       `<div class="trash-foot"><button class="btn small" type="button" data-act="purge" data-id="ALL">휴지통 비우기</button></div>` +
-      (purgingId === 'ALL' ? confirmBox('ALL', `<b>휴지통의 진행 기록 ${trashItems.length}개를 모두 영구 삭제할까요?</b><br>되돌릴 수 없어요. <span>${SAFE_NOTE}</span>`) : '');
+      (purgingId === 'ALL' ? confirmBox('ALL', `<b>휴지통의 진행 기록 ${trashItems.length}개를 모두 영구 삭제하시겠습니까?</b><br>되돌릴 수 없습니다. <span>${SAFE_NOTE}</span>`) : '');
   }
 
   async function restoreTrash(id) {
     const r = await postJSON('/trash/restore', { id });
-    toast('되살렸어요');
+    toast('되살렸습니다');
     await Promise.all([fetchProjects(), loadTrash()]);
     renderTrash();
     return r;
@@ -2876,7 +2876,7 @@
   async function purgeTrash(id) {
     await postJSON('/trash/purge', id === 'ALL' ? { all: true, confirm: true } : { id, confirm: true });
     purgingId = null;
-    toast('영구 삭제했어요');
+    toast('영구 삭제했습니다');
     await loadTrash();
     renderTrash();
   }
@@ -2891,7 +2891,7 @@
     projView = 'list';
     setProjHead();
     const none =`<div class="proj-row"><div class="proj-line"><button class="proj${scope ? '' : ' cur'}" type="button" data-act="pick" data-key="">
-        <span class="radio"></span><span class="proj-main"><b>없음</b><span class="muted small">프로젝트를 고르지 않아요</span></span></button>
+        <span class="radio"></span><span class="proj-main"><b>없음</b><span class="muted small">프로젝트를 고르지 않습니다</span></span></button>
         <div class="proj-acts"></div></div></div>`;
     $('projList').innerHTML = none + projects.map((p) => {
       const cur = scope?.key === p.key ? ' cur' : '';
@@ -2906,8 +2906,8 @@
           </div></div>`;
       }
       const confirm = deletingKey === p.key ? `<div class="proj-confirm" role="alert">
-            <p><b class="no-i18n">${esc(T(`'${D(p.name)}' 진행 기록을 지울까요?`))}</b><br>할 일 ${p.remaining}개와 끝낸 일 ${p.done ?? 0}개 기록이 목록에서 사라져요.
-            휴지통(<code>~/.claude/progress/trash/</code>)으로 옮겨 두니 되살릴 수 있어요. <span>${SAFE_NOTE}</span></p>
+            <p><b class="no-i18n">${esc(T(`'${D(p.name)}' 진행 기록을 지우시겠습니까?`))}</b><br>할 일 ${p.remaining}개와 끝낸 일 ${p.done ?? 0}개 기록이 목록에서 사라집니다.
+            휴지통(<code>~/.claude/progress/trash/</code>)으로 옮겨 두니 되살릴 수 있습니다. <span>${SAFE_NOTE}</span></p>
             <div class="proj-form-btns"><button class="btn small" type="button" data-act="deleteCancel">취소</button>
               <button class="btn small danger" type="button" data-act="deleteConfirm" data-key="${k}">지우기</button></div>
           </div>` : '';
@@ -2948,7 +2948,7 @@
     const key = input.dataset.key;
     const name = input.value.trim();
     if (!name) {
-      toast('이름을 적어 주세요', true);
+      toast('이름을 적어 주십시오', true);
       input.focus();
       return;
     }
@@ -2958,7 +2958,7 @@
       scope.name = name;
       load(false);
     }
-    toast('이름을 바꿨어요');
+    toast('이름을 바꿨습니다');
     await refreshProjList();
   }
 
@@ -2966,7 +2966,7 @@
     btn.disabled = true;
     await postTo(key, '/delete', { confirm: true });
     deletingKey = null;
-    toast('지웠어요 · 휴지통 폴더로 옮겨 뒀어요');
+    toast('지웠습니다 · 휴지통 폴더로 옮겨 뒀습니다');
     if (scope?.key === key) await setScope(null);
     await refreshProjList();
   }
@@ -2989,17 +2989,17 @@
     const many = manyAgents();
     const work = (sid) => data.items.filter((i) => i.group !== 'hold' && (!many || itemOwner(i).sid === sid));
     $('sleepAgents').hidden = !many;
-    $('sleepTitle').textContent = many ? '자러 갈 에이전트를 골라 주세요' : '마무리할 작업을 선택해 주세요';
+    $('sleepTitle').textContent = many ? '자러 갈 에이전트를 골라 주십시오' : '마무리할 작업을 선택해 주십시오';
     $('sleepLead').textContent = many
-      ? '고른 작업을 마치면 남은 일을 정리하고 잠들어요. 아무것도 고르지 않으면 바로 정리하고 잠들어요.'
-      : `고른 작업을 마치면 ${agentName()}가 남은 일을 정리하고 잠들어요. 아무것도 고르지 않으면 바로 정리하고 잠들어요.`;
+      ? '고른 작업을 마치면 남은 일을 정리하고 잠듭니다. 아무것도 고르지 않으면 바로 정리하고 잠듭니다.'
+      : `고른 작업을 마치면 ${agentName()}가 남은 일을 정리하고 잠듭니다. 아무것도 고르지 않으면 바로 정리하고 잠듭니다.`;
     $('sleepAgents').innerHTML = agents.length ? agents.map((a) => {
       const on = a.sid === sleepFor;
       return `<button type="button" class="sleep-agent${on ? ' on' : ''}" role="radio" aria-checked="${on}" data-act="sleepAgent" data-sid="${esc(a.sid)}">${agentBadge(a)}
         <span class="sa-name no-i18n">${esc(a.name)}</span><span class="sa-sub">${esc(`${T(a.main ? '메인 에이전트' : '다른 세션')} · ${T(`작업 ${work(a.sid).length}개`)}`)}</span></button>`;
-    }).join('') : '<p class="muted">방에 에이전트가 없어요</p>';
+    }).join('') : '<p class="muted">방에 에이전트가 없습니다</p>';
     if (sleepFor === null) {
-      $('sleepList').innerHTML = '<p class="muted">에이전트를 고르면 그 에이전트가 맡은 작업이 나와요.</p>';
+      $('sleepList').innerHTML = '<p class="muted">에이전트를 고르면 그 에이전트가 맡은 작업이 나옵니다.</p>';
     } else {
       const same = data.sleep && String(data.sleep.target ?? '') === sleepFor;
       const chosen = same ? new Set(data.sleep.ids || []) : new Set(work(sleepFor).filter((i) => i.group === 'now').map((i) => i.id));
@@ -3009,7 +3009,7 @@
         return `<fieldset><legend>${LABEL[g]}</legend>${list.map((i) => `<label class="check-row">
             <input type="checkbox" value="${i.id}"${chosen.has(i.id) ? ' checked' : ''}><span class="no-i18n"><span class="num">#${i.id}</span>${esc(i.title)}</span></label>`).join('')}</fieldset>`;
       }).join('');
-      $('sleepList').innerHTML = blocks || '<p class="muted">마칠 작업이 없어요. 보내면 바로 정리하고 잠들어요.</p>';
+      $('sleepList').innerHTML = blocks || '<p class="muted">마칠 작업이 없습니다. 보내면 바로 정리하고 잠듭니다.</p>';
     }
     $('sleepSend').disabled = sleepFor === null;
     sleepCount();
@@ -3017,7 +3017,7 @@
 
   function sleepCount() {
     const n = $('sleepList').querySelectorAll('input:checked').length;
-    $('sleepCount').textContent = sleepFor === null ? '' : n ? `${n}개 마치고 잠들어요` : '바로 정리하고 잠들어요';
+    $('sleepCount').textContent = sleepFor === null ? '' : n ? `${n}개 마치고 잠듭니다` : '바로 정리하고 잠듭니다';
   }
 
   async function sendSleep() {
@@ -3028,7 +3028,7 @@
       const who = roomAgents().find((x) => x.sid === sleepFor);
       await post('/sleep', { ids, ...(sleepFor ? { target: sleepFor } : {}), ...(who ? { agent: who.kind, name: who.name } : {}) });
       $('sleepDlg').close();
-      toast('자러 가기를 부탁했어요');
+      toast('자러 가기를 부탁했습니다');
       load(false);
     } catch (e) {
       toast(`보내기 실패: ${e.message}`, true);
@@ -3065,14 +3065,14 @@
   async function sendRequest() {
     const ta = $('reqText');
     const text = ta.value.trim();
-    if (!text) { toast('요청 내용을 적어 주세요', true); return; }
+    if (!text) { toast('요청 내용을 적어 주십시오', true); return; }
     const btn = $('reqSend');
     btn.disabled = true;
     try {
       await post('/request', { text });
       ta.value = '';
       grow();
-      toast(data?.agent === 'codex' ? '요청을 보냈어요 · Codex는 다음 차례에 확인해요' : '요청을 보냈어요');
+      toast(data?.agent === 'codex' ? '요청을 보냈습니다 · Codex는 다음 차례에 확인합니다' : '요청을 보냈습니다');
       load(false);
     } catch (e) {
       toast(`보내기 실패: ${e.message}`, true);
@@ -3092,7 +3092,7 @@
       document.execCommand('copy');
       ta.remove();
     }
-    toast(`복사했어요 · ${text.slice(0, 12)}`);
+    toast(`복사했습니다 · ${text.slice(0, 12)}`);
   }
 
   // ---------- 누르기 ----------
@@ -3118,7 +3118,7 @@
         renderLists();
       } else if (a === 'ack') {
         await post('/ack', { id: t.dataset.id });
-        toast('알렸어요');
+        toast('알렸습니다');
         load(false);
       } else if (a === 'answer') { // minsuterm: 확인 필요 항목에 답하기, 보류 항목에 의견 보내기
         await sendAnswer(Number(t.dataset.id), t);
@@ -3134,11 +3134,11 @@
         if (opinionOpen.has(id)) document.querySelector(`.ans-text[data-id="${id}"]`)?.focus();
       } else if (a === 'bump') {
         await post('/bump', { id: Number(t.dataset.id) });
-        toast('먼저 하도록 부탁했어요');
+        toast('먼저 하도록 부탁했습니다');
         load(false);
       } else if (a === 'wake') {
         await post('/wake');
-        toast('자러 가기를 취소했어요');
+        toast('자러 가기를 취소했습니다');
         load(false);
       } else if (a === 'copy') {
         await copyText(t.dataset.hash);
@@ -3204,7 +3204,7 @@
         t.disabled = true;
         await post('/unrequest', { id: t.dataset.id });
         const pending = r && (r.answerTo != null ? r.status === 'new' : r.status !== 'added');
-        toast(pending ? (r.answerTo != null ? '답을 거두고 지웠어요' : '요청을 취소하고 지웠어요') : '목록에서 지웠어요');
+        toast(pending ? (r.answerTo != null ? '답을 거두고 지웠습니다' : '요청을 취소하고 지웠습니다') : '목록에서 지웠습니다');
         load(false);
       } else if (a === 'retry') { // minsuterm: 불러오기 카드의 다시 시도
         location.reload();
@@ -3240,7 +3240,7 @@
   $('projList').addEventListener('keydown', (ev) => {
     if (!ev.target.classList?.contains('proj-input') || ev.key !== 'Enter') return;
     ev.preventDefault();
-    saveRename().catch((e) => toast(`바꾸지 못했어요: ${e.message}`, true));
+    saveRename().catch((e) => toast(`바꾸지 못했습니다: ${e.message}`, true));
   });
   // 고치거나 지우던 중이면 Esc 키 자체를 막아 대화상자가 닫히지 않게 한다(cancel은 브라우저에 따라 못 막을 수 있다)
   $('projDlg').addEventListener('keydown', (ev) => {
@@ -3304,7 +3304,7 @@
       await setScope(embedScope());
       return;
     }
-    try { await fetchProjects(); } catch { toast('프로젝트 목록을 불러오지 못했어요', true); }
+    try { await fetchProjects(); } catch { toast('프로젝트 목록을 불러오지 못했습니다', true); }
     const key = new URLSearchParams(location.hash.slice(1)).get('p');
     await setScope((key && projects.find((p) => p.key === key)) || null);
   })();

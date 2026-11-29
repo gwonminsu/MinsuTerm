@@ -97,12 +97,12 @@ function jsonWhere(e, text) {
 }
 async function readJson(p) {
   const r = await readText(p, 32 * 1024 * 1024);
-  if (!r || r.tooBig) return r ? { error: '너무 커요' } : null;
+  if (!r || r.tooBig) return r ? { error: '너무 큽니다' } : null;
   try { return { data: JSON.parse(r.text) }; } catch (e) { return { error: jsonWhere(e, r.text) }; }
 }
 async function readToml(p) {
   const r = await readText(p, 4 * 1024 * 1024);
-  if (!r || r.tooBig) return r ? { error: '너무 커요' } : null;
+  if (!r || r.tooBig) return r ? { error: '너무 큽니다' } : null;
   try { return { data: P.toml(r.text) }; } catch (e) { return { error: e.message.slice(0, 120) }; }
 }
 /** The folders from the filesystem root down to dir. */
@@ -259,7 +259,7 @@ async function scanClaude(at, ctx) {
   if (managed) push(managed, { scope: 'managed', folder: CFG.managedDir, state: 'loaded', readonly: true });
   const onlyManaged = mode === 'managed-only';
   const base = { folder: '', state: 'loaded' };
-  const gated = (o) => (onlyManaged ? { ...o, state: 'ignored', why: 'Claude Code 설정이 관리 정책 파일만 읽게 되어 있어요' } : o);
+  const gated = (o) => (onlyManaged ? { ...o, state: 'ignored', why: 'Claude Code 설정이 관리 정책 파일만 읽게 되어 있습니다' } : o);
 
   const user = await fileFacts(userFile);
   if (user) push(user, gated({ ...base, scope: 'user', folder: CFG.claudeDir }));
@@ -267,7 +267,7 @@ async function scanClaude(at, ctx) {
     const f = await fileFacts(r);
     if (!f) continue;
     const paths = rulePaths(f.text);
-    push(f, gated({ scope: 'userRule', folder: CFG.claudeDir, paths, state: paths.length ? 'lazy' : 'loaded', why: paths.length ? '이 경로의 파일을 다룰 때만 읽어요' : '' }));
+    push(f, gated({ scope: 'userRule', folder: CFG.claudeDir, paths, state: paths.length ? 'lazy' : 'loaded', why: paths.length ? '이 경로의 파일을 다룰 때만 읽습니다' : '' }));
   }
 
   const dirs = chainTo(at);
@@ -290,7 +290,7 @@ async function scanClaude(at, ctx) {
     for (const p of perDir[k]) {
       const f = await fileFacts(p);
       if (!f) continue;
-      if (excluded(p)) push(f, { scope: scopeOf(p), folder: d, state: 'ignored', why: 'claudeMdExcludes 설정으로 빠져요' });
+      if (excluded(p)) push(f, { scope: scopeOf(p), folder: d, state: 'ignored', why: 'claudeMdExcludes 설정으로 빠집니다' });
       else push(f, gated({ scope: scopeOf(p), folder: d, state: 'loaded' }));
     }
     for (const rel of ['AGENTS.md', path.join('.claude', 'AGENTS.md')]) {
@@ -307,9 +307,9 @@ async function scanClaude(at, ctx) {
       const f = await fileFacts(r);
       if (!f) continue;
       const paths = rulePaths(f.text);
-      const o = { scope: 'rule', folder: d, paths, state: paths.length ? 'lazy' : 'loaded', why: paths.length ? '이 경로의 파일을 다룰 때만 읽어요' : '' };
-      if (!own) Object.assign(o, { unsure: true, unsureWhy: '상위 폴더의 .claude/rules를 읽는지는 공식 문서에 없어요' });
-      push(f, excluded(r) ? { ...o, state: 'ignored', why: 'claudeMdExcludes 설정으로 빠져요' } : gated(o));
+      const o = { scope: 'rule', folder: d, paths, state: paths.length ? 'lazy' : 'loaded', why: paths.length ? '이 경로의 파일을 다룰 때만 읽습니다' : '' };
+      if (!own) Object.assign(o, { unsure: true, unsureWhy: '상위 폴더의 .claude/rules를 읽는지는 공식 문서에 없습니다' });
+      push(f, excluded(r) ? { ...o, state: 'ignored', why: 'claudeMdExcludes 설정으로 빠집니다' } : gated(o));
     }
   }
 
@@ -329,7 +329,7 @@ async function scanClaude(at, ctx) {
       const l = push(f, {
         scope: 'import', folder: path.dirname(p), via: parent.id, depth, line: im.line,
         state: parent.state === 'ignored' ? 'ignored' : parent.state, why: parent.state === 'ignored' ? parent.why : '',
-        external, externalWhy: external ? '프로젝트 밖의 파일이라 Claude Code가 처음 한 번 승인을 물어요' : '',
+        external, externalWhy: external ? '프로젝트 밖의 파일이라 Claude Code가 처음 한 번 승인을 묻습니다' : '',
       });
       l.text = f.text;
       await follow(l, depth + 1);
@@ -352,9 +352,9 @@ async function scanClaude(at, ctx) {
     const scope = same(d, at) ? 'cwd' : 'ancestor';
     const viaImport = seen.get(keyP(p));
     if (viaImport) continue; // already loaded through an @import (and-mode skips it too)
-    if (mode === 'claude-md' || onlyManaged) push(f, { scope, folder: d, state: 'ignored', why: 'Claude Code 설정이 CLAUDE.md만 읽게 되어 있어요' });
-    else if (mode === 'claude-md-or-agents-md' && hasClaudeFamily) push(f, { scope, folder: d, state: 'ignored', why: 'CLAUDE.md가 있으면 AGENTS.md는 읽지 않아요 (기본 설정)' });
-    else if (excluded(p)) push(f, { scope, folder: d, state: 'ignored', why: 'claudeMdExcludes 설정으로 빠져요' });
+    if (mode === 'claude-md' || onlyManaged) push(f, { scope, folder: d, state: 'ignored', why: 'Claude Code 설정이 CLAUDE.md만 읽게 되어 있습니다' });
+    else if (mode === 'claude-md-or-agents-md' && hasClaudeFamily) push(f, { scope, folder: d, state: 'ignored', why: 'CLAUDE.md가 있으면 AGENTS.md는 읽지 않습니다 (기본 설정)' });
+    else if (excluded(p)) push(f, { scope, folder: d, state: 'ignored', why: 'claudeMdExcludes 설정으로 빠집니다' });
     else push(f, { scope, folder: d, state: 'loaded', agentsMd: true });
   }
   for (const l of layers.filter((x) => x.agentsMd && x.state === 'loaded')) { // their imports too
@@ -372,15 +372,15 @@ async function scanClaude(at, ctx) {
     for (const rel of ['CLAUDE.md', path.join('.claude', 'CLAUDE.md'), 'CLAUDE.local.md']) if (t.has[rel.replace(/\\/g, '/')]) files.push(path.join(t.path, rel));
     for (const p of files) {
       const f = await fileFacts(p);
-      if (f) push(f, excluded(p) ? { scope: 'sub', folder: t.path, state: 'ignored', why: 'claudeMdExcludes 설정으로 빠져요' } : gated({ scope: 'sub', folder: t.path, state: 'lazy', why: '이 폴더의 파일을 다룰 때 읽어요' }));
+      if (f) push(f, excluded(p) ? { scope: 'sub', folder: t.path, state: 'ignored', why: 'claudeMdExcludes 설정으로 빠집니다' } : gated({ scope: 'sub', folder: t.path, state: 'lazy', why: '이 폴더의 파일을 다룰 때 읽습니다' }));
     }
     if (!files.length && t.has['AGENTS.md'] && !['claude-md', 'managed-only'].includes(mode)) {
       const f = await fileFacts(path.join(t.path, 'AGENTS.md'));
-      if (f) push(f, { scope: 'sub', folder: t.path, state: 'lazy', why: '이 폴더의 파일을 읽을 때 읽어요 (그 폴더에 CLAUDE.md가 없어서)', agentsMd: true });
+      if (f) push(f, { scope: 'sub', folder: t.path, state: 'lazy', why: '이 폴더의 파일을 읽을 때 읽습니다 (그 폴더에 CLAUDE.md가 없어서)', agentsMd: true });
     }
     for (const r of t.rules || []) {
       const f = await fileFacts(r);
-      if (f) push(f, { scope: 'sub', folder: t.path, state: 'lazy', paths: rulePaths(f.text), why: '이 폴더의 파일을 다룰 때 읽어요' });
+      if (f) push(f, { scope: 'sub', folder: t.path, state: 'lazy', paths: rulePaths(f.text), why: '이 폴더의 파일을 다룰 때 읽습니다' });
     }
   }
 
@@ -427,11 +427,11 @@ async function scanCodex(at, ctx) {
   let global = null;
   if (gOver && gOver.text.trim()) {
     global = push(gOver, { scope: 'global', folder: CFG.codexHome, state: 'loaded' });
-    if (gMain) push(gMain, { scope: 'global', folder: CFG.codexHome, state: 'ignored', why: 'AGENTS.override.md가 있어서 안 읽어요' });
+    if (gMain) push(gMain, { scope: 'global', folder: CFG.codexHome, state: 'ignored', why: 'AGENTS.override.md가 있어서 안 읽습니다' });
   } else {
-    if (gOver) push(gOver, { scope: 'global', folder: CFG.codexHome, state: 'ignored', why: '비어 있어서 건너뛰어요' });
+    if (gOver) push(gOver, { scope: 'global', folder: CFG.codexHome, state: 'ignored', why: '비어 있어서 건너뜁니다' });
     if (gMain && gMain.text.trim()) global = push(gMain, { scope: 'global', folder: CFG.codexHome, state: 'loaded' });
-    else if (gMain) push(gMain, { scope: 'global', folder: CFG.codexHome, state: 'ignored', why: '비어 있어서 건너뛰어요' });
+    else if (gMain) push(gMain, { scope: 'global', folder: CFG.codexHome, state: 'ignored', why: '비어 있어서 건너뜁니다' });
   }
 
   const root = await rootBy(at, cfg.markers);
@@ -450,23 +450,23 @@ async function scanCodex(at, ctx) {
     const rest = here.slice(1);
     if (!f0) continue;
     if (untrusted) {
-      push(f0, { scope, folder: d, state: 'ignored', why: 'Codex가 이 프로젝트를 신뢰하지 않아 프로젝트 지침을 읽지 않아요' });
+      push(f0, { scope, folder: d, state: 'ignored', why: 'Codex가 이 프로젝트를 신뢰하지 않아 프로젝트 지침을 읽지 않습니다' });
       continue;
     }
     if (!f0.text.trim()) { // the first file that exists decides the folder; an empty one gives nothing
-      push(f0, { scope, folder: d, state: 'ignored', why: '비어 있어서 건너뛰어요', blocks: rest.map((p) => path.basename(p)) });
-      for (const p of rest) { const f = await fileFacts(p); if (f) push(f, { scope, folder: d, state: 'ignored', why: `빈 ${path.basename(here[0])}가 가려요`, unsure: true, unsureWhy: 'Codex 소스 기준이에요 (문서에는 없음)' }); }
+      push(f0, { scope, folder: d, state: 'ignored', why: '비어 있어서 건너뜁니다', blocks: rest.map((p) => path.basename(p)) });
+      for (const p of rest) { const f = await fileFacts(p); if (f) push(f, { scope, folder: d, state: 'ignored', why: `빈 ${path.basename(here[0])}가 가립니다`, unsure: true, unsureWhy: 'Codex 소스 기준입니다 (문서에는 없음)' }); }
       continue;
     }
     const l = push(f0, { scope, folder: d, state: 'loaded', fallback: cfg.fallbacks.includes(path.basename(here[0])) });
-    if (over) { l.state = 'skipped'; l.why = `${Math.round(cfg.maxBytes / 1024)} KiB 한도를 넘어 빠져요`; }
+    if (over) { l.state = 'skipped'; l.why = `${Math.round(cfg.maxBytes / 1024)} KiB 한도를 넘어 빠집니다`; }
     else if (used + f0.bytes > cfg.maxBytes) {
       l.state = 'cut'; l.keptBytes = Math.max(0, cfg.maxBytes - used); l.cutBytes = f0.bytes - l.keptBytes;
-      l.why = `${Math.round(cfg.maxBytes / 1024)} KiB 한도를 넘어 끝이 잘려요`;
+      l.why = `${Math.round(cfg.maxBytes / 1024)} KiB 한도를 넘어 끝이 잘립니다`;
       over = true;
     }
     used += f0.bytes;
-    for (const p of rest) { const f = await fileFacts(p); if (f) push(f, { scope, folder: d, state: 'ignored', why: `${path.basename(here[0])}가 있어서 안 읽어요` }); }
+    for (const p of rest) { const f = await fileFacts(p); if (f) push(f, { scope, folder: d, state: 'ignored', why: `${path.basename(here[0])}가 있어서 안 읽습니다` }); }
   }
   // above the project root: Codex never looks there
   if (root) {
@@ -475,7 +475,7 @@ async function scanCodex(at, ctx) {
         const p = path.join(d, nm);
         if (same(p, path.join(CFG.codexHome, nm))) continue;
         const f = await fileFacts(p);
-        if (f) push(f, { scope: 'above', folder: d, state: 'ignored', why: `Codex는 프로젝트 루트(${path.basename(root)}) 위 폴더는 읽지 않아요` });
+        if (f) push(f, { scope: 'above', folder: d, state: 'ignored', why: `Codex는 프로젝트 루트(${path.basename(root)}) 위 폴더는 읽지 않습니다` });
       }
     }
   }
@@ -485,7 +485,7 @@ async function scanCodex(at, ctx) {
     for (const nm of ['AGENTS.override.md', 'AGENTS.md']) {
       if (!t.has[nm]) continue;
       const f = await fileFacts(path.join(t.path, nm));
-      if (f) push(f, { scope: 'sub', folder: t.path, state: 'other', why: '그 폴더에서 Codex를 시작할 때만 읽어요' });
+      if (f) push(f, { scope: 'sub', folder: t.path, state: 'other', why: '그 폴더에서 Codex를 시작할 때만 읽습니다' });
       break;
     }
   }
@@ -701,7 +701,7 @@ async function claudeTools(at, ctx) {
     if (j) { mcpJson = { path: path.join(d, '.mcp.json'), error: j.error || '', data: j.data, here: same(d, at) }; break; }
   }
   if (mcpJson && mcpJson.data) {
-    for (const e of mcpEntries(mcpJson.data.mcpServers, 'project', mcpJson.here ? {} : { unsure: true, unsureWhy: 'git 루트의 .mcp.json을 읽는지는 공식 문서에 없어요' })) {
+    for (const e of mcpEntries(mcpJson.data.mcpServers, 'project', mcpJson.here ? {} : { unsure: true, unsureWhy: 'git 루트의 .mcp.json을 읽는지는 공식 문서에 없습니다' })) {
       const rejected = m.disabledMcpjsonServers.includes(e.name);
       const approved = m.enableAllProjectMcpServers === true || m.enabledMcpjsonServers.includes(e.name);
       e.approval = rejected ? 'rejected' : approved ? 'approved' : 'pending';
@@ -723,7 +723,7 @@ async function claudeTools(at, ctx) {
       const better = mcp.find((o) => o !== e && o.name === e.name && o.scope !== 'plugin' && mrank[o.scope] > mrank[e.scope]);
       if (better) { e.state = 'shadowed'; e.by = better.scope; }
     }
-    if (managedMcp && managedMcp.data && e.scope !== 'managed') { e.state = 'off'; e.why = '관리 정책(managed-mcp.json)이 정한 서버만 써요'; }
+    if (managedMcp && managedMcp.data && e.scope !== 'managed') { e.state = 'off'; e.why = '관리 정책(managed-mcp.json)이 정한 서버만 씁니다'; }
   }
 
   // hooks
@@ -760,7 +760,7 @@ async function codexTools(at, ctx) {
   // skills
   const skills = [];
   for (const d of chain.slice().reverse()) skills.push(...await skillsIn(path.join(d, '.agents', 'skills'), 'project', same(d, at) ? {} : { folder: d }));
-  if (trusted) for (const d of chain.slice().reverse()) skills.push(...await skillsIn(path.join(d, '.codex', 'skills'), 'project', { folder: d, unsure: true, unsureWhy: 'Codex 소스 기준이에요 (문서에는 없음)' }));
+  if (trusted) for (const d of chain.slice().reverse()) skills.push(...await skillsIn(path.join(d, '.codex', 'skills'), 'project', { folder: d, unsure: true, unsureWhy: 'Codex 소스 기준입니다 (문서에는 없음)' }));
   skills.push(...await skillsIn(CFG.agentsHome && path.join(CFG.agentsHome, 'skills'), 'user'));
   for (const s of await skillsIn(path.join(CFG.codexHome, 'skills'), 'user', { legacy: true })) skills.push(s);
   skills.push(...await skillsIn(path.join(CFG.codexAdminDir, 'skills'), 'admin'));
@@ -779,7 +779,7 @@ async function codexTools(at, ctx) {
     if (obj && typeof obj === 'object') mcp.push(...mcpEntries(obj, c.scope, { source: c.path }));
   }
   for (const pc of projCfgs.filter((c) => !c.used)) {
-    if (pc.data.mcp_servers) mcp.push(...mcpEntries(pc.data.mcp_servers, 'project', { source: pc.path }).map((e) => ({ ...e, enabled: false, why: '신뢰하지 않은 프로젝트라 읽지 않아요' })));
+    if (pc.data.mcp_servers) mcp.push(...mcpEntries(pc.data.mcp_servers, 'project', { source: pc.path }).map((e) => ({ ...e, enabled: false, why: '신뢰하지 않은 프로젝트라 읽지 않습니다' })));
   }
   for (const e of mcp) e.state = e.enabled ? 'on' : 'off';
 
@@ -787,7 +787,7 @@ async function codexTools(at, ctx) {
   const hooks = [];
   const hookFile = async (p, scope, ok = true) => {
     const j = await readJson(p);
-    if (j && j.data) hooks.push(...hookEntries(j.data.hooks || j.data, scope, p, ok ? {} : { why: '신뢰하지 않은 프로젝트라 읽지 않아요', off: true }));
+    if (j && j.data) hooks.push(...hookEntries(j.data.hooks || j.data, scope, p, ok ? {} : { why: '신뢰하지 않은 프로젝트라 읽지 않습니다', off: true }));
   };
   await hookFile(path.join(CFG.codexAdminDir, 'hooks.json'), 'admin');
   await hookFile(path.join(CFG.codexHome, 'hooks.json'), 'user');
@@ -829,19 +829,19 @@ async function checks(at, res) {
   // length (only what an agent reads)
   for (const l of uniq.values()) {
     if (!reads(l)) continue;
-    if (l.tooBig) add('error', 'too-big', `${label(l.path)}이(가) 4 MiB를 넘어 Claude Code가 읽지 않아요`, { file: l.path });
-    else if (l.lines > LONG_LINES && /\.md$/i.test(l.name)) add('warn', 'long', `${label(l.path)}이(가) ${l.lines}줄이에요. 200줄 이하가 권장이에요`, { file: l.path, data: { rel: label(l.path), lines: l.lines, bytes: l.bytes } });
+    if (l.tooBig) add('error', 'too-big', `${label(l.path)}이(가) 4 MiB를 넘어 Claude Code가 읽지 않습니다`, { file: l.path });
+    else if (l.lines > LONG_LINES && /\.md$/i.test(l.name)) add('warn', 'long', `${label(l.path)}이(가) ${l.lines}줄입니다. 200줄 이하가 권장입니다`, { file: l.path, data: { rel: label(l.path), lines: l.lines, bytes: l.bytes } });
   }
   // Codex budget
   const cut = cx.find((l) => l.state === 'cut');
-  if (cut) add('error', 'codex-cut', `Codex가 ${label(cut.path)}의 끝 ${(cut.cutBytes / 1024).toFixed(1)} KB를 잘라요 (프로젝트 지침 합계 ${(res.codex.total.projectBytes / 1024).toFixed(1)} / ${Math.round(res.codex.maxBytes / 1024)} KiB)`,
+  if (cut) add('error', 'codex-cut', `Codex가 ${label(cut.path)}의 끝 ${(cut.cutBytes / 1024).toFixed(1)} KB를 자릅니다 (프로젝트 지침 합계 ${(res.codex.total.projectBytes / 1024).toFixed(1)} / ${Math.round(res.codex.maxBytes / 1024)} KiB)`,
     { file: cut.path, data: { rel: label(cut.path), total: res.codex.total.projectBytes, max: res.codex.maxBytes, cut: cut.cutBytes } });
-  for (const l of cx.filter((x) => x.state === 'skipped')) add('error', 'codex-skip', `Codex 한도를 넘어 ${label(l.path)}을(를) 아예 읽지 않아요`, { file: l.path });
+  for (const l of cx.filter((x) => x.state === 'skipped')) add('error', 'codex-skip', `Codex 한도를 넘어 ${label(l.path)}을(를) 아예 읽지 않습니다`, { file: l.path });
   // imports
   for (const b of res.claude.broken) {
-    add('warn', b.deep ? 'import-deep' : 'import-broken', b.deep ? `@${b.target}: 가져오기가 4단계를 넘어 읽히지 않아요` : `@${b.target}: 가져올 파일이 없어요`, { file: b.from, line: b.line, data: { rel: label(b.from), target: b.target, line: b.line } });
+    add('warn', b.deep ? 'import-deep' : 'import-broken', b.deep ? `@${b.target}: 가져오기가 4단계를 넘어 읽히지 않습니다` : `@${b.target}: 가져올 파일이 없습니다`, { file: b.from, line: b.line, data: { rel: label(b.from), target: b.target, line: b.line } });
   }
-  for (const l of cl.filter((x) => x.external && x.state !== 'ignored')) add('info', 'import-external', `${label(l.path)}은(는) 프로젝트 밖 파일이라 Claude Code가 처음 한 번 승인을 물어요`, { file: l.path });
+  for (const l of cl.filter((x) => x.external && x.state !== 'ignored')) add('info', 'import-external', `${label(l.path)}은(는) 프로젝트 밖 파일이라 Claude Code가 처음 한 번 승인을 묻습니다`, { file: l.path });
   // CLAUDE.md and AGENTS.md in the same folder
   const folders = new Set(all.map((l) => keyP(l.folder || path.dirname(l.path))));
   for (const fk of folders) {
@@ -854,19 +854,19 @@ async function checks(at, res) {
     if (linked) continue;
     const sameText = normalizeBody(a.text) === normalizeBody(b.text);
     add(sameText ? 'info' : 'warn', sameText ? 'pair-copy' : 'pair-diverge',
-      sameText ? `${path.basename(path.dirname(claudeMd.path))}의 AGENTS.md가 CLAUDE.md의 사본이에요. 하나로 묶으면 한 파일만 고치면 돼요`
-        : `${path.basename(path.dirname(claudeMd.path))}의 CLAUDE.md와 AGENTS.md가 달라서 두 에이전트가 다른 지침을 봐요`,
+      sameText ? `${path.basename(path.dirname(claudeMd.path))}의 AGENTS.md가 CLAUDE.md의 사본입니다. 하나로 묶으면 한 파일만 고치면 됩니다`
+        : `${path.basename(path.dirname(claudeMd.path))}의 CLAUDE.md와 AGENTS.md가 달라서 두 에이전트가 다른 지침을 봅니다`,
       { file: claudeMd.path, pair: { claude: claudeMd.path, agents: agentsMd.path }, fix: 'unify', data: { dir: label(path.dirname(claudeMd.path)) || path.basename(path.dirname(claudeMd.path)) } });
   }
   // AGENTS.md above the Codex project root (read by Claude, not by Codex)
   for (const l of cx.filter((x) => x.scope === 'above')) {
     const claudeReads = cl.some((c) => c.state === 'loaded' && keyP(path.dirname(c.path)) === keyP(path.dirname(l.path)));
     add('info', 'codex-above-root', claudeReads
-      ? `Codex는 프로젝트 루트(${path.basename(res.codex.root)}) 위의 ${label(l.path)}을(를) 읽지 않아요. Claude Code는 그 폴더의 지침을 읽어요`
-      : `Codex는 프로젝트 루트(${path.basename(res.codex.root)}) 위의 ${label(l.path)}을(를) 읽지 않아요`, { file: l.path });
+      ? `Codex는 프로젝트 루트(${path.basename(res.codex.root)}) 위의 ${label(l.path)}을(를) 읽지 않습니다. Claude Code는 그 폴더의 지침을 읽습니다`
+      : `Codex는 프로젝트 루트(${path.basename(res.codex.root)}) 위의 ${label(l.path)}을(를) 읽지 않습니다`, { file: l.path });
   }
-  if (res.codex.trust === 'untrusted' && cx.some((l) => ['chain', 'cwd'].includes(l.scope))) add('warn', 'codex-untrusted', 'Codex가 이 프로젝트를 신뢰하지 않아 프로젝트 지침과 설정을 읽지 않아요');
-  for (const l of cx.filter((x) => x.blocks && x.blocks.length)) add('warn', 'override-empty', `빈 ${label(l.path)}이(가) 같은 폴더의 ${l.blocks.join(', ')}을(를) 가려요`, { file: l.path, data: { rel: label(l.path) } });
+  if (res.codex.trust === 'untrusted' && cx.some((l) => ['chain', 'cwd'].includes(l.scope))) add('warn', 'codex-untrusted', 'Codex가 이 프로젝트를 신뢰하지 않아 프로젝트 지침과 설정을 읽지 않습니다');
+  for (const l of cx.filter((x) => x.blocks && x.blocks.length)) add('warn', 'override-empty', `빈 ${label(l.path)}이(가) 같은 폴더의 ${l.blocks.join(', ')}을(를) 가립니다`, { file: l.path, data: { rel: label(l.path) } });
   // the same line in two files one agent reads
   for (const [agent, layers] of [['Claude Code', cl], ['Codex', cx]]) {
     const live = layers.filter((l) => ['loaded', 'cut', 'lazy'].includes(l.state));
@@ -891,7 +891,7 @@ async function checks(at, res) {
     for (const p of pairs.values()) {
       if (shown++ >= 4) break;
       const names = p.files.map(label);
-      add('info', 'dup', `${agent}가 읽는 ${names.join(', ')}에 같은 줄이 ${p.lines.length}개 있어요`, { file: p.files[0], sample: p.lines[0].slice(0, 80), data: { files: names, n: p.lines.length, paths: p.files, lines: p.lines.slice(0, 40) } });
+      add('info', 'dup', `${agent}가 읽는 ${names.join(', ')}에 같은 줄이 ${p.lines.length}개 있습니다`, { file: p.files[0], sample: p.lines[0].slice(0, 80), data: { files: names, n: p.lines.length, paths: p.files, lines: p.lines.slice(0, 40) } });
     }
   }
   // secrets
@@ -899,7 +899,7 @@ async function checks(at, res) {
     const r = await readText(l.path);
     if (!r) continue;
     const lines = secretLines(r.text);
-    if (lines.length) add('warn', 'secret', `${label(l.path)} ${lines.slice(0, 3).join(', ')}번째 줄에 비밀 정보로 보이는 값이 있어요`, { file: l.path, line: lines[0], data: { rel: label(l.path), lines: lines.slice(0, 5) } });
+    if (lines.length) add('warn', 'secret', `${label(l.path)} ${lines.slice(0, 3).join(', ')}번째 줄에 비밀 정보로 보이는 값이 있습니다`, { file: l.path, line: lines[0], data: { rel: label(l.path), lines: lines.slice(0, 5) } });
   }
   // CLAUDE.local.md that git would commit
   for (const l of cl.filter((x) => x.name === 'CLAUDE.local.md' && x.state !== 'ignored')) {
@@ -912,7 +912,7 @@ async function checks(at, res) {
     }
     const ex = await readText(path.join(root, '.git', 'info', 'exclude'));
     if (ex && /CLAUDE\.local\.md/.test(ex.text)) ignored = true;
-    if (!ignored) add('info', 'local-commit', 'CLAUDE.local.md가 .gitignore에 없어요. 실수로 커밋될 수 있어요', { file: l.path, data: { rel: label(l.path) } });
+    if (!ignored) add('info', 'local-commit', 'CLAUDE.local.md가 .gitignore에 없습니다. 실수로 커밋될 수 있습니다', { file: l.path, data: { rel: label(l.path) } });
   }
   // name clashes among tools
   // (whole sentences per kind: the app's translator fills a slot with its value as it is, so a Korean word in one stays Korean)
@@ -921,8 +921,8 @@ async function checks(at, res) {
     for (const s of list) { if (!names.has(s.name)) names.set(s.name, []); names.get(s.name).push(s); }
     for (const [name, xs] of names) if (xs.length > 1 && xs.some((x) => x.state === 'shadowed')) add('info', 'clash', say(name));
   };
-  clash(res.tools.claude.skills, (name) => `Claude Code 스킬 '${name}'이(가) 여러 곳에 있어요. 한 곳 것만 쓰여요`);
-  clash(res.tools.claude.mcp, (name) => `Claude Code MCP 서버 '${name}'이(가) 여러 곳에 있어요. 한 곳 것만 쓰여요`);
+  clash(res.tools.claude.skills, (name) => `Claude Code 스킬 '${name}'이(가) 여러 곳에 있습니다. 한 곳 것만 쓰입니다`);
+  clash(res.tools.claude.mcp, (name) => `Claude Code MCP 서버 '${name}'이(가) 여러 곳에 있습니다. 한 곳 것만 쓰입니다`);
   return out;
 }
 
@@ -930,7 +930,7 @@ async function checks(at, res) {
 async function scan({ project, at, light = false }) {
   project = normP(project);
   at = normP(at || project);
-  if (!inside(at, project)) throw new Error('폴더가 프로젝트 밖이에요');
+  if (!inside(at, project)) throw new Error('폴더가 프로젝트 밖입니다');
   const tree = await scanTree(project);
   const gitRoot = await rootBy(at);
   const settings = await claudeSettings(at, gitRoot);
@@ -1045,12 +1045,12 @@ async function snapshot(file, id) {
  */
 async function write(file, text, { base, projects, create } = {}) {
   const kind = writable(file, projects);
-  if (!kind) throw new Error('이 파일은 하네스 보기에서 고칠 수 없어요');
+  if (!kind) throw new Error('이 파일은 하네스 보기에서 고칠 수 없습니다');
   text = String(text);
-  if (Buffer.byteLength(text) > MAX_WRITE) throw new Error('1 MB가 넘어요');
+  if (Buffer.byteLength(text) > MAX_WRITE) throw new Error('1 MB가 넘습니다');
   const cur = await readText(file);
-  if (cur && cur.tooBig) throw new Error('너무 큰 파일이에요');
-  if (cur && cur.enc !== 'utf8') throw new Error('UTF-8이 아닌 파일이라 하네스 보기에서 고칠 수 없어요');
+  if (cur && cur.tooBig) throw new Error('너무 큰 파일입니다');
+  if (cur && cur.enc !== 'utf8') throw new Error('UTF-8이 아닌 파일이라 하네스 보기에서 고칠 수 없습니다');
   if (cur && (base === undefined || base === null || sha(cur.text) !== base)) return { conflict: true, text: cur.text, hash: sha(cur.text) };
   if (!cur && !create) return { conflict: true, text: '', hash: sha(''), gone: true };
   // where it really lands: through a linked file or folder (for a new file, its nearest existing folder)
@@ -1058,7 +1058,7 @@ async function write(file, text, { base, projects, create } = {}) {
   if (!same(real, file)) {
     const realDirs = { managedDir: await realOr(CFG.managedDir), claudeDir: await realOr(CFG.claudeDir), codexHome: await realOr(CFG.codexHome) };
     const realProjects = await Promise.all((projects || []).map(realOr));
-    if (!writable(real, realProjects, realDirs) && !writable(real, projects)) throw new Error('링크가 가리키는 곳은 고칠 수 없어요');
+    if (!writable(real, realProjects, realDirs) && !writable(real, projects)) throw new Error('링크가 가리키는 곳은 고칠 수 없습니다');
   }
   if (cur) await histAdd(file, cur.text, 'before');
   let out = text.replace(/\r\n/g, '\n');

@@ -31,7 +31,7 @@ const USAGE_RINGS = [
   ['h5', '5시간 한도', '5시간 사용 한도'],
   ['wk', '주간 한도', '주간 사용 한도'],
   ['max', '가장 높은 것', '셋 중 가장 많이 찬 것'],
-  ['none', '링 없음', '아이콘만, 80%를 넘으면 알려요'],
+  ['none', '링 없음', '아이콘만, 80%를 넘으면 알립니다'],
 ];
 
 /* the ring each style draws: kind and its options */

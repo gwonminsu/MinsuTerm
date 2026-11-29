@@ -220,7 +220,7 @@ async function openHarness(dir, name, { at, tab, file } = {}) {
   if (!again) {
     if (HX.drawer && HX.drawer.cardCommit) HX.drawer.cardCommit();
     if (HX.drawer && HX.drawer.dirty && HX.open) {
-      const ok = await confirmDialog('저장하지 않은 내용', '편집 중인 내용을 저장하지 않고 다른 폴더를 열까요?', '열기');
+      const ok = await confirmDialog('저장하지 않은 내용', '편집 중인 내용을 저장하지 않고 다른 폴더를 여시겠습니까?', '열기');
       if (!ok) return;
     }
     HX.data = null;
@@ -255,7 +255,7 @@ async function closeHarness({ focus = true } = {}) {
   hxdLangClose();
   if (HX.drawer && HX.drawer.cardCommit) HX.drawer.cardCommit(); // (a card being written: its words count as an edit)
   if (HX.drawer && HX.drawer.dirty) {
-    const ok = await confirmDialog('저장하지 않은 내용', '편집 중인 내용을 저장하지 않고 닫을까요?', '닫기');
+    const ok = await confirmDialog('저장하지 않은 내용', '편집 중인 내용을 저장하지 않고 닫으시겠습니까?', '닫기');
     if (!ok) return false;
     HX.drawer.dirty = false;
   }
@@ -277,9 +277,9 @@ async function closeHarness({ focus = true } = {}) {
 const HX_TOUR_KEY = 'mt-harness-tour';
 let HX_TOUR = null;
 const HX_TOUR_STEPS = [
-  { at: () => HV.body.querySelector('[data-pane="map"]'), side: 'right', title: '이 지도가 에이전트가 읽는 순서예요', text: '역을 누르면 오른쪽에서 고쳐요. 위에서 모든 지침 파일을 찾을 수도 있어요' },
-  { at: () => HV.ed.querySelector('.hxb, .hx-code') || HV.ed, side: 'inside', title: '규칙은 문서처럼 바로 고쳐요', text: '바뀐 줄은 왼쪽에 색으로 보여요. Ctrl+S로 저장하고, 저장하기 전 내용은 기록에 남아요' },
-  { at: () => HV.view.querySelector('.hx-tabs [data-tab="checks"]'), side: 'below', title: '점검에서 고칠 곳을 찾아요', text: '항목마다 부탁하기를 누르면 고쳐 달라는 부탁을 에이전트 탭에 넣어 드려요' },
+  { at: () => HV.body.querySelector('[data-pane="map"]'), side: 'right', title: '이 지도가 에이전트가 읽는 순서입니다', text: '역을 누르면 오른쪽에서 고칩니다. 위에서 모든 지침 파일을 찾을 수도 있습니다' },
+  { at: () => HV.ed.querySelector('.hxb, .hx-code') || HV.ed, side: 'inside', title: '규칙은 문서처럼 바로 고칩니다', text: '바뀐 줄은 왼쪽에 색으로 보입니다. Ctrl+S로 저장하고, 저장하기 전 내용은 기록에 남습니다' },
+  { at: () => HV.view.querySelector('.hx-tabs [data-tab="checks"]'), side: 'below', title: '점검에서 고칠 곳을 찾습니다', text: '항목마다 부탁하기를 누르면 고쳐 달라는 부탁을 에이전트 탭에 넣어 드립니다' },
 ];
 /** Shown once: after it is gone (finished, skipped or the panel closed), never again. */
 function hxTour() {
@@ -354,8 +354,8 @@ function hxOpenChoice(dir, name) {
   body.innerHTML = `
     <p class="hx-choice-dir no-i18n" title="${esc(dir)}">${icon('folder')}<b>${esc(name || basename(dir))}</b><span>${esc(shortMiddlePath(prettyPath(dir), 48))}</span></p>
     <div class="hx-choice-opts">
-      <button type="button" class="hx-choice-opt" data-how="here">${icon('harness')}<b>이 화면에서 열기</b><span>터미널 영역 위에 열려요</span></button>
-      <button type="button" class="hx-choice-opt" data-how="window">${icon('openExternal')}<b>새 창으로 열기</b><span>따로 띄워 두고 터미널과 함께 봐요</span></button>
+      <button type="button" class="hx-choice-opt" data-how="here">${icon('harness')}<b>이 화면에서 열기</b><span>터미널 영역 위에 열립니다</span></button>
+      <button type="button" class="hx-choice-opt" data-how="window">${icon('openExternal')}<b>새 창으로 열기</b><span>따로 띄워 두고 터미널과 함께 봅니다</span></button>
     </div>`;
   hydrateIcons(body);
   openModal({ title: '하네스 열기', body, width: 480 });
@@ -376,7 +376,7 @@ function hxOpenChoice(dir, name) {
 }
 async function openHarnessWindow(dir, name) {
   if (!dir) return;
-  try { await window.mt.harness.window(dir, name || basename(dir)); } catch (err) { toast(`하네스 창을 열지 못했어요: ${hxErr(err)}`, { icon: 'info' }); }
+  try { await window.mt.harness.window(dir, name || basename(dir)); } catch (err) { toast(`하네스 창을 열지 못했습니다: ${hxErr(err)}`, { icon: 'info' }); }
 }
 
 function hxTab(tab) {
@@ -406,7 +406,7 @@ function hxFolders(anchor) {
     run: () => hxSetAt(f.path),
   }));
   const r = anchor.getBoundingClientRect();
-  openMenu([{ label: '어느 폴더에서 시작한 에이전트 기준으로 볼까요' }, ...items, ...(d.tree.truncated ? [{ label: '폴더가 많아 일부만 살펴봤어요' }] : [])], r.left, r.bottom + 4);
+  openMenu([{ label: '어느 폴더에서 시작한 에이전트 기준으로 보시겠습니까' }, ...items, ...(d.tree.truncated ? [{ label: '폴더가 많아 일부만 살펴봤습니다' }] : [])], r.left, r.bottom + 4);
 }
 function hxSetAt(dir) {
   HX.at = dir;
@@ -420,7 +420,7 @@ async function hxScan({ quiet } = {}) {
   let d;
   try { d = await window.mt.harness.scan(HX.project, HX.at); } catch (err) {
     if (seq !== HX.seq) return;
-    HV.error.querySelector('.hx-error-text').textContent = `하네스를 읽지 못했어요: ${hxErr(err)}`;
+    HV.error.querySelector('.hx-error-text').textContent = `하네스를 읽지 못했습니다: ${hxErr(err)}`;
     hxShowState('error');
     return;
   }
@@ -487,7 +487,7 @@ function hxSessions() {
         const el = HV.sessions.querySelector(`[data-tab-id="${CSS.escape(t.id)}"]`);
         if (!el) return;
         el.querySelector('.hx-sess-flag').hidden = !changed;
-        el.title = changed ? `${tabLabel(t)} · 세션을 시작한 뒤 지침이 바뀌었어요. 새 세션부터 반영돼요` : tabLabel(t);
+        el.title = changed ? `${tabLabel(t)} · 세션을 시작한 뒤 지침이 바뀌었습니다. 새 세션부터 반영됩니다` : tabLabel(t);
       });
     }).catch(() => {});
   }
@@ -670,7 +670,7 @@ function hxRenderMap(d) {
     if (r.left) labels += label(r.left, 'l', r.y, r.left.unsure ? '<i class="hx-q" title="확실하지 않음">?</i>' : '', lv);
     if (r.right) labels += label(r.right, 'r', r.y, '', lv);
     if (r.center) labels += label(r.center, 'r', r.y, '<i class="hx-xfer">공용</i>');
-    if (r.empty && r !== first) labels += `<span class="hx-lab-empty" style="top:${r.y - 9}px">${lv && lv.key === 'global' ? '모든 폴더에 적용되는 지침 파일이 없어요' : '이 폴더에는 지침 파일이 없어요'}</span>`;
+    if (r.empty && r !== first) labels += `<span class="hx-lab-empty" style="top:${r.y - 9}px">${lv && lv.key === 'global' ? '모든 폴더에 적용되는 지침 파일이 없습니다' : '이 폴더에는 지침 파일이 없습니다'}</span>`;
   }
   const fold = (lv) => (lv.foldable && !lv.folded ? `<button class="hx-fold" data-unfold="${lv.key}" title="접기">${icon('chevronDown')}</button>` : '');
   const bandName = (lv) => {
@@ -690,9 +690,9 @@ function hxRenderMap(d) {
   const c = d.claude;
   const x = d.codex;
   // below the map: the two totals, then one line only when something here works differently
-  const note = x.trust === 'untrusted' ? '<p class="hx-note warn">Codex가 이 프로젝트를 신뢰하지 않아 프로젝트 지침을 읽지 않아요</p>'
-    : !x.root ? '<p class="hx-note">git 저장소가 아니라서 Codex는 이 폴더의 지침만 읽어요</p>' : '';
-  const foot = `${first ? `<div class="hx-first" style="--x:${firstBoth ? M : R}px"><b>여기에 첫 역을 만들어요</b><span>${firstBoth ? '두 에이전트가 같이 읽는 AGENTS.md를 추천해요' : '지금 설정에서 Claude Code는 AGENTS.md를 읽지 않아요. 다른 방법에서 CLAUDE.md도 만들 수 있어요'}</span><div class="hx-first-acts"><button class="btn small primary" data-first="make">${icon('plus')}만들기</button><button class="btn small" data-first="other">다른 방법${icon('chevronDown')}</button></div></div>` : ''}<div class="hx-foot">
+  const note = x.trust === 'untrusted' ? '<p class="hx-note warn">Codex가 이 프로젝트를 신뢰하지 않아 프로젝트 지침을 읽지 않습니다</p>'
+    : !x.root ? '<p class="hx-note">git 저장소가 아니라서 Codex는 이 폴더의 지침만 읽습니다</p>' : '';
+  const foot = `${first ? `<div class="hx-first" style="--x:${firstBoth ? M : R}px"><b>여기에 첫 역을 만듭니다</b><span>${firstBoth ? '두 에이전트가 같이 읽는 AGENTS.md를 추천합니다' : '지금 설정에서 Claude Code는 AGENTS.md를 읽지 않습니다. 다른 방법에서 CLAUDE.md도 만들 수 있습니다'}</span><div class="hx-first-acts"><button class="btn small primary" data-first="make">${icon('plus')}만들기</button><button class="btn small" data-first="other">다른 방법${icon('chevronDown')}</button></div></div>` : ''}<div class="hx-foot">
     <div class="hx-sum">${hxAgentDot('claude')}<span>Claude Code가 시작할 때</span><b class="no-i18n">${hxKB(c.total.bytes)}</b><small>${hxTok(c.total.tokens)}</small></div>
     <div class="hx-sum">${hxAgentDot('codex')}<span>Codex 프로젝트 지침</span><b class="no-i18n${x.total.cutBytes ? ' hx-red' : ''}">${hxKB(x.total.projectBytes)} / ${Math.round(x.maxBytes / 1024)} KiB</b></div>
     <div class="hx-budget${x.total.cutBytes ? ' over' : ''}"><i style="width:${Math.min(100, (x.total.projectBytes / x.maxBytes) * 100)}%"></i></div>
@@ -722,7 +722,7 @@ function hxRenderMap(d) {
     const r = fb.getBoundingClientRect();
     openMenu([
       { label: '다른 방법' },
-      { icon: 'edit', text: 'CLAUDE.md 만들기', hint: 'Claude Code만 읽어요', run: () => hxCreate(rootGhost('claude').path, fb) },
+      { icon: 'edit', text: 'CLAUDE.md 만들기', hint: 'Claude Code만 읽습니다', run: () => hxCreate(rootGhost('claude').path, fb) },
       { icon: 'arrowRight', text: '에이전트에게 초안 부탁', hint: 'AGENTS.md', run: () => hxAskDraft(rootGhost('codex').path) },
     ], r.left, r.bottom + 4);
   });
@@ -770,7 +770,7 @@ function hxFindWire(wrap, d) {
     const n = hits.reduce((k, x) => k + x.rows.length, 0);
     out.innerHTML = hits.length
       ? `<div class="hx-found-n">${n}곳 · 파일 ${hits.length}개</div>${hits.map((x) => `<div class="hx-found-f"><b class="no-i18n" title="${esc(x.f.path)}">${esc(hxRel(x.f.path))}</b>${x.rows.map((r) => `<button class="hx-found-r no-i18n" data-file="${esc(x.f.path)}" data-line="${r.n}"><i>${r.n}</i><span>${mark(r.line.trim() ? r.line : ' ')}</span></button>`).join('')}</div>`).join('')}`
-      : '<div class="hx-found-none">찾는 말이 있는 지침이 없어요</div>';
+      : '<div class="hx-found-none">찾는 말이 있는 지침이 없습니다</div>';
     if (HX.findOn) out.querySelector(`.hx-found-r[data-file="${CSS.escape(HX.findOn.file)}"][data-line="${HX.findOn.line}"]`)?.classList.add('on');
     out.hidden = false;
     body.hidden = true;
@@ -810,7 +810,7 @@ async function hxCombined() {
   let got;
   const proj = HX.project;
   const at = HX.at;
-  try { got = await window.mt.harness.combined(proj, at); } catch (err) { toast(`합본을 만들지 못했어요: ${hxErr(err)}`, { icon: 'info' }); return; }
+  try { got = await window.mt.harness.combined(proj, at); } catch (err) { toast(`합본을 만들지 못했습니다: ${hxErr(err)}`, { icon: 'info' }); return; }
   if (!HX.open || !samePath(HX.project, proj) || !samePath(HX.at || proj, at || proj)) return; // (closed or another folder meanwhile)
   let agent = 'claude';
   const body = h('div', 'hx-cb');
@@ -819,14 +819,14 @@ async function hxCombined() {
     const segs = got[agent];
     const bytes = agent === 'claude' ? got.claudeBytes : got.codexBytes;
     const note = agent === 'claude'
-      ? (got.lazy ? `<p class="hx-hint">주석은 빼고, 가져온 파일은 그 자리에 넣었어요 · 필요할 때 읽는 파일 ${got.lazy}개는 빠져 있어요</p>` : '<p class="hx-hint">주석은 빼고, 가져온 파일은 그 자리에 넣었어요</p>')
-      : `<p class="hx-hint">전역 AGENTS.md 다음에 루트부터 이 폴더까지의 파일이 붙어요 · 프로젝트 지침은 ${Math.round((got.codexMax || 32768) / 1024)} KiB에서 잘려요</p>`;
+      ? (got.lazy ? `<p class="hx-hint">주석은 빼고, 가져온 파일은 그 자리에 넣었습니다 · 필요할 때 읽는 파일 ${got.lazy}개는 빠져 있습니다</p>` : '<p class="hx-hint">주석은 빼고, 가져온 파일은 그 자리에 넣었습니다</p>')
+      : `<p class="hx-hint">전역 AGENTS.md 다음에 루트부터 이 폴더까지의 파일이 붙습니다 · 프로젝트 지침은 ${Math.round((got.codexMax || 32768) / 1024)} KiB에서 잘립니다</p>`;
     body.innerHTML = `<div class="hx-seg hx-agentseg">${['claude', 'codex'].map((a) => `<button data-cb="${a}" class="${a === agent ? 'on' : ''}">${hxAgentDot(a)}${a === 'claude' ? 'Claude Code' : 'Codex'}</button>`).join('')}</div>
       <div class="hx-cb-sum">${hxAgentDot(agent)}<span>${agent === 'claude' ? 'Claude Code가 시작할 때 받는 글' : 'Codex가 시작할 때 받는 글'}</span><b class="no-i18n">${hxKB(bytes)}</b></div>
       ${note}
       <div class="hx-cb-list">${segs.length ? segs.map((p) => `<div class="hx-cb-part${p.depth ? ' deep' : ''}" style="--dp:${p.depth}">
           <button class="hx-cb-src" data-file="${esc(p.path)}" title="${esc(p.path)}">${p.depth ? '<i class="hx-xfer">@가져옴</i>' : ''}<span class="no-i18n">${esc(hxRel(p.path))}</span></button>
-          ${p.hidden ? '<div class="hx-cb-hidden">에이전트는 이 파일의 내용도 받지만, 지침 파일이 아니라서 여기서는 보여 주지 않아요</div>' : `<pre class="no-i18n">${esc(p.text)}</pre>`}${p.cut ? `<div class="hx-cb-cut">여기서 잘려요 · <span class="no-i18n">${hxKB(p.cut)}</span> 빠짐</div>` : ''}</div>`).join('') : '<div class="hx-hint">읽는 지침이 없어요</div>'}</div>`;
+          ${p.hidden ? '<div class="hx-cb-hidden">에이전트는 이 파일의 내용도 받지만, 지침 파일이 아니라서 여기서는 보여 주지 않습니다</div>' : `<pre class="no-i18n">${esc(p.text)}</pre>`}${p.cut ? `<div class="hx-cb-cut">여기서 잘립니다 · <span class="no-i18n">${hxKB(p.cut)}</span> 빠짐</div>` : ''}</div>`).join('') : '<div class="hx-hint">읽는 지침이 없습니다</div>'}</div>`;
     hydrateIcons(body);
   };
   draw();
@@ -841,7 +841,7 @@ async function hxCombined() {
     const f = e.target.closest('[data-file]');
     if (f) { closeOverlay(); hxOpenFile(f.dataset.file); }
   });
-  copy.addEventListener('click', () => { window.mt.clipWrite(whole()); toast('복사했어요', { icon: 'copy', ms: 2000 }); });
+  copy.addEventListener('click', () => { window.mt.clipWrite(whole()); toast('복사했습니다', { icon: 'copy', ms: 2000 }); });
   close.addEventListener('click', () => closeOverlay());
 }
 
@@ -862,7 +862,7 @@ function hxRenderTools(d) {
   const where = (it, named) => (it.scope === 'plugin' ? (named ? '' : `<span class="hx-chip pl no-i18n" title="${esc(it.plugin || '')}">${icon('box')}${esc(pname(it.plugin))}</span>`)
     : it.scope === 'user' || it.scope === 'project' ? '' : `<span class="hx-chip">${HX_TOOL_SCOPE[it.scope] || esc(it.scope)}</span>`);
   const row = (name, sub, chip, state, extra = '', attrs = '', sw = '') => `<div class="hx-tool s-${state}"${attrs}>
-      <div class="hx-tool-top"><span class="hx-tn no-i18n">${esc(name)}</span>${extra}<span class="hx-spacer"></span>${state !== 'on' && state !== 'off' ? `<span class="hx-st-t ${state}">${HX_TOOL_STATE[state] || ''}</span>` : ''}<button class="hx-sw${hxToolOn(state) ? ' on' : ''}" data-sw="${sw}" role="switch" aria-checked="${hxToolOn(state)}" title="${hxToolOn(state) ? '켜짐 · 누르면 끄기를 부탁해요' : '꺼짐 · 누르면 켜기를 부탁해요'}"><i></i></button></div>
+      <div class="hx-tool-top"><span class="hx-tn no-i18n">${esc(name)}</span>${extra}<span class="hx-spacer"></span>${state !== 'on' && state !== 'off' ? `<span class="hx-st-t ${state}">${HX_TOOL_STATE[state] || ''}</span>` : ''}<button class="hx-sw${hxToolOn(state) ? ' on' : ''}" data-sw="${sw}" role="switch" aria-checked="${hxToolOn(state)}" title="${hxToolOn(state) ? '켜짐 · 누르면 끄기를 부탁합니다' : '꺼짐 · 누르면 켜기를 부탁합니다'}"><i></i></button></div>
       <div class="hx-tool-sub">${chip}<span class="no-i18n">${esc(sub || '')}</span></div></div>`;
   const group = (title, n, hint, rows) => `<section class="hx-grp"><h4>${title}<span class="hx-n no-i18n">${n}</span></h4>${hint ? `<p class="hx-hint">${hint}</p>` : ''}${rows.join('') || '<div class="hx-empty">없음</div>'}</section>`;
   const parted = (items, rowOf) => HX_TOOL_PARTS.flatMap(([k, ic, label]) => {
@@ -870,11 +870,11 @@ function hxRenderTools(d) {
     return xs.length ? [`<div class="hx-box ${k}"><div class="hx-boxl">${icon(ic)}<span>${label}</span></div>${xs.map(rowOf).join('')}</div>`] : [];
   });
   const flags = [];
-  if (agent === 'claude' && t.flags.disableAllHooks) flags.push('설정에서 훅을 모두 꺼 두었어요 (disableAllHooks)');
-  if (agent === 'claude' && t.flags.allowManagedHooksOnly) flags.push('관리 정책의 훅만 돌아요');
-  if (agent === 'codex' && t.flags.hooksOff) flags.push('Codex 설정에서 훅을 꺼 두었어요');
-  if (agent === 'codex' && t.flags.trust === 'untrusted') flags.push('Codex가 이 프로젝트를 신뢰하지 않아 프로젝트 설정을 읽지 않아요');
-  for (const f of t.settingsFiles.filter((x) => x.error)) flags.push(`읽지 못한 설정 파일이 있어요: ${hxShort(f.path, 40)}`);
+  if (agent === 'claude' && t.flags.disableAllHooks) flags.push('설정에서 훅을 모두 꺼 두었습니다 (disableAllHooks)');
+  if (agent === 'claude' && t.flags.allowManagedHooksOnly) flags.push('관리 정책의 훅만 돕니다');
+  if (agent === 'codex' && t.flags.hooksOff) flags.push('Codex 설정에서 훅을 꺼 두었습니다');
+  if (agent === 'codex' && t.flags.trust === 'untrusted') flags.push('Codex가 이 프로젝트를 신뢰하지 않아 프로젝트 설정을 읽지 않습니다');
+  for (const f of t.settingsFiles.filter((x) => x.error)) flags.push(`읽지 못한 설정 파일이 있습니다: ${hxShort(f.path, 40)}`);
   const skills = parted(t.skills, (s) => row(s.name, s.desc, where(s, true), s.state,
     `${s.who === 'user' ? '<span class="hx-chip">사용자만 부름</span>' : s.who === 'model' ? '<span class="hx-chip">모델만 부름</span>' : ''}${s.ours ? '<span class="hx-chip sh">MinsuTerm</span>' : ''}${s.kind === 'command' ? '<span class="hx-chip">명령</span>' : ''}${(s.paths || []).slice(0, 1).map((p) => `<span class="hx-chip pt no-i18n">${esc(p)}</span>`).join('')}`,
     ` data-file="${esc(s.path)}" role="button" tabindex="0" title="${esc(s.path)}"`, `skill:${t.skills.indexOf(s)}`));
@@ -885,9 +885,9 @@ function hxRenderTools(d) {
   el.innerHTML = `
     <div class="hx-seg hx-agentseg"><button data-agent="claude" class="${agent === 'claude' ? 'on' : ''}">${hxAgentDot('claude')}Claude Code<small class="no-i18n">${n('claude')}</small></button><button data-agent="codex" class="${agent === 'codex' ? 'on' : ''}">${hxAgentDot('codex')}Codex<small class="no-i18n">${n('codex')}</small></button></div>
     ${flags.map((f) => `<div class="hx-flag">${esc(f)}</div>`).join('')}
-    ${group('스킬', t.skills.length, '누르면 내용을 볼 수 있어요. 스위치를 누르면 켜고 끄기를 에이전트에게 부탁해요', skills)}
-    ${group('MCP 서버', t.mcp.length, '연결 정보와 키는 보여 주지 않아요. 스위치를 누르면 켜고 끄기를 에이전트에게 부탁해요', mcp)}
-    ${group('훅', t.hooks.length, '명령 속 키 모양 값은 가려요. 스위치를 누르면 켜고 끄기를 에이전트에게 부탁해요', hooks)}
+    ${group('스킬', t.skills.length, '누르면 내용을 볼 수 있습니다. 스위치를 누르면 켜고 끄기를 에이전트에게 부탁합니다', skills)}
+    ${group('MCP 서버', t.mcp.length, '연결 정보와 키는 보여 주지 않습니다. 스위치를 누르면 켜고 끄기를 에이전트에게 부탁합니다', mcp)}
+    ${group('훅', t.hooks.length, '명령 속 키 모양 값은 가립니다. 스위치를 누르면 켜고 끄기를 에이전트에게 부탁합니다', hooks)}
     ${t.plugins.length ? group('플러그인', t.plugins.length, '', plugins) : ''}`;
   el.addEventListener('click', (e) => {
     const a = e.target.closest('.hx-agentseg [data-agent]'); // (the app itself carries a data-agent too: only these buttons)
@@ -920,13 +920,13 @@ function hxAskText({ agent, kind, it, on, global }) {
   const where = it.scope === 'plugin' ? `${hxTr('플러그인')} ${(it.plugin || '').split('@')[0]}` : hxTr(HX_TOOL_SCOPE[it.scope] || it.scope);
   const file = it.path || it.source ? prettyPath(it.path || it.source) : ''; // (the home folder as ~, as everywhere on screen)
   return [
-    hxTr(on ? '다음 항목을 켜 주세요.' : '다음 항목을 꺼 주세요.'),
+    hxTr(on ? '다음 항목을 켜 주십시오.' : '다음 항목을 꺼 주십시오.'),
     `- ${hxTr('종류')}: ${hxTr(HX_KIND[kind])} (${agent === 'claude' ? 'Claude Code' : 'Codex'})`,
     `- ${hxTr('이름')}: ${hxToolTitle(kind, it)}${kind === 'hook' && it.what ? ` (${it.what})` : ''}`,
     `- ${hxTr('어디에 있는지')}: ${where}${file ? ` · ${file}` : ''}`,
     `- ${hxTr('작업 폴더')}: ${prettyPath(HX.at || HX.project)}`,
-    ...(global ? [hxTr('전역 항목이에요. 이 폴더에서만 바꿀지, 모든 폴더에서 바꿀지 먼저 물어봐 주세요.')] : []),
-    hxTr('알맞은 설정 파일을 고치고, 무엇을 바꿨는지 알려 주세요.'),
+    ...(global ? [hxTr('전역 항목입니다. 이 폴더에서만 바꿀지, 모든 폴더에서 바꿀지 먼저 물어봐 주십시오.')] : []),
+    hxTr('알맞은 설정 파일을 고치고, 무엇을 바꿨는지 알려 주십시오.'),
   ].join('\n');
 }
 /** A guide window: what it is about (head), numbered steps with the one thing to type (a command or a request), and
@@ -951,13 +951,13 @@ function hxGuide({ title, head = '', why, steps, what, cmd = false, agents, loca
     if (!p) return '';
     if (p.kind === 'new') return `${icon('plus')}<span class="hx-ask-pn">${p.agent === 'claude' ? '새 Claude Code 탭 열기' : '새 Codex 탭 열기'}</span>`;
     const t = p.t;
-    return `${p.kind === 'tab' ? icon(AGENTS[p.agent].icon) : icon('terminal')}<span class="hx-ask-pn no-i18n">${esc(tabLabel(t))}</span>${p.kind === 'shell' ? `<b class="hx-ask-start">${p.agent === 'claude' ? '여기서 Claude Code 시작' : '여기서 Codex 시작'}</b>` : ''}${here(t) ? '' : `<span class="hx-chip wn" title="${localOnly ? esc(hxTr('이 폴더 전용 항목이라 거기서는 안 보일 수 있어요')) : ''}">다른 폴더</span>`}${t.status === 'working' ? '<em>일하는 중</em>' : ''}<small class="no-i18n">${esc(shortMiddlePath(prettyPath(t.cwd || ''), 30))}</small>`;
+    return `${p.kind === 'tab' ? icon(AGENTS[p.agent].icon) : icon('terminal')}<span class="hx-ask-pn no-i18n">${esc(tabLabel(t))}</span>${p.kind === 'shell' ? `<b class="hx-ask-start">${p.agent === 'claude' ? '여기서 Claude Code 시작' : '여기서 Codex 시작'}</b>` : ''}${here(t) ? '' : `<span class="hx-chip wn" title="${localOnly ? esc(hxTr('이 폴더 전용 항목이라 거기서는 안 보일 수 있습니다')) : ''}">다른 폴더</span>`}${t.status === 'working' ? '<em>일하는 중</em>' : ''}<small class="no-i18n">${esc(shortMiddlePath(prettyPath(t.cwd || ''), 30))}</small>`;
   };
   const body = h('div', 'hx-ask');
   body.innerHTML = `${head}
     ${why ? `<p class="hx-ask-why">${why}</p>` : ''}
     <ol class="hx-ask-steps">${steps.map((s, k) => `<li><i>${k + 1}</i><div>${s.startsWith('<') ? s : `<span>${s}</span>`}${k === 0 ? `<pre class="hx-ask-what no-i18n${cmd ? ' cmd' : ''}">${esc(what)}</pre>` : ''}</div></li>`).join('')}</ol>
-    ${HX_ONLY ? '<p class="hx-hint">이 창에서는 탭에 바로 넣을 수 없어요. 복사해서 붙여 넣어 주세요</p>' : `<div class="hx-ask-row"><span class="hx-ask-l">넣을 곳</span><button type="button" class="hx-ask-dd"><span class="hx-ask-cur">${place(target)}</span>${icon('chevronDown')}</button></div>`}`;
+    ${HX_ONLY ? '<p class="hx-hint">이 창에서는 탭에 바로 넣을 수 없습니다. 복사해서 붙여 넣어 주십시오</p>' : `<div class="hx-ask-row"><span class="hx-ask-l">넣을 곳</span><button type="button" class="hx-ask-dd"><span class="hx-ask-cur">${place(target)}</span>${icon('chevronDown')}</button></div>`}`;
   hydrateIcons(body);
   const copy = h('button', 'btn small', `${icon('copy')}복사`);
   const put = h('button', 'btn small primary', `${icon('arrowRight')}<span>탭에 넣기</span>`);
@@ -1020,7 +1020,7 @@ function hxGuide({ title, head = '', why, steps, what, cmd = false, agents, loca
   });
   dd?.addEventListener('keydown', (e) => { if (e.key === 'ArrowDown' && !pop) { e.preventDefault(); dd.click(); } });
   if (S.overlay) { const prev = S.overlay.cleanup; S.overlay.cleanup = () => { prev?.(); offOutside?.(); pop?.remove(); pop = null; }; }
-  copy.addEventListener('click', () => { window.mt.clipWrite(what); toast('복사했어요', { icon: 'copy', ms: 2000 }); });
+  copy.addEventListener('click', () => { window.mt.clipWrite(what); toast('복사했습니다', { icon: 'copy', ms: 2000 }); });
   put.addEventListener('click', async () => {
     const p = target;
     if (!p) return;
@@ -1033,14 +1033,14 @@ function hxGuide({ title, head = '', why, steps, what, cmd = false, agents, loca
       return;
     }
     const t = S.tabs.find((x) => x.id === p.t.id);
-    if (!t || !t.alive) { toast('그 탭이 닫혔어요', { icon: 'info' }); return; }
+    if (!t || !t.alive) { toast('그 탭이 닫혔습니다', { icon: 'info' }); return; }
     if (p.kind === 'shell') { // a shell: the agent is started there (as if typed), and gets the text once it is up
       // only at an empty prompt: not while a program runs there, not after a half-typed command
-      if (t.agent || t.status !== 'shell' || !/[>$#%]$/.test(typedLine(t).trimEnd())) { toast('그 탭은 지금 명령을 받을 수 없어요. 쓰던 명령이나 돌고 있는 프로그램이 있어요', { icon: 'info' }); return; }
+      if (t.agent || t.status !== 'shell' || !/[>$#%]$/.test(typedLine(t).trimEnd())) { toast('그 탭은 지금 명령을 받을 수 없습니다. 쓰던 명령이나 돌고 있는 프로그램이 있습니다', { icon: 'info' }); return; }
       closeOverlay();
       onPut?.();
       if (!(await closeHarness({ focus: false }))) return;
-      if (!t.alive || t.agent || t.status !== 'shell') { toast('그 탭의 상태가 바뀌었어요. 다시 눌러 주세요', { icon: 'info' }); return; }
+      if (!t.alive || t.agent || t.status !== 'shell') { toast('그 탭의 상태가 바뀌었습니다. 다시 눌러 주십시오', { icon: 'info' }); return; }
       activate(t.id);
       const extra = p.agent === 'claude' ? String(S.settings.claudeArgs || '').trim() : '';
       const line = [p.agent, /^[\w\s=.:/@-]+$/.test(extra) ? extra : ''].filter(Boolean).join(' ');
@@ -1051,13 +1051,13 @@ function hxGuide({ title, head = '', why, steps, what, cmd = false, agents, loca
       hxIntoTab(t, what, true);
       return;
     }
-    if (t.agent !== p.agent) { toast('그 탭은 이제 에이전트가 실행 중이 아니에요', { icon: 'info' }); return; }
-    if (t.awaitChoice) { toast('그 탭이 선택을 기다리고 있어요. 선택한 뒤에 다시 눌러 주세요', { icon: 'info' }); return; }
-    if (t.status !== 'starting' && promptText(t)) { toast('그 탭의 입력창에 쓰던 글이 있어요. 비우고 다시 눌러 주세요', { icon: 'info' }); return; }
+    if (t.agent !== p.agent) { toast('그 탭은 이제 에이전트가 실행 중이 아닙니다', { icon: 'info' }); return; }
+    if (t.awaitChoice) { toast('그 탭이 선택을 기다리고 있습니다. 선택한 뒤에 다시 눌러 주십시오', { icon: 'info' }); return; }
+    if (t.status !== 'starting' && promptText(t)) { toast('그 탭의 입력창에 쓰던 글이 있습니다. 비우고 다시 눌러 주십시오', { icon: 'info' }); return; }
     closeOverlay();
     onPut?.();
     if (!(await closeHarness({ focus: false }))) return; // the tab is where it goes on
-    if (!t.alive || t.agent !== p.agent) { toast('그 탭은 이제 에이전트가 실행 중이 아니에요', { icon: 'info' }); return; }
+    if (!t.alive || t.agent !== p.agent) { toast('그 탭은 이제 에이전트가 실행 중이 아닙니다', { icon: 'info' }); return; }
     activate(t.id);
     hxIntoTab(t, what, t.status === 'starting'); // (an agent still starting is waited for)
   });
@@ -1075,26 +1075,26 @@ function hxAskToggle(agent, kind, it) {
       <span class="hx-chip ${global ? 'gl' : 'hr'}">${icon(global ? 'globe' : 'folder')}${global ? '전역 · 모든 폴더' : '이 폴더에만'}</span>
     </div>`;
   const steps = menu
-    ? ['이 명령을 Claude Code 탭의 입력창에 넣어 드려요', 'Enter를 누르면 메뉴가 열려요', `<span>목록에서 이 항목을 찾아 켜거나 끄세요</span>&nbsp;<b class="no-i18n">${name}</b>`]
-    : [agent === 'claude' ? '이 부탁을 Claude Code 탭의 입력창에 넣어 드려요' : '이 부탁을 Codex 탭의 입력창에 넣어 드려요', '확인하고 Enter를 누르면 에이전트가 알맞은 설정 파일을 고쳐요', '바뀌면 도구 목록에 바로 보여요'];
-  hxGuide({ title: on ? '켜는 방법' : '끄는 방법', head, why: 'MinsuTerm은 설정 파일을 직접 바꾸지 않아요. 필요한 것만 탭에 넣어 드릴게요.', steps, what: menu || hxAskText({ agent, kind, it, on, global }), cmd: !!menu, agents: [agent], localOnly: !global });
+    ? ['이 명령을 Claude Code 탭의 입력창에 넣어 드립니다', 'Enter를 누르면 메뉴가 열립니다', `<span>목록에서 이 항목을 찾아 켜거나 끄십시오</span>&nbsp;<b class="no-i18n">${name}</b>`]
+    : [agent === 'claude' ? '이 부탁을 Claude Code 탭의 입력창에 넣어 드립니다' : '이 부탁을 Codex 탭의 입력창에 넣어 드립니다', '확인하고 Enter를 누르면 에이전트가 알맞은 설정 파일을 고칩니다', '바뀌면 도구 목록에 바로 보입니다'];
+  hxGuide({ title: on ? '켜는 방법' : '끄는 방법', head, why: 'MinsuTerm은 설정 파일을 직접 바꾸지 않습니다. 필요한 것만 탭에 넣어 드리겠습니다.', steps, what: menu || hxAskText({ agent, kind, it, on, global }), cmd: !!menu, agents: [agent], localOnly: !global });
 }
 /** A check's 부탁하기: a request to fix it, for Claude Code or Codex. */
 function hxAskCheck(c) {
   const LV = { error: '문제', warn: '주의', info: '참고' };
   const rel = (p) => prettyPath(p); // (the whole path, the home folder as ~: the tab it goes to may work in another folder)
   const what = [
-    hxTr('하네스 점검에서 나온 문제를 고쳐 주세요.'),
+    hxTr('하네스 점검에서 나온 문제를 고쳐 주십시오.'),
     `- ${hxTr('문제')}: ${hxTr(c.text)}`,
     ...(c.file ? [`- ${hxTr('고칠 파일')}: ${rel(c.file)}${c.line ? `:${c.line}` : ''}`] : []),
     `- ${hxTr('작업 폴더')}: ${prettyPath(HX.at || HX.project)}`,
-    hxTr('고치기 전에 어떻게 고칠지 먼저 짧게 알려 주세요.'),
+    hxTr('고치기 전에 어떻게 고칠지 먼저 짧게 알려 주십시오.'),
   ].join('\n');
   hxGuide({
     title: '에이전트에게 부탁',
     head: `<div class="hx-ask-it hx-ask-chk ${c.level}"><span class="hx-lv">${LV[c.level]}</span><span>${esc(c.text)}</span></div>`,
-    why: '고치는 일은 에이전트에게 맡겨요. 부탁 문장을 탭의 입력창에 넣어 드릴게요.',
-    steps: ['이 부탁을 에이전트 탭의 입력창에 넣어 드려요', '확인하고 Enter를 누르면 에이전트가 고쳐요', '고쳐지면 점검 목록에서 사라져요'],
+    why: '고치는 일은 에이전트에게 맡깁니다. 부탁 문장을 탭의 입력창에 넣어 드리겠습니다.',
+    steps: ['이 부탁을 에이전트 탭의 입력창에 넣어 드립니다', '확인하고 Enter를 누르면 에이전트가 고칩니다', '고쳐지면 점검 목록에서 사라집니다'],
     what, agents: ['claude', 'codex'],
   });
 }
@@ -1116,36 +1116,36 @@ function hxAskDraft(file) {
   // agents.md and the Codex guide for AGENTS.md (a README for agents, concise, within Codex's limit)
   const B = (s) => `- ${hxTr(s)}`;
   const what = (isClaude ? [
-    hxTr('이 폴더를 살펴보고 CLAUDE.md 초안을 써 주세요. Claude Code 공식 문서의 CLAUDE.md 작성 지침을 따라 주세요.'),
+    hxTr('이 폴더를 살펴보고 CLAUDE.md 초안을 써 주십시오. Claude Code 공식 문서의 CLAUDE.md 작성 지침을 따라 주십시오.'),
     `- ${hxTr('쓸 파일')}: ${prettyPath(file)}`,
     `- ${hxTr('살펴볼 폴더')}: ${prettyPath(dir)}`,
-    B('먼저 README, 패키지와 빌드 설정, 테스트와 CI 설정을 살펴보세요.'),
-    B('코드만 읽어서는 알 수 없는 것만 쓰세요: 정확한 빌드, 테스트, 타입 검사, 린트 명령(테스트 하나만 돌리는 법 포함), 코드에 드러나지 않는 규칙과 결정, 헷갈리기 쉬운 곳(따라 하면 안 되는 옛 방식, 안 쓰는 것처럼 보여도 쓰이는 폴더).'),
-    B('폴더 구조나 아키텍처 설명은 넣지 마세요. 에이전트는 코드를 직접 읽어요.'),
-    B('"명령", "규칙", "주의할 점" 같은 제목 아래 짧은 목록으로, 200줄 이하로 써 주세요.'),
-    B('확인할 수 있게 구체적으로 써 주세요. 예: "코드를 깔끔하게" 대신 "들여쓰기는 2칸".'),
-    B('여러 단계로 된 절차는 스킬로, 특정 폴더에만 맞는 규칙은 .claude/rules의 paths 규칙으로 두자고 제안만 해 주세요. 개인 취향은 CLAUDE.local.md에 둘 것이고, 비밀 정보는 넣지 마세요.'),
-    ...(has('AGENTS.md') ? [B('같은 폴더에 AGENTS.md가 있어요. 맨 위에 @AGENTS.md를 두고, 그 아래 "Claude Code" 제목에 Claude Code에만 필요한 것만 더해 주세요. AGENTS.md와 겹치는 내용은 쓰지 마세요.')] : []),
+    B('먼저 README, 패키지와 빌드 설정, 테스트와 CI 설정을 살펴보십시오.'),
+    B('코드만 읽어서는 알 수 없는 것만 쓰십시오: 정확한 빌드, 테스트, 타입 검사, 린트 명령(테스트 하나만 돌리는 법 포함), 코드에 드러나지 않는 규칙과 결정, 헷갈리기 쉬운 곳(따라 하면 안 되는 옛 방식, 안 쓰는 것처럼 보여도 쓰이는 폴더).'),
+    B('폴더 구조나 아키텍처 설명은 넣지 마십시오. 에이전트는 코드를 직접 읽습니다.'),
+    B('"명령", "규칙", "주의할 점" 같은 제목 아래 짧은 목록으로, 200줄 이하로 써 주십시오.'),
+    B('확인할 수 있게 구체적으로 써 주십시오. 예: "코드를 깔끔하게" 대신 "들여쓰기는 2칸".'),
+    B('여러 단계로 된 절차는 스킬로, 특정 폴더에만 맞는 규칙은 .claude/rules의 paths 규칙으로 두자고 제안만 해 주십시오. 개인 취향은 CLAUDE.local.md에 둘 것이고, 비밀 정보는 넣지 마십시오.'),
+    ...(has('AGENTS.md') ? [B('같은 폴더에 AGENTS.md가 있습니다. 맨 위에 @AGENTS.md를 두고, 그 아래 "Claude Code" 제목에 Claude Code에만 필요한 것만 더해 주십시오. AGENTS.md와 겹치는 내용은 쓰지 마십시오.')] : []),
   ] : [
-    hxTr('이 폴더를 살펴보고 AGENTS.md 초안을 써 주세요. AGENTS.md는 에이전트를 위한 README예요(agents.md 관례).'),
+    hxTr('이 폴더를 살펴보고 AGENTS.md 초안을 써 주십시오. AGENTS.md는 에이전트를 위한 README입니다(agents.md 관례).'),
     `- ${hxTr('쓸 파일')}: ${prettyPath(file)}`,
     `- ${hxTr('살펴볼 폴더')}: ${prettyPath(dir)}`,
-    B('먼저 README, 패키지와 빌드 설정, 테스트와 CI 설정을 살펴보세요.'),
+    B('먼저 README, 패키지와 빌드 설정, 테스트와 CI 설정을 살펴보십시오.'),
     B('담을 것: 프로젝트 소개 한두 줄, 설치와 실행, 빌드, 테스트 명령, 코드 스타일과 규칙, 테스트 방법, 보안상 주의할 점, 커밋과 PR 규칙.'),
-    B('README에 이미 있는 설명은 되풀이하지 말고, 에이전트가 일하는 데 필요한 것만 짧은 목록으로 써 주세요. 포맷과 린트처럼 CI가 검사하는 것은 길게 쓰지 마세요.'),
-    B('확인할 수 있게 구체적으로 써 주세요. 예: "코드를 깔끔하게" 대신 "들여쓰기는 2칸".'),
-    `- ${hxTr(`짧게 써 주세요. Codex는 프로젝트 지침을 합쳐 ${Math.round(((d && d.codex.maxBytes) || 32768) / 1024)} KiB까지만 읽고, Claude Code는 200줄 이하를 권해요. 비밀 정보는 넣지 마세요.`)}`,
-    ...(has('CLAUDE.md') ? [B('같은 폴더에 CLAUDE.md가 있어요. Claude Code도 이 파일을 읽게 하려면 CLAUDE.md 맨 위에 @AGENTS.md가 있어야 해요. 그렇게 할지 저에게 물어봐 주세요.')] : []),
+    B('README에 이미 있는 설명은 되풀이하지 말고, 에이전트가 일하는 데 필요한 것만 짧은 목록으로 써 주십시오. 포맷과 린트처럼 CI가 검사하는 것은 길게 쓰지 마십시오.'),
+    B('확인할 수 있게 구체적으로 써 주십시오. 예: "코드를 깔끔하게" 대신 "들여쓰기는 2칸".'),
+    `- ${hxTr(`짧게 써 주십시오. Codex는 프로젝트 지침을 합쳐 ${Math.round(((d && d.codex.maxBytes) || 32768) / 1024)} KiB까지만 읽고, Claude Code는 200줄 이하를 권합니다. 비밀 정보는 넣지 마십시오.`)}`,
+    ...(has('CLAUDE.md') ? [B('같은 폴더에 CLAUDE.md가 있습니다. Claude Code도 이 파일을 읽게 하려면 CLAUDE.md 맨 위에 @AGENTS.md가 있어야 합니다. 그렇게 할지 저에게 물어봐 주십시오.')] : []),
   ]).concat([
-    ...(sub ? [B('이 하위 폴더에만 해당하는 내용만 쓰고, 위 폴더의 지침과 겹치지 않게 해 주세요.')] : []),
-    B('코드와 설정에서 확인한 것만 쓰고, 모르는 것은 추측하지 말고 저에게 물어봐 주세요.'),
-    hxTr('다 쓰면 무엇을 담았고 무엇을 뺐는지 짧게 알려 주세요.'),
+    ...(sub ? [B('이 하위 폴더에만 해당하는 내용만 쓰고, 위 폴더의 지침과 겹치지 않게 해 주십시오.')] : []),
+    B('코드와 설정에서 확인한 것만 쓰고, 모르는 것은 추측하지 말고 저에게 물어봐 주십시오.'),
+    hxTr('다 쓰면 무엇을 담았고 무엇을 뺐는지 짧게 알려 주십시오.'),
   ]).join('\n');
   hxGuide({
     title: '에이전트에게 초안 부탁',
     head: `<div class="hx-ask-it"><b class="no-i18n">${esc(name)}</b><span class="hx-chip sh">초안</span><small class="hx-ask-path no-i18n" title="${esc(file)}">${esc(hxShort(file, 44))}</small></div>`,
-    why: '에이전트가 이 폴더의 코드와 설정을 살펴보고 공식 작성 지침에 맞춰 초안을 써요. 부탁 문장을 탭의 입력창에 넣어 드릴게요.',
-    steps: ['이 부탁을 에이전트 탭의 입력창에 넣어 드려요', '확인하고 Enter를 누르면 에이전트가 폴더를 살펴보고 초안을 써요', '다 쓰면 지도에 나오고, 규칙 보기에서 다듬을 수 있어요'],
+    why: '에이전트가 이 폴더의 코드와 설정을 살펴보고 공식 작성 지침에 맞춰 초안을 씁니다. 부탁 문장을 탭의 입력창에 넣어 드리겠습니다.',
+    steps: ['이 부탁을 에이전트 탭의 입력창에 넣어 드립니다', '확인하고 Enter를 누르면 에이전트가 폴더를 살펴보고 초안을 씁니다', '다 쓰면 지도에 나오고, 규칙 보기에서 다듬을 수 있습니다'],
     what, agents: isClaude ? ['claude', 'codex'] : ['codex', 'claude'],
     // the same file open as a new one not saved yet gives way (the agent writes it; nothing to ask about on closing)
     onPut: () => { if (HX.drawer && samePath(HX.drawer.file, file) && HX.drawer.create) hxEmptyEditor(); },
@@ -1160,7 +1160,7 @@ function hxIntoTab(t, v, fresh) {
   const go = () => {
     window.mt.pty.write(t.id, v.includes('\n') ? `${ESC}[200~${v}${ESC}[201~` : v); // (several lines: one prompt, as the composer sends it)
     t.term.focus();
-    toast('입력창에 넣었어요. 확인하고 Enter를 누르세요', { icon: 'check', ms: 4000 });
+    toast('입력창에 넣었습니다. 확인하고 Enter를 누르십시오', { icon: 'check', ms: 4000 });
   };
   if (!fresh) { go(); return; }
   const t0 = Date.now();
@@ -1170,7 +1170,7 @@ function hxIntoTab(t, v, fresh) {
       setTimeout(() => { if (!t.alive || t.awaitChoice) setTimeout(tick, 400); else go(); }, 1500); // (its input box is drawn a moment after it starts)
       return;
     }
-    if (Date.now() - t0 > 45000) { window.mt.clipWrite(v); toast('새 탭이 오래 걸려 복사해 두었어요. 그 탭에 붙여 넣어 주세요', { icon: 'info', ms: 6000 }); return; }
+    if (Date.now() - t0 > 45000) { window.mt.clipWrite(v); toast('새 탭이 오래 걸려 복사해 두었습니다. 그 탭에 붙여 넣어 주십시오', { icon: 'info', ms: 6000 }); return; }
     setTimeout(tick, 300);
   };
   tick();
@@ -1179,7 +1179,7 @@ function hxIntoTab(t, v, fresh) {
 /* ------------------------------------------------------------------ 점검 */
 function hxRenderChecks(d) {
   const el = h('div', 'hx-checks');
-  if (!d.checks.length) { el.innerHTML = `<div class="hx-allgood">${icon('check')}<b>고칠 것이 없어요</b><span>지침 길이, 가져오기, 두 에이전트의 지침이 모두 괜찮아요</span></div>`; return el; }
+  if (!d.checks.length) { el.innerHTML = `<div class="hx-allgood">${icon('check')}<b>고칠 것이 없습니다</b><span>지침 길이, 가져오기, 두 에이전트의 지침이 모두 괜찮습니다</span></div>`; return el; }
   const order = { error: 0, warn: 1, info: 2 };
   const LV = { error: '문제', warn: '주의', info: '참고' };
   const sorted = d.checks.slice().sort((a, b) => order[a.level] - order[b.level]);
@@ -1189,7 +1189,7 @@ function hxRenderChecks(d) {
       <div class="hx-chk-text"><span>${esc(c.text)}</span>
         ${c.file ? `<button class="hx-chk-file no-i18n" data-file="${esc(c.file)}" data-line="${c.line || 0}">${esc(hxRel(c.file))}${c.line ? `:${c.line}` : ''}</button>` : ''}
         ${c.sample ? `<span class="hx-sample no-i18n">${esc(c.sample)}</span>` : ''}
-        ${c.fix === 'unify' || !HX_ONLY ? `<div class="hx-chk-acts">${c.fix === 'unify' ? `<button class="btn small hx-fix" data-unify="${i}">${icon('link')}하나로 묶기</button>` : ''}${HX_ONLY ? '' : `<button class="btn small hx-ask-btn" data-ask="${i}" title="고쳐 달라는 부탁을 에이전트 탭에 넣어요">${icon('arrowRight')}부탁하기</button>`}</div>` : ''}</div>
+        ${c.fix === 'unify' || !HX_ONLY ? `<div class="hx-chk-acts">${c.fix === 'unify' ? `<button class="btn small hx-fix" data-unify="${i}">${icon('link')}하나로 묶기</button>` : ''}${HX_ONLY ? '' : `<button class="btn small hx-ask-btn" data-ask="${i}" title="고쳐 달라는 부탁을 에이전트 탭에 넣습니다">${icon('arrowRight')}부탁하기</button>`}</div>` : ''}</div>
     </div>`).join('');
   el.addEventListener('click', (e) => {
     const f = e.target.closest('[data-file]');
@@ -1250,7 +1250,7 @@ function hxUnwatch() {
 function hxEmptyEditor() {
   HX.drawer = null;
   if (!HV) return;
-  HV.ed.innerHTML = `<div class="hx-ed-empty">${icon('harness')}<b>왼쪽 지도에서 파일을 고르세요</b><span>역을 누르면 여기서 고칠 수 있어요. 저장하기 전 내용은 기록에 남아요</span></div>`;
+  HV.ed.innerHTML = `<div class="hx-ed-empty">${icon('harness')}<b>왼쪽 지도에서 파일을 고르십시오</b><span>역을 누르면 여기서 고칠 수 있습니다. 저장하기 전 내용은 기록에 남습니다</span></div>`;
   if (HX.data) hxRenderPane('map');
 }
 
@@ -1265,18 +1265,18 @@ async function hxOpenFile(file, { line = 0, readonly = false, text: given, creat
   if (HX.drawer && samePath(HX.drawer.file, file) && !create) { if (line) hxGoLine(HX.drawer, line); return; }
   if (HX.drawer && HX.drawer.cardCommit) HX.drawer.cardCommit(); // (a card being written counts as an edit)
   if (HX.drawer && HX.drawer.dirty) {
-    const ok = await confirmDialog('저장하지 않은 내용', '편집 중인 내용을 저장하지 않고 다른 파일을 열까요?', '열기');
+    const ok = await confirmDialog('저장하지 않은 내용', '편집 중인 내용을 저장하지 않고 다른 파일을 여시겠습니까?', '열기');
     if (!ok) return;
   }
   let r;
   try { r = create ? { exists: false, text: given || '', hash: null } : await window.mt.harness.read(file); } catch (err) {
-    if (!quiet) toast(`파일을 열지 못했어요: ${hxErr(err)}`, { icon: 'info' });
+    if (!quiet) toast(`파일을 열지 못했습니다: ${hxErr(err)}`, { icon: 'info' });
     return;
   }
-  if (r.tooBig) { toast('너무 큰 파일이라 열 수 없어요', { icon: 'info' }); return; }
+  if (r.tooBig) { toast('너무 큰 파일이라 열 수 없습니다', { icon: 'info' }); return; }
   const facts = hxFacts(file);
   const foreign = !create && r.enc && r.enc !== 'utf8'; // (UTF-16 or other bytes: shown, never written, the words would be lost)
-  if (foreign && !quiet) toast('UTF-8이 아닌 파일이라 읽기만 할 수 있어요', { icon: 'info', ms: 4000 });
+  if (foreign && !quiet) toast('UTF-8이 아닌 파일이라 읽기만 할 수 있습니다', { icon: 'info', ms: 4000 });
   const ro = readonly || foreign || facts.some((l) => l.readonly) || /[\\/]SKILL\.md$/i.test(file) || (!facts.length && !create);
   // the editor works on \n text; a CRLF file keeps its line endings when written (main)
   const text0 = String(create ? given || '' : r.text || '').replace(/\r\n/g, '\n');
@@ -1415,8 +1415,8 @@ function hxPaint(dr) {
   const secs = hxSections(text);
   const total = Math.max(1, text.length);
   dr.el.outline.innerHTML = `<div class="hx-otitle">목차</div>${secs.length ? secs.map((s, k) => `<button class="hx-orow no-i18n l${Math.min(3, s.level)}${dr.readonly ? '' : ' sortable'}" data-goline="${s.line}" data-sec="${k}" title="${esc(s.text)}">
-      <span class="no-i18n">${esc(s.text)}</span><i style="width:${Math.max(3, Math.round((s.chars / total) * 100))}%"></i></button>`).join('') : '<p class="hx-hint">제목(#)이 없어요</p>'}
-    ${secs.length > 1 && !dr.readonly ? '<p class="hx-hint hx-ohint">끌어서 구역 순서를 바꿔요</p>' : ''}
+      <span class="no-i18n">${esc(s.text)}</span><i style="width:${Math.max(3, Math.round((s.chars / total) * 100))}%"></i></button>`).join('') : '<p class="hx-hint">제목(#)이 없습니다</p>'}
+    ${secs.length > 1 && !dr.readonly ? '<p class="hx-hint hx-ohint">끌어서 구역 순서를 바꿉니다</p>' : ''}
     <div class="hx-ofoot no-i18n">${lines.length} · ${hxKB(new Blob([text]).size)}</div>`;
   hxOutlineDrag(dr);
   if (dr.view === 'blocks' && dr.line0) hxdSpy(dr); // the section in view stays lit
@@ -1574,7 +1574,7 @@ async function hxHistory(dr) {
   const KIND = { before: '저장하기 전', saved: '하네스에서 저장', outside: '밖에서 바뀜' };
   const when = (at) => { const m = /^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})/.exec(at); return m ? new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]) : null; };
   side.innerHTML = `<div class="hx-hist"><div class="hx-otitle">저장 기록</div>
-    ${list.length ? '' : '<p class="hx-hint">하네스에서 저장하면 저장하기 전 내용이 여기 남아요</p>'}
+    ${list.length ? '' : '<p class="hx-hint">하네스에서 저장하면 저장하기 전 내용이 여기 남습니다</p>'}
     <div class="hx-hlist">${list.map((x) => { const t = when(x.at); return `<button class="hx-hrow k-${esc(x.kind)}" data-snap="${esc(x.id)}"><b>${KIND[x.kind] || esc(x.kind)}</b><span class="no-i18n">${t ? relTime(t.getTime()) : ''}</span><small class="no-i18n">${t ? t.toLocaleString() : ''} · ${hxKB(x.bytes)}</small></button>`; }).join('')}</div>
     <div class="hx-snapview"></div></div>`;
   side.querySelectorAll('[data-snap]').forEach((b) => b.addEventListener('click', async () => {
@@ -1584,7 +1584,7 @@ async function hxHistory(dr) {
     if (text == null || dr !== HX.drawer) return;
     const view = side.querySelector('.hx-snapview');
     view.innerHTML = `<div class="hx-snaphead"><span>지금 편집 중인 내용과 비교</span>${dr.readonly ? '' : '<button class="btn small" data-restore>이 내용으로 되돌리기</button>'}</div>${hxDiffHTML(text, dr.text)}`;
-    view.querySelector('[data-restore]')?.addEventListener('click', () => { hxSetText(dr, text); toast('되돌린 내용을 편집기에 넣었어요. 저장하면 반영돼요', { icon: 'history' }); });
+    view.querySelector('[data-restore]')?.addEventListener('click', () => { hxSetText(dr, text); toast('되돌린 내용을 편집기에 넣었습니다. 저장하면 반영됩니다', { icon: 'history' }); });
   }));
 }
 
@@ -1592,7 +1592,7 @@ async function hxSave(dr) {
   if (dr.cardCommit && !dr.readonly) dr.cardCommit(); // (a card being written: its words go in first, so they count)
   if (dr.readonly || dr.saving || (!dr.dirty && !dr.create)) return;
   if (dr.global && !HX.globalOk) {
-    const ok = await confirmDialog('모든 폴더에 적용되는 파일', '이 파일은 모든 프로젝트의 에이전트가 읽어요. 저장할까요?', '저장');
+    const ok = await confirmDialog('모든 폴더에 적용되는 파일', '이 파일은 모든 프로젝트의 에이전트가 읽습니다. 저장하시겠습니까?', '저장');
     if (!ok) return;
     HX.globalOk = true;
   }
@@ -1608,13 +1608,13 @@ async function hxSave(dr) {
   let r;
   try { r = await window.mt.harness.write(dr.file, sent, { base: dr.base, create: dr.create }); } catch (err) {
     dr.saving = false;
-    toast(`저장하지 못했어요: ${hxErr(err)}`, { icon: 'info' });
+    toast(`저장하지 못했습니다: ${hxErr(err)}`, { icon: 'info' });
     return;
   }
   dr.saving = false;
   if (r.conflict) {
     dr.disk = r;
-    if (r.gone) { dr.create = true; hxBanner(dr, '파일이 지워졌어요. 저장하면 새로 만들어요', true); } else hxBanner(dr, '열어 둔 사이에 밖에서 바뀌었어요. 비교해 보고 고르세요', true);
+    if (r.gone) { dr.create = true; hxBanner(dr, '파일이 지워졌습니다. 저장하면 새로 만듭니다', true); } else hxBanner(dr, '열어 둔 사이에 밖에서 바뀌었습니다. 비교해 보고 고르십시오', true);
     return;
   }
   dr.base = r.hash;
@@ -1624,7 +1624,7 @@ async function hxSave(dr) {
   hxEdChips(dr);
   if (dr.view === 'blocks' && dr.el.blocks) hxdChangedPaint(dr); // saved: the green, yellow and red marks start again from here
   dr.el.banner.hidden = true;
-  toast('저장했어요. 저장하기 전 내용은 기록에 남아요', { icon: 'check', ms: 2500 });
+  toast('저장했습니다. 저장하기 전 내용은 기록에 남습니다', { icon: 'check', ms: 2500 });
   if (dr.side === 'history') hxHistory(dr);
   hxScan({ quiet: true });
 }
@@ -1647,11 +1647,11 @@ async function hxOutside(dr) {
     hxPaint(dr);
     hxDirty(dr);
     hxSide(dr); // the blocks or the preview follow the new text
-    toast('밖에서 바뀐 내용을 불러왔어요', { icon: 'refresh', ms: 2200 });
+    toast('밖에서 바뀐 내용을 불러왔습니다', { icon: 'refresh', ms: 2200 });
     return;
   }
   dr.disk = r;
-  hxBanner(dr, '편집하는 사이에 밖에서 바뀌었어요. 에이전트가 고쳤을 수 있어요', false);
+  hxBanner(dr, '편집하는 사이에 밖에서 바뀌었습니다. 에이전트가 고쳤을 수 있습니다', false);
 }
 async function hxReload(dr) {
   const r = await window.mt.harness.read(dr.file).catch(() => null);
@@ -1670,7 +1670,7 @@ function hxUnsaved(dr) {
   let n = 0;
   ops.forEach((o, i) => { if (o[0] !== '=' && (i === 0 || ops[i - 1][0] === '=')) n++; });
   const body = h('div', 'hx-cmp');
-  body.innerHTML = `<p class="hx-hint">${dr.create ? '새 파일이에요. 저장하면 이 내용으로 만들어져요' : '- 는 저장한 내용에만, + 는 지금 편집 중인 내용에만 있는 줄이에요'}</p>${hxDiffHTML(dr.create ? '' : dr.saved, dr.text)}`;
+  body.innerHTML = `<p class="hx-hint">${dr.create ? '새 파일입니다. 저장하면 이 내용으로 만들어집니다' : '- 는 저장한 내용에만, + 는 지금 편집 중인 내용에만 있는 줄입니다'}</p>${hxDiffHTML(dr.create ? '' : dr.saved, dr.text)}`;
   const close = h('button', 'btn small', '닫기');
   const save = h('button', 'btn small primary', `${icon('check')}저장`);
   const right = h('div', 'foot-right');
@@ -1683,7 +1683,7 @@ async function hxCompare(dr) {
   const r = dr.disk || await window.mt.harness.read(dr.file).catch(() => null);
   if (!r) return;
   const body = h('div', 'hx-cmp');
-  body.innerHTML = `<p class="hx-hint">- 는 지금 파일에만, + 는 편집 중인 내용에만 있는 줄이에요</p>${hxDiffHTML(r.text || '', dr.text)}`;
+  body.innerHTML = `<p class="hx-hint">- 는 지금 파일에만, + 는 편집 중인 내용에만 있는 줄입니다</p>${hxDiffHTML(r.text || '', dr.text)}`;
   const keep = h('button', 'btn small', '내 것으로 덮어쓰기');
   const take = h('button', 'btn small primary', '파일 내용 불러오기');
   const right = h('div', 'foot-right');
@@ -1710,7 +1710,7 @@ function hxCreate(file, anchor) {
     { icon: 'edit', text: '기본 구조로 시작', run: () => hxOpenFile(file, { create: true, text: HX_TEMPLATES.agents(dirName) }) },
     { icon: 'plus', text: '빈 파일', run: () => hxOpenFile(file, { create: true, text: '' }) },
   ];
-  if (hxDraftable(file)) items.unshift({ icon: 'arrowRight', text: '에이전트에게 초안 부탁', hint: '폴더를 살펴보고 써요', run: () => hxAskDraft(file) });
+  if (hxDraftable(file)) items.unshift({ icon: 'arrowRight', text: '에이전트에게 초안 부탁', hint: '폴더를 살펴보고 씁니다', run: () => hxAskDraft(file) });
   const r = anchor ? anchor.getBoundingClientRect() : { left: innerWidth / 2, bottom: innerHeight / 2 };
   openMenu([{ label: `${basename(file)} 만들기 · ${hxShort(file, 40)}` }, ...items], r.left, r.bottom + 4);
 }
@@ -1742,8 +1742,8 @@ async function hxUnify(pair) {
   try { [c, a] = await Promise.all([window.mt.harness.read(pair.claude), window.mt.harness.read(pair.agents)]); } catch { return; }
   const { text: next, rest } = hxUnifyText(c.text, a.text);
   const body = h('div', 'hx-cmp');
-  body.innerHTML = `<p class="hx-hint">AGENTS.md를 원본으로 두고 CLAUDE.md가 그것을 가져오게(@AGENTS.md) 바꿔요. AGENTS.md는 그대로라 Codex는 달라지는 게 없어요.</p>
-    <p class="hx-hint">${rest ? 'CLAUDE.md에만 있던 줄은 그대로 남아요.' : 'CLAUDE.md에만 있던 줄은 없어요.'} 저장하기 전 내용은 기록에 남아요.</p>
+  body.innerHTML = `<p class="hx-hint">AGENTS.md를 원본으로 두고 CLAUDE.md가 그것을 가져오게(@AGENTS.md) 바꿉니다. AGENTS.md는 그대로라 Codex는 달라지는 게 없습니다.</p>
+    <p class="hx-hint">${rest ? 'CLAUDE.md에만 있던 줄은 그대로 남습니다.' : 'CLAUDE.md에만 있던 줄은 없습니다.'} 저장하기 전 내용은 기록에 남습니다.</p>
     <div class="hx-cmp-file no-i18n">${esc(hxRel(pair.claude))}</div>${hxDiffHTML(c.text, next)}`;
   const cancel = h('button', 'btn small', '취소');
   const ok = h('button', 'btn small primary', '하나로 묶기');
@@ -1755,11 +1755,11 @@ async function hxUnify(pair) {
     closeOverlay();
     try {
       const r = await window.mt.harness.write(pair.claude, next, { base: c.hash });
-      if (r.conflict) { toast('그사이 CLAUDE.md가 바뀌어서 묶지 않았어요. 다시 해 주세요', { icon: 'info' }); return; }
-      toast('하나로 묶었어요. 이제 AGENTS.md만 고치면 돼요', { icon: 'check' });
+      if (r.conflict) { toast('그사이 CLAUDE.md가 바뀌어서 묶지 않았습니다. 다시 해 주십시오', { icon: 'info' }); return; }
+      toast('하나로 묶었습니다. 이제 AGENTS.md만 고치면 됩니다', { icon: 'check' });
       if (HX.drawer && samePath(HX.drawer.file, pair.claude) && !HX.drawer.dirty) { HX.drawer = null; hxOpenFile(pair.claude, { quiet: true }); }
       hxScan({ quiet: true });
-    } catch (err) { toast(`묶지 못했어요: ${hxErr(err)}`, { icon: 'info' }); }
+    } catch (err) { toast(`묶지 못했습니다: ${hxErr(err)}`, { icon: 'info' }); }
   });
 }
 
@@ -1870,7 +1870,7 @@ function hxDiffHTML(a, b) {
   const sa = String(a).replace(/\r\n/g, '\n');
   const sb = String(b).replace(/\r\n/g, '\n');
   const ops = hxDiff(sa, sb) || [...sa.split('\n').map((l) => ['-', l]), ...sb.split('\n').map((l) => ['+', l])];
-  if (!ops.some((o) => o[0] !== '=')) return '<div class="hx-diff same">차이가 없어요</div>';
+  if (!ops.some((o) => o[0] !== '=')) return '<div class="hx-diff same">차이가 없습니다</div>';
   const show = ops.map(() => false);
   ops.forEach((o, i) => { if (o[0] !== '=') for (let k = Math.max(0, i - 3); k <= Math.min(ops.length - 1, i + 3); k++) show[k] = true; });
   let html = '';

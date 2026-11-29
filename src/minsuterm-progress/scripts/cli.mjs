@@ -282,7 +282,7 @@ function show() {
   }
   out.push('', `[공지] ${d.notices.length}개`);
   for (const n of d.notices) {
-    const acked = n.ackedAt ? ` → 사용자가 ${n.ackedAt}에 '했어요'를 누름. 직접 확인한 뒤 notice rm` : '';
+    const acked = n.ackedAt ? ` → 사용자가 ${n.ackedAt}에 '했습니다'를 누름. 직접 확인한 뒤 notice rm` : '';
     out.push(`  [${n.id}] ${n.text} (${n.since}부터)${acked}`);
   }
   const day = d.log.find((x) => x.date === today());

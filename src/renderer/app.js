@@ -6197,7 +6197,7 @@ window.mt.tab.onAdopt(adoptTab);
  * that window's tabs (its shell or agent keeps running either way).
  */
 async function detachTab(tab, screenX, screenY) {
-  if (!tab.alive) { toast('끝난 탭은 새 창으로 옮길 수 없어요', { icon: 'info' }); return; }
+  if (!tab.alive) { toast('끝난 탭은 새 창으로 옮길 수 없습니다', { icon: 'info' }); return; }
   const b = tab.term.buffer.active;
   const lines = [];
   const last = b.baseY + b.cursorY; // up to the cursor's line (below it a shell has printed nothing yet)
@@ -6221,7 +6221,7 @@ async function detachTab(tab, screenX, screenY) {
   try {
     await window.mt.tab.detach(payload);
   } catch (err) {
-    toast(`새 창으로 옮기지 못했어요: ${err.message || err}`, { icon: 'info' });
+    toast(`새 창으로 옮기지 못했습니다: ${err.message || err}`, { icon: 'info' });
     return;
   }
   tab.detached = true; // closes here without ending its pty
@@ -6299,7 +6299,7 @@ async function closeTabItem(tab) {
   const g = groupOf(tab);
   if (!g) return closeTab(tab.id);
   const ms = groupMembers(g);
-  const ok = await confirmDialog(`분할된 창 ${ms.length}개를 모두 닫을까요?`, ms.map((t) => `· ${tabLabel(t)}`).join('\n'), '모두 닫기');
+  const ok = await confirmDialog(`분할된 창 ${ms.length}개를 모두 닫으시겠습니까?`, ms.map((t) => `· ${tabLabel(t)}`).join('\n'), '모두 닫기');
   if (!ok) return;
   for (const t of ms) await closeTab(t.id);
 }
@@ -6501,7 +6501,7 @@ function splitPane(dir) {
   if (!t) return;
   let g = groupOf(t);
   // full already: say so before anything is changed (the zoom, the split's direction)
-  if (g && g.ids.length >= 6) return toast('한 화면에 최대 6개까지 나눌 수 있어요', { icon: 'info' });
+  if (g && g.ids.length >= 6) return toast('한 화면에 최대 6개까지 나눌 수 있습니다', { icon: 'info' });
   S.grid = null;
   S.zoom = null;
   if (!g) { g = { ids: [t.id], dir }; S.groups.push(g); }
@@ -6556,7 +6556,7 @@ function toggleGrid(projPath) {
   if (S.grid && samePath(S.grid, target)) { S.grid = null; applyLayout(); renderProjects(); return; }
   const tiles = S.tabs.filter((t) => samePath(t.cwd, target));
   if (tiles.length < 2) {
-    toast('이 폴더에 열린 탭이 2개 이상일 때 함께 볼 수 있어요', { icon: 'info' });
+    toast('이 폴더에 열린 탭이 2개 이상일 때 함께 볼 수 있습니다', { icon: 'info' });
     if (tiles[0]) activate(tiles[0].id);
     return;
   }
@@ -6674,7 +6674,7 @@ const splitDrop = {
     const alone = pane === tab && panes.length < 2;
     if (!pane || pane === tab) {
       this.target = null;
-      this.chip.textContent = alone ? '다른 탭을 연 화면 위에 놓으세요' : tabLabel(tab);
+      this.chip.textContent = alone ? '다른 탭을 연 화면 위에 놓으십시오' : tabLabel(tab);
       if (this.el) this.el.hidden = true;
       return;
     }
@@ -6759,7 +6759,7 @@ function detachPane(tab) {
   if (stay) activate(stay);
   applyLayout();
   saveLayout();
-  toast(`'${tabLabel(tab)}' 탭을 분할에서 뺐어요`, { icon: 'info' });
+  toast(`'${tabLabel(tab)}' 탭을 분할에서 뺐습니다`, { icon: 'info' });
 }
 
 /** Put `tab` next to `pane` on the given side, joining (or starting) the pane's split group. */
@@ -6769,7 +6769,7 @@ function splitInto(tab, pane, side) {
   const old = groupOf(tab);
   // the pane's split is full (moving a pane inside its own split is fine): say so before anything is changed
   const full = groupOf(pane);
-  if (tab !== pane && full && full !== old && full.ids.length >= 6) return toast('한 화면에 최대 6개까지 나눌 수 있어요', { icon: 'info' });
+  if (tab !== pane && full && full !== old && full.ids.length >= 6) return toast('한 화면에 최대 6개까지 나눌 수 있습니다', { icon: 'info' });
   // leave the group it was in (a group of one isn't a split any more)
   if (old) {
     old.ids = old.ids.filter((id) => id !== tab.id);
@@ -7808,8 +7808,8 @@ function gaugeData(tab, u) {
   // Claude tells its limits only to a status line: offered at the moment they are missing
   if (tab.agent === 'claude' && u && !u.linked && !d.h5 && !d.wk) {
     d.extra = UG.linked
-      ? '<div class="ug-extra"><span>연결했어요. 다음 응답부터 한도가 보여요</span></div>'
-      : '<div class="ug-extra"><span>5시간·주간 한도는 연결해야 보여요</span><button type="button" class="ug-link">연결</button></div>';
+      ? '<div class="ug-extra"><span>연결했습니다. 다음 응답부터 한도가 보입니다</span></div>'
+      : '<div class="ug-extra"><span>5시간·주간 한도는 연결해야 보입니다</span><button type="button" class="ug-link">연결</button></div>';
   }
   return d;
 }
@@ -7845,14 +7845,14 @@ function refreshGauges() {
   gaugeTick();
 }
 async function linkClaudeUsage() {
-  const ok = await confirmDialog('Claude 한도를 받아 올까요?', 'Claude Code 설정(~/.claude/settings.json)의 상태줄 명령 앞에 MinsuTerm 수집기를 연결합니다. 지금 쓰는 상태줄은 그대로 보입니다.\n꾸미기 → 에이전트 화면에서 언제든 해제할 수 있어요.', '연결');
+  const ok = await confirmDialog('Claude 한도를 받아 오시겠습니까?', 'Claude Code 설정(~/.claude/settings.json)의 상태줄 명령 앞에 MinsuTerm 수집기를 연결합니다. 지금 쓰는 상태줄은 그대로 보입니다.\n꾸미기 → 에이전트 화면에서 언제든 해제할 수 있습니다.', '연결');
   if (!ok) return;
   try {
     const st = await window.mt.agent.usageLink();
     UG.linked = st.linked;
-    toast('Claude 상태줄에 연결했어요. 다음 응답부터 한도가 보여요', { icon: 'check' });
+    toast('Claude 상태줄에 연결했습니다. 다음 응답부터 한도가 보입니다', { icon: 'check' });
   } catch (err) {
-    toast(`연결하지 못했어요: ${err.message || err}`, { icon: 'info' });
+    toast(`연결하지 못했습니다: ${err.message || err}`, { icon: 'info' });
   }
   refreshGauges();
   updateUsageLinkRow();
@@ -7861,9 +7861,9 @@ async function unlinkClaudeUsage() {
   try {
     const st = await window.mt.agent.usageUnlink();
     UG.linked = st.linked;
-    toast('연결을 해제했어요. 상태줄은 원래대로 돌아갔어요', { icon: 'check' });
+    toast('연결을 해제했습니다. 상태줄은 원래대로 돌아갔습니다', { icon: 'check' });
   } catch (err) {
-    toast(`해제하지 못했어요: ${err.message || err}`, { icon: 'info' });
+    toast(`해제하지 못했습니다: ${err.message || err}`, { icon: 'info' });
   }
   refreshGauges();
   updateUsageLinkRow();
@@ -7873,7 +7873,7 @@ function updateUsageLinkRow() {
   const txt = document.getElementById('ugLinkText');
   const btn = document.getElementById('ugLinkBtn');
   if (!txt || !btn) return;
-  txt.textContent = UG.linked ? '연결됨 · Claude의 5시간·주간 한도와 effort가 게이지에 보여요. 상태줄은 그대로예요' : 'Claude Code 상태줄에 연결하면 5시간·주간 한도와 effort가 보여요. Codex는 연결 없이 보여요';
+  txt.textContent = UG.linked ? '연결됨 · Claude의 5시간·주간 한도와 effort가 게이지에 보입니다. 상태줄은 그대로입니다' : 'Claude Code 상태줄에 연결하면 5시간·주간 한도와 effort가 보입니다. Codex는 연결 없이 보입니다';
   btn.textContent = UG.linked ? '해제' : '연결';
 }
 document.addEventListener('click', (e) => {
@@ -7949,7 +7949,7 @@ const BUBBLE_STYLES = [
   ['neon', '네온 사인', '어둠 속 핑크 네온이 지직'],
   ['comic', '만화 말풍선', '굵은 선의 만화 컷, 들썩들썩'],
   ['thought', '생각 구름', '💭 동글동글 생각 방울'],
-  ['hand', '손 흔들기', '🙋 여기요! 손을 흔듦'],
+  ['hand', '손 흔들기', '🙋 여기 있습니다! 손을 흔듦'],
   ['bell', '종 울림', '🔔 딸랑딸랑 흔들리는 종'],
   ['typing', '채팅 입력 중', '메신저처럼 점 세 개가 통통'],
   ['glitch', '글리치', '빨강·파랑으로 갈라지며 지직'],
@@ -8013,7 +8013,7 @@ function awaitChoice(tab) {
   if (tab.id !== S.activeId || !S.winFocused) { tab.unseen = true; updateTabEl(tab); }
   const name = AGENTS[tab.agent] ? AGENTS[tab.agent].name : 'MinsuTerm';
   if (S.settings.notifications !== false) {
-    window.mt.notify({ title: `${name} · ${tr('선택이 필요해요')}`, body: `${tabLabel(tab)} — ${tr('선택지를 기다리는 중…')}`, tabId: tab.id });
+    window.mt.notify({ title: `${name} · ${tr('선택이 필요합니다')}`, body: `${tabLabel(tab)} — ${tr('선택지를 기다리는 중…')}`, tabId: tab.id });
     if (!S.winFocused) window.mt.attention();
   }
   renderSessions();
@@ -8576,7 +8576,7 @@ function renderProjects() {
 
   let html;
   if (!groups.length) {
-    html = `<div class="sb-empty"><span data-i18n-html="sbEmpty">터미널에서 <b>claude</b> 나 <b>codex</b> 를 실행하면<br>그 폴더와 에이전트가 여기에 나타나요.</span><br><br><button data-action="add-project">+ 프로젝트 폴더 추가</button></div>`;
+    html = `<div class="sb-empty"><span data-i18n-html="sbEmpty">터미널에서 <b>claude</b> 나 <b>codex</b> 를 실행하면<br>그 폴더와 에이전트가 여기에 나타납니다.</span><br><br><button data-action="add-project">+ 프로젝트 폴더 추가</button></div>`;
   } else {
     html = groups.map((p) => folderHtml(p, agents, ownerOf)).join('');
   }
@@ -8922,13 +8922,13 @@ async function openTrash() {
 
 async function deleteSession(s, cwd) {
   const there = remoteTabOfSession(s.id);
-  if (there) { toast('다른 창에 열려 있는 대화예요. 그 창에서 닫은 뒤 지워 주세요', { icon: 'info' }); window.mt.tab.focus(there.id); return; }
+  if (there) { toast('다른 창에 열려 있는 대화입니다. 그 창에서 닫은 뒤 지워 주십시오', { icon: 'info' }); window.mt.tab.focus(there.id); return; }
   const openTab = tabOfSession(s.id);
   const A = AGENTS[s.agent];
   // two whole sentences rather than one with an optional word: each is a phrase the translations can match
   const ask = openTab
-    ? `${A.name} 대화 '${s.title}'을(를) 종료하고 휴지통으로 옮길까요?`
-    : `${A.name} 대화 '${s.title}'을(를) 휴지통으로 옮길까요?`;
+    ? `${A.name} 대화 '${s.title}'을(를) 종료하고 휴지통으로 옮기시겠습니까?`
+    : `${A.name} 대화 '${s.title}'을(를) 휴지통으로 옮기시겠습니까?`;
   const ok = await confirmDialog(
     openTab ? '세션 종료 후 삭제' : '대화 삭제',
     `${ask}\n휴지통에서 복원하거나 영구 삭제할 수 있습니다.`,
@@ -8964,7 +8964,7 @@ function renderStatus() {
   const st = $('#st-status');
   const stc = $('#st-composer'); // always there, so it can be found; quiet outside a Claude / Codex tab
   stc.classList.toggle('idle', !(t && t.agent));
-  stc.title = t && t.agent ? '프롬프트 작성기 (Ctrl+Shift+E)' : '프롬프트 작성기 · Claude 또는 Codex 탭에서 쓸 수 있어요';
+  stc.title = t && t.agent ? '프롬프트 작성기 (Ctrl+Shift+E)' : '프롬프트 작성기 · Claude 또는 Codex 탭에서 쓸 수 있습니다';
   $('#st-session').hidden = !(t && t.agent && t.sessionId);
   document.getElementById('app').dataset.agent = t && t.agent ? t.agent : '';
   if (!PANEL_ONLY) window.mt.setTitle(t ? `${tabLabel(t)} — MinsuTerm` : 'MinsuTerm');
@@ -9051,7 +9051,7 @@ async function addProject(dir) {
 }
 
 async function removeProject(p) {
-  const ok = await confirmDialog('프로젝트 제거', `'${p.name}'을(를) 목록에서 제거할까요?\n폴더와 대화 기록은 삭제되지 않습니다.`, '제거');
+  const ok = await confirmDialog('프로젝트 제거', `'${p.name}'을(를) 목록에서 제거하시겠습니까?\n폴더와 대화 기록은 삭제되지 않습니다.`, '제거');
   if (!ok) return;
   S.projects = S.projects.filter((x) => x.id !== p.id);
   if (S.openFolder === p.id) S.openFolder = null; // its box is gone: follow the tab in front again (else none stays open)
@@ -9074,8 +9074,8 @@ function renameProject(p) {
 
 function sendSlash(cmd) {
   const t = activeTab();
-  if (!t || !t.agent || !t.alive) return toast('Claude 또는 Codex 실행 중인 탭에서 사용할 수 있어요', { icon: 'info' });
-  if (t.awaitChoice) return toast('선택이 필요해요', { icon: 'info' }); // its Enter would pick the highlighted answer
+  if (!t || !t.agent || !t.alive) return toast('Claude 또는 Codex 실행 중인 탭에서 사용할 수 있습니다', { icon: 'info' });
+  if (t.awaitChoice) return toast('선택이 필요합니다', { icon: 'info' }); // its Enter would pick the highlighted answer
   window.mt.pty.write(t.id, cmd);
   t.armed = true;
   setTimeout(() => window.mt.pty.write(t.id, '\r'), 60);
@@ -9804,7 +9804,7 @@ async function openProgressWindow(dir, name) {
     if (!st.ready && !S.progress.skipSetup) { openProgress(dir, name); return; }
     await window.mt.progress.window(dir, name || basename(dir));
   } catch (err) {
-    toast(`진행도 창을 열지 못했어요: ${err.message || err}`, { icon: 'info' });
+    toast(`진행도 창을 열지 못했습니다: ${err.message || err}`, { icon: 'info' });
   }
 }
 
@@ -9855,12 +9855,12 @@ function roomTab(owner, agent, guess, folder = S.progress.path) {
 /** Rename a room character's session: its own /rename while it is open and idle, its transcript when it is not open. */
 async function renameRoomSession(owner, agent, guess, raw, folder = S.progress.path) {
   const name = String(raw ?? '').replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
-  if (!name) return { ok: false, error: '이름이 비어 있어요' };
+  if (!name) return { ok: false, error: '이름이 비어 있습니다' };
   const t = roomTab(owner, agent, guess, folder);
   if (t) {
     const A = AGENTS[t.agent].name;
-    if (roomTabBusy(t) || t.kicking) return { ok: false, error: `${A}가 일하는 중이라 지금은 바꿀 수 없어요. 일이 끝난 뒤에 다시 해 주세요` };
-    if (promptText(t)) return { ok: false, error: `'${tabLabel(t)}' 탭 입력창에 쓰던 글이 있어서 바꾸지 않았어요` };
+    if (roomTabBusy(t) || t.kicking) return { ok: false, error: `${A}가 일하는 중이라 지금은 바꿀 수 없습니다. 일이 끝난 뒤에 다시 해 주십시오` };
+    if (promptText(t)) return { ok: false, error: `'${tabLabel(t)}' 탭 입력창에 쓰던 글이 있어서 바꾸지 않았습니다` };
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     if (t.agent === 'codex') { // Codex asks for the name in a box of its own
       window.mt.pty.write(t.id, '/rename');
@@ -9873,10 +9873,10 @@ async function renameRoomSession(owner, agent, guess, raw, folder = S.progress.p
     window.mt.pty.write(t.id, '\r');
     return { ok: true, how: 'command', name };
   }
-  if (agent === 'codex') return { ok: false, error: 'Codex 세션은 탭에 열려 있을 때만 이름을 바꿀 수 있어요' };
+  if (agent === 'codex') return { ok: false, error: 'Codex 세션은 탭에 열려 있을 때만 이름을 바꿀 수 있습니다' };
   let ok = false;
   try { ok = await window.mt.agent.rename(folder, owner, name); } catch { /* reported below */ }
-  if (!ok) return { ok: false, error: '그 세션의 대화 기록을 찾지 못했어요' };
+  if (!ok) return { ok: false, error: '그 세션의 대화 기록을 찾지 못했습니다' };
   S.sessionCache.delete(normP(S.progress.path)); // the sidebar's list of its conversations shows the new name
   renderProjects();
   return { ok: true, how: 'file', name };
@@ -9942,8 +9942,8 @@ async function roomRequest(d) {
   const label = tabLabel(t);
   let how = '';
   try { how = await endAgentSession(t); } finally { t.kicking = false; }
-  if (how) toast(`'${label}' 탭의 ${name} 세션을 끝냈어요`, { icon: 'stop' });
-  else toast(`'${label}' 탭의 ${name} 세션을 끝내지 못했어요. 탭에서 직접 ${name === 'Codex' ? '/quit' : '/exit'} 해 주세요`, { icon: 'info', ms: 6000 });
+  if (how) toast(`'${label}' 탭의 ${name} 세션을 끝냈습니다`, { icon: 'stop' });
+  else toast(`'${label}' 탭의 ${name} 세션을 끝내지 못했습니다. 탭에서 직접 ${name === 'Codex' ? '/quit' : '/exit'} 해 주십시오`, { icon: 'info', ms: 6000 });
   return { op: 'kicked', ok: !!how, how };
 }
 window.addEventListener('message', async (e) => {
@@ -9970,14 +9970,14 @@ function progressHint(empty) {
     window.mt.pty.write(t.id, '/minsuterm-progress'); // typed, not sent: the user presses Enter
     closeProgress();
     activate(t.id);
-    toast('Claude 입력창에 /minsuterm-progress 를 넣었어요 · Enter로 시작', { icon: 'progressRing' });
+    toast('Claude 입력창에 /minsuterm-progress 를 넣었습니다 · Enter로 시작', { icon: 'progressRing' });
   };
 }
 
 function progressError(seq, err) {
   if (seq !== S.progress.seq) return;
   pgChip('error', '오류');
-  PG.error.querySelector('.pg-error-text').textContent = `진행도를 열지 못했어요. ${String(err?.message || err || '').split(': ').slice(-1)[0]}`;
+  PG.error.querySelector('.pg-error-text').textContent = `진행도를 열지 못했습니다. ${String(err?.message || err || '').split(': ').slice(-1)[0]}`;
   pgShow('error');
 }
 
@@ -9987,13 +9987,13 @@ function showProgressSetup(st, seq) {
   const dirOf = (n) => (st.skills.find((s) => s.name === n) || {}).target || '';
   const step = (id, title, sub) => `<li data-step="${id}"><span class="pg-step-dot"><i></i>${icon('check')}</span><div><div class="pg-step-title">${title}</div><div class="pg-step-sub">${sub}</div></div></li>`;
   PG.setup.innerHTML = `<div class="pg-card">
-    <h2>이 컴퓨터에 진행 보고 환경을 구축할까요?</h2>
-    <p>에이전트가 할 일과 진행 상황을 이 폴더의 진행 기록에 적고, 여기서 실시간으로 볼 수 있게 됩니다. 한 번만 하면 모든 폴더에서 쓸 수 있어요.</p>
+    <h2>이 컴퓨터에 진행 보고 환경을 구축하시겠습니까?</h2>
+    <p>에이전트가 할 일과 진행 상황을 이 폴더의 진행 기록에 적고, 여기서 실시간으로 볼 수 있게 됩니다. 한 번만 하면 모든 폴더에서 쓸 수 있습니다.</p>
     <ul class="pg-steps">
       ${step('progress', '진행 보고 스킬 설치', `<code class="no-i18n">${esc(dirOf('minsuterm-progress'))}</code>`)}
       ${step('dreaming', '수면 스킬 설치', `자러 가기를 누르면 일을 마치고 기억을 정리한 뒤 잡니다 · <code class="no-i18n">${esc(dirOf('minsuterm-dreaming'))}</code>`)}
-      ${st.codex ? step('codex', 'Codex용 진행 보고 스킬 설치', `Codex도 진행 보고를 할 수 있어요 · <code class="no-i18n">${esc(st.codex.target)}</code>`) : ''}
-      ${step('record', '이 폴더의 진행 기록 준비', `<code class="no-i18n">${esc(S.progress.path)}</code> 안의 progress 폴더 (git에는 올라가지 않아요)`)}
+      ${st.codex ? step('codex', 'Codex용 진행 보고 스킬 설치', `Codex도 진행 보고를 할 수 있습니다 · <code class="no-i18n">${esc(st.codex.target)}</code>`) : ''}
+      ${step('record', '이 폴더의 진행 기록 준비', `<code class="no-i18n">${esc(S.progress.path)}</code> 안의 progress 폴더 (git에는 올라가지 않습니다)`)}
       ${step('node', st.node ? '이 컴퓨터의 Node 사용' : 'Node를 MinsuTerm이 대신 실행', st.node ? '스킬의 도구를 설치된 Node로 실행합니다' : 'Node가 없어도 MinsuTerm이 스킬의 도구를 실행합니다')}
     </ul>
     <div class="pg-card-actions">
@@ -10018,7 +10018,7 @@ function showProgressSetup(st, seq) {
       const d = (res.done || []).find((x) => (li.dataset.step === 'codex' ? x.agent === 'codex' : x.agent !== 'codex' && x.name === `minsuterm-${li.dataset.step}`));
       li.classList.add(d && d.skipped ? 'skip' : 'done');
     }
-    toast('진행 보고 환경을 구축했어요', { icon: 'progressRing' });
+    toast('진행 보고 환경을 구축했습니다', { icon: 'progressRing' });
     setTimeout(() => { if (seq === S.progress.seq && S.progress.open) loadProgressPage(seq); }, 650);
   };
 }
@@ -10093,14 +10093,14 @@ async function openProgressPicker(anchor, fromKeyboard = !anchor) {
   }
   if (folders.length) { label('등록된 폴더'); here.forEach(row); rest.forEach(row); }
   else { // nothing registered yet: say so, and offer the one way to register a folder
-    menu.appendChild(h('div', 'menu-label', esc('아직 등록된 폴더가 없어요')));
+    menu.appendChild(h('div', 'menu-label', esc('아직 등록된 폴더가 없습니다')));
     const add = h('button', 'menu-item', `${icon('folderPlus')}<span>프로젝트 폴더 추가…</span>`);
     add.addEventListener('click', async () => { closeOverlay(); const p = await addProject(); if (p) openProgress(p.path, p.name); });
     menu.appendChild(add);
   }
   // which folders these are, and how another one gets here
-  menu.appendChild(h('div', 'pgm-hint', `${icon('info')}<span>추가한 프로젝트 폴더만 보여요</span>`));
-  if (folders.length) menu.appendChild(h('div', 'pgm-hint', `${icon('openExternal')}<span>줄을 누르면 터미널 영역에, 오른쪽 버튼을 누르면 새 창에 열려요</span>`));
+  menu.appendChild(h('div', 'pgm-hint', `${icon('info')}<span>추가한 프로젝트 폴더만 보입니다</span>`));
+  if (folders.length) menu.appendChild(h('div', 'pgm-hint', `${icon('openExternal')}<span>줄을 누르면 터미널 영역에, 오른쪽 버튼을 누르면 새 창에 열립니다</span>`));
   scrim.addEventListener('pointerdown', () => closeOverlay());
   overlayRoot.append(scrim, menu);
   const mr = menu.getBoundingClientRect();
@@ -10234,7 +10234,7 @@ async function recordPerformance(ms) {
       heapMB: mem.usedJSHeapSize ? Math.round(mem.usedJSHeapSize / 1048576) : null,
     };
   };
-  toast(`성능 기록 중… ${Math.round(ms / 1000)}초 동안 평소처럼 쓰세요`, { icon: 'bolt', ms: Math.min(ms, 6000) });
+  toast(`성능 기록 중… ${Math.round(ms / 1000)}초 동안 평소처럼 쓰십시오`, { icon: 'bolt', ms: Math.min(ms, 6000) });
   const before = snap();
   let res;
   try { res = await window.mt.diagRecord(ms, { before, after: null }); } catch (e) { res = { ok: false, error: String(e) }; }
@@ -10278,9 +10278,10 @@ function openCommandPalette() {
     { group: '앱', icon: 'progressRing', text: '진행도 보기', hint: 'Ctrl+Shift+J', keywords: 'progress todo board', run: () => openProgressPicker() },
     { group: '앱', icon: 'harness', text: '하네스 보기', sub: '이 폴더의 CLAUDE.md, AGENTS.md, 스킬, MCP, 훅', keywords: 'harness claude.md agents.md instructions skills mcp hooks', run: () => {
       const p = (t && t.cwd && ownerProject(t.cwd)) || sortedProjects()[0];
-      if (p) openHarness(p.path, p.name); else toast('먼저 사이드바에 프로젝트 폴더를 추가하세요', { icon: 'info' });
+      if (p) openHarness(p.path, p.name); else toast('먼저 사이드바에 프로젝트 폴더를 추가하십시오', { icon: 'info' });
     } },
     { group: '앱', icon: 'settings', text: '설정', hint: 'Ctrl+,', run: openSettings },
+    { group: '앱', icon: 'refresh', text: '업데이트 확인', sub: 'GitHub에서 새 버전 찾기', keywords: 'update upgrade version', run: () => { openSettings(); if (['idle', 'latest', 'error'].includes(UPD.state)) updPress(); } },
     { group: '앱', icon: 'folderOpen', text: '설정 폴더 열기', run: () => window.mt.openUserData() },
     { group: '앱', icon: 'bolt', text: '성능 기록 (30초)', sub: '느릴 때 실행: 무엇이 CPU를 쓰는지 파일로 저장', keywords: 'performance profile cpu diagnostics lag', run: () => recordPerformance(30000) },
     { group: '앱', icon: 'trash', text: '휴지통 (삭제한 대화 복원 · 영구 삭제)', keywords: 'trash restore delete', run: openTrash },
@@ -10568,10 +10569,10 @@ function composerDeco(field, ta) {
 
 function openComposer() {
   const t = activeTab();
-  if (!t || !t.agent) return toast('Claude 또는 Codex 실행 중인 탭에서 사용할 수 있어요', { icon: 'info' });
+  if (!t || !t.agent) return toast('Claude 또는 Codex 실행 중인 탭에서 사용할 수 있습니다', { icon: 'info' });
   const A = AGENTS[t.agent];
   const body = h('div', 'composer');
-  body.innerHTML = `<div class="composer-field"><textarea spellcheck="false" placeholder="${A.name}에게 보낼 내용을 편하게 작성하세요.\n여러 줄, 한글 입력, 긴 프롬프트 모두 문제없습니다.\n파일을 끌어다 놓으면 경로가 들어갑니다."></textarea></div>
+  body.innerHTML = `<div class="composer-field"><textarea spellcheck="false" placeholder="${A.name}에게 보낼 내용을 편하게 작성하십시오.\n여러 줄, 한글 입력, 긴 프롬프트 모두 문제없습니다.\n파일을 끌어다 놓으면 경로가 들어갑니다."></textarea></div>
     <div class="composer-hint"><span><kbd>Ctrl</kbd><kbd>Enter</kbd> 보내기</span><span><kbd>Esc</kbd> 닫기 (초안은 보관)</span></div>`;
   const ta = body.querySelector('textarea');
   ta.value = drafts.get(t.id) || '';
@@ -10591,8 +10592,8 @@ function openComposer() {
     if (!text) return;
     // the tab may have changed while this window was open: with the agent gone the text would run in the shell,
     // and while it asks something the Enter would pick the highlighted answer (the text stays here)
-    if (!t.agent || !t.alive) return toast('Claude 또는 Codex 실행 중인 탭에서 사용할 수 있어요', { icon: 'info' });
-    if (t.awaitChoice) return toast('선택이 필요해요', { icon: 'info' });
+    if (!t.agent || !t.alive) return toast('Claude 또는 Codex 실행 중인 탭에서 사용할 수 있습니다', { icon: 'info' });
+    if (t.awaitChoice) return toast('선택이 필요합니다', { icon: 'info' });
     ta.value = '';
     closeOverlay();
     drafts.delete(t.id);
@@ -10761,7 +10762,7 @@ function setupDoneTextSettings(body) {
   };
   const row = (value = '') => {
     const r = h('div', 'dt-row');
-    r.innerHTML = `<input type="text" maxlength="${DONE_TEXT_MAX}" spellcheck="false" placeholder="예: 수고했어요!"><span class="dt-count"></span><button type="button" class="icon-btn" title="삭제" data-icon="x"></button>`;
+    r.innerHTML = `<input type="text" maxlength="${DONE_TEXT_MAX}" spellcheck="false" placeholder="예: 수고했습니다!"><span class="dt-count"></span><button type="button" class="icon-btn" title="삭제" data-icon="x"></button>`;
     window.hydrateIcons(r);
     const input = r.querySelector('input');
     const count = r.querySelector('.dt-count');
@@ -10887,7 +10888,7 @@ function openSettings() {
       ${subBox('typingFx', `
         <div class="field" data-dep="typingFx"><div class="field-label"><b>효과 강도</b><span>크기 · 밝기 · 개수</span></div>
           <div class="range"><input type="range" min="0.3" max="2" step="0.1" data-k="typingFxIntensity" value="${st.typingFxIntensity ?? 1}"><span class="range-val">${Math.round((st.typingFxIntensity ?? 1) * 100)}%</span></div></div>`)}
-      <div class="field"><div class="field-label"><b>타이핑 소리</b><span>목록의 ▶ 로 미리 들어볼 수 있어요</span></div><div class="ctl-row">${pk('typingSound')}${subBtn('typingSound')}</div></div>
+      <div class="field"><div class="field-label"><b>타이핑 소리</b><span>목록의 ▶ 로 미리 들어볼 수 있습니다</span></div><div class="ctl-row">${pk('typingSound')}${subBtn('typingSound')}</div></div>
       ${subBox('typingSound', `
         <div class="field" data-dep="typingSound"><div class="field-label"><b>소리 크기</b></div>
           <div class="range"><input type="range" min="0.05" max="1" step="0.05" data-k="typingVolume" value="${st.typingVolume ?? 0.4}"><span class="range-val">${Math.round((st.typingVolume ?? 0.4) * 100)}%</span></div></div>`)}`)}
@@ -10932,7 +10933,7 @@ function openSettings() {
           <div class="field dt-texts"><div class="field-label"><b>문구</b><span>최대 ${DONE_TEXT_MAX}자 · 매번 무작위로 하나</span></div>
             <div class="dt-list"></div></div>
           <div class="field"><div class="field-label"><b>띄우는 방식</b></div>${pk('doneTextStyle')}</div>
-          <div class="field"><div class="field-label"><b>글꼴</b><span>설치된 글꼴도 고를 수 있어요</span></div><select class="dt-font"></select></div>
+          <div class="field"><div class="field-label"><b>글꼴</b><span>설치된 글꼴도 고를 수 있습니다</span></div><select class="dt-font"></select></div>
           <div class="field"><div class="field-label"><b>크기</b><span>화면이 좁으면 알아서 줄어듭니다</span></div>
             <div class="range"><input type="range" min="20" max="120" step="2" data-k="doneTextSize" value="${st.doneTextSize ?? 48}"><span class="range-val">${st.doneTextSize ?? 48}px</span></div></div>
           <div class="field"><div class="field-label"><b>위치</b></div>${seg('doneTextPos', [['top', '위'], ['center', '가운데'], ['bottom', '아래']])}</div>
@@ -10961,10 +10962,13 @@ function openSettings() {
     <div class="field"><div class="field-label"><b>완료 알림</b><span>다른 탭의 에이전트가 응답을 마치거나 확인이 필요하면 알려줍니다</span></div>${sw('notifications')}</div>
     <div class="field"><div class="field-label"><b>종료 확인</b><span>에이전트 세션이 실행 중이면 종료 전에 묻기</span></div>${sw('confirmClose')}</div>
     </div>`;
+  // the footer: the version, and the update button right of it (update.js)
   const ver = h('span', 'muted-sm', `MinsuTerm ${esc(S.version)}`);
+  const left = h('div', 'set-foot-left');
+  left.append(ver, updButton());
   const done = h('button', 'btn small primary', '완료');
   done.addEventListener('click', () => closeOverlay());
-  const modal = openModal({ title: '설정', body, foot: [ver, done], width: 620 });
+  const modal = openModal({ title: '설정', body, foot: [left, done], width: 620 });
   modal.classList.add('settings');
   const showTab = (id) => {
     S.settingsTab = id;
@@ -11060,7 +11064,7 @@ function openSettings() {
     const a = e.target.closest('[data-img]')?.dataset.img;
     if (a === 'pick') {
       const data = await window.mt.bgImage.pick();
-      if (data === 'too-big') return toast('25MB 이하 이미지를 골라주세요', { icon: 'info' });
+      if (data === 'too-big') return toast('25MB 이하 이미지를 골라주십시오', { icon: 'info' });
       if (!data) return;
       if (bgImgEl) delete bgImgEl.dataset.loaded;
       saveSettings({ bgImage: true });
@@ -11374,7 +11378,7 @@ stage.addEventListener('dragover', (e) => {
   e.dataTransfer.dropEffect = 'copy';
   if (!dropHint) {
     const t = activeTab();
-    dropHint = h('div', 'drop-hint', `<div>${icon('arrowDown')}<b>파일을 놓아 경로 넣기</b><span>${t.agent ? `${AGENTS[t.agent].name}가 파일과 이미지를 읽을 수 있어요` : '현재 셸에 경로를 입력합니다'}</span></div>`);
+    dropHint = h('div', 'drop-hint', `<div>${icon('arrowDown')}<b>파일을 놓아 경로 넣기</b><span>${t.agent ? `${AGENTS[t.agent].name}가 파일과 이미지를 읽을 수 있습니다` : '현재 셸에 경로를 입력합니다'}</span></div>`);
     stage.appendChild(dropHint);
   }
 });
