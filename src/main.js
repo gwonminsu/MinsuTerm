@@ -2382,6 +2382,7 @@ ipcMain.handle('harness:read', (_e, file) => harness.read(harnessFile(file)));
 const updater = require('./updater');
 updater.configure({ app, net, shell, api: (TEST_DIR && process.env.MT_UPDATE_API) || '' }); // (tests: a made-up release server)
 ipcMain.handle('update:check', () => updater.check());
+ipcMain.handle('update:notes', (_e, from, to) => updater.notes(String(from || ''), String(to || '')));
 ipcMain.handle('update:download', async (e) => {
   try {
     return await updater.download((got, total) => { if (!e.sender.isDestroyed()) e.sender.send('update:progress', { got, total }); });

@@ -116,6 +116,7 @@ contextBridge.exposeInMainWorld('mt', {
   },
   update: {
     check: () => ipcRenderer.invoke('update:check'),
+    notes: (from, to) => ipcRenderer.invoke('update:notes', from, to),
     download: () => ipcRenderer.invoke('update:download'),
     install: () => ipcRenderer.invoke('update:install'),
     justUpdated: () => ipcRenderer.invoke('update:justUpdated'),

@@ -3006,5 +3006,18 @@
  "형식 고르기": "Pick a format",
  "Windows 확인 창에서 예를 눌러야 설치됩니다. 다시 누르면 됩니다": "Choose Yes in the Windows prompt to install. Click again to retry",
  "스크롤 감도": "Scroll sensitivity",
- "마우스 휠 한 칸에 움직이는 양": "How far one notch of the mouse wheel scrolls"
+ "마우스 휠 한 칸에 움직이는 양": "How far one notch of the mouse wheel scrolls",
+ "릴리즈 노트": "Release notes",
+ "릴리즈 노트를 불러오는 중": "Loading the release notes",
+ "릴리즈 노트를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요": "Could not load the release notes. Check your internet connection",
+ "릴리즈 노트를 불러오지 못했습니다. 잠시 뒤에 다시 보면 됩니다": "Could not load the release notes. Try again in a moment",
+ "모두 이어 보기": "Read them all",
+ "버전": "Version",
+ "버전 #개": "# versions",
+ "이 버전의 릴리즈 노트가 없습니다": "This version has no release notes",
+ "이 버튼을 눌러서 릴리즈 노트 보기": "Press this button to see the release notes",
+ "큰 업데이트": "Big update",
+ "항목": "Items",
+ "항목 #개": "# items",
+ "확인했어요": "Got it"
 }

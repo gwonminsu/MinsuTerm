@@ -78,6 +78,38 @@ async function check() {
   return { status: 'available', current, latest, page, file: !!last.asset, platform: process.platform };
 }
 
+/**
+ * The release notes of an update just made, newest first: every release after `from` up to `to` (an update can skip
+ * versions), each as GitHub has it — its markdown as written. Asked only when the user presses the button that offers
+ * them. → { ok, list: [{ version, date, body, url }] } or { ok: false, reason }.
+ */
+async function notes(from, to) {
+  const ac = new AbortController();
+  const t = setTimeout(() => ac.abort(), 12000);
+  let res;
+  try {
+    res = await CFG.net.fetch(`${API().replace(/\/latest$/, '')}?per_page=30`, { headers: { 'User-Agent': 'MinsuTerm', Accept: 'application/vnd.github+json' }, signal: ac.signal, cache: 'no-store' });
+  } catch {
+    return { ok: false, reason: 'offline' };
+  } finally { clearTimeout(t); }
+  if (res.status === 403 || res.status === 429) return { ok: false, reason: 'busy' };
+  if (!res.ok) return { ok: false, reason: 'http' };
+  let j;
+  try { j = await res.json(); } catch { return { ok: false, reason: 'http' }; }
+  if (!Array.isArray(j)) return { ok: false, reason: 'http' };
+  const list = j
+    .filter((r) => r && !r.draft && typeof r.tag_name === 'string')
+    .map((r) => ({
+      version: r.tag_name.replace(/^v/, ''),
+      date: typeof r.published_at === 'string' ? r.published_at.slice(0, 10) : '',
+      body: typeof r.body === 'string' ? r.body.replace(/\r\n?/g, '\n') : '',
+      url: typeof r.html_url === 'string' && r.html_url.startsWith(`https://github.com/${REPO}/`) ? r.html_url : '',
+    }))
+    .filter((r) => parseVer(r.version) && !newer(r.version, to) && (r.version === to || newer(r.version, from)))
+    .sort((a, b) => (newer(a.version, b.version) ? -1 : 1));
+  return { ok: true, list };
+}
+
 /** Download the release file found by the last check; progress as (bytes, total). Errors carry a short code. */
 async function download(onProgress) {
   if (busy) throw new Error('busy');
@@ -250,4 +282,4 @@ function justUpdated({ pretend = false } = {}) {
   return { from: m.from, to: m.to, now, ok };
 }
 
-module.exports = { configure, check, download, install, justUpdated, newer, parseVer, assetFor, allowedUrl, macBundle, macReplaceable, macSwapScript, startInstaller };
+module.exports = { configure, check, notes, download, install, justUpdated, newer, parseVer, assetFor, allowedUrl, macBundle, macReplaceable, macSwapScript, startInstaller };

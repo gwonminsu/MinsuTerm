@@ -1,5 +1,5 @@
 'use strict';
-/* global S, h, esc, openSettings, confirmDialog, tabLabel, SOLO */
+/* global S, h, esc, openSettings, confirmDialog, tabLabel, SOLO, openModal, closeOverlay, hxbParse, hxbItemText, hxdInline, hxdBody */
 
 /*
  * 업데이트 확인: a small terminal next to the version in the settings window's footer (picked from the sketches: B6
@@ -12,7 +12,7 @@
  *   available    → v1.35.0 받기                        (press: download, check, install, restart)
  *   downloading  ⠼ 받는 중 54% · 약 6초 남음
  *   installing   ✓ 다 받았습니다 · 설치 준비▌ → ↻ 다시 시작▌   (Windows: the app closes, the new one starts)
- *   done         after the restart: ▲ MinsuTerm 1.35.0 준비 완료, about 10 s
+ *   done         after the restart: ▲ MinsuTerm 1.35.0 준비 완료, about 10 s (press: its release notes, updNotes)
  * Agents at work: a confirm window first (the restart ends them). Pointing at the button shows a tooltip under it.
  * Words go through tr() before they are typed; the commands stay as they are.
  */
@@ -22,7 +22,7 @@ const UPD_CARET = '<span class="upd-caret"></span>';
 const updT = (s) => (window.tr ? window.tr(s) : s);
 const updWait = (ms) => new Promise((r) => setTimeout(r, ms));
 const UPD_IDLE = `<span class="u-p">&gt;_</span> update check${UPD_CARET}`;
-const UPD_TIP = { idle: 'GitHub에서 새 버전을 찾습니다', available: '누르면 받아서 설치하고 다시 시작합니다', error: '인터넷 연결을 확인한 뒤 다시 누르면 됩니다', retry: '잠시 뒤에 다시 누르면 됩니다', denied: 'Windows 확인 창에서 예를 눌러야 설치됩니다. 다시 누르면 됩니다' };
+const UPD_TIP = { idle: 'GitHub에서 새 버전을 찾습니다', available: '누르면 받아서 설치하고 다시 시작합니다', error: '인터넷 연결을 확인한 뒤 다시 누르면 됩니다', retry: '잠시 뒤에 다시 누르면 됩니다', denied: 'Windows 확인 창에서 예를 눌러야 설치됩니다. 다시 누르면 됩니다', notes: '이 버튼을 눌러서 릴리즈 노트 보기' };
 
 /** The button for the settings footer (one at a time: a new settings window takes it over). */
 function updButton() {
@@ -37,10 +37,11 @@ function updButton() {
   UPD.keep = false;
   b.addEventListener('click', () => { updTipHide(); updPress(); });
   b.addEventListener('mouseenter', () => { UPD.hover = true; updTipShow(b); });
-  b.addEventListener('mouseleave', () => { UPD.hover = false; updTipHide(); });
+  b.addEventListener('mouseleave', () => { UPD.hover = false; if (!UPD.auto) updTipHide(); }); // (업데이트 완료: the tip stays up by itself)
   b.addEventListener('focus', () => updTipShow(b));
-  b.addEventListener('blur', updTipHide);
+  b.addEventListener('blur', () => { if (!UPD.auto) updTipHide(); });
   updPaint();
+  if (UPD.auto) setTimeout(() => { if (UPD.auto && b.isConnected) updTipShow(b, true); }, 300); // (the settings window opened again within the 10 s)
   return b;
 }
 function updSet(html, state = UPD.state, title) {
@@ -56,7 +57,7 @@ function updPaint() {
   b.querySelector('.upd-scr').innerHTML = UPD.html || UPD_IDLE;
   b.setAttribute('aria-label', UPD.title ? updT(UPD.title) : updT('업데이트 확인'));
   // the pointer still on it: the tip follows the state (none while it works)
-  if (UPD.tip && UPD.tip.isConnected) updTipShow(b, true);
+  if (UPD.tip && UPD.tip.isConnected && UPD.tip.classList.contains('on')) { if (!UPD.tip.classList.contains('suck')) updTipShow(b, true); } // (going into its tail: left to finish)
   else if (UPD.hover && b.isConnected && UPD.title) updTipShow(b);
 }
 /** The tooltip under the button: a small card with an arrow, after a short pause (above when there is no room). */
@@ -68,7 +69,9 @@ function updTipShow(b, now) {
     if (!b.isConnected) return;
     let t = UPD.tip;
     if (!t) { t = h('div', 'upd-tip no-i18n'); UPD.tip = t; }
-    t.textContent = text;
+    const key = `${UPD.state}|${text}`;
+    if (t.dataset.k !== key) { t.dataset.k = key; updTipFill(t, text); } // (drawn again only when it changes: the bar keeps running)
+    t.classList.remove('suck');
     if (!t.isConnected) document.body.append(t);
     const r = b.getBoundingClientRect();
     const below = innerHeight - r.bottom > t.offsetHeight + 16;
@@ -89,15 +92,35 @@ function updTipHide() {
   const t = UPD.tip;
   if (!t) return;
   t.classList.remove('on');
-  setTimeout(() => { if (!t.classList.contains('on')) t.remove(); }, 160);
+  setTimeout(() => { if (!t.classList.contains('on')) { t.remove(); delete t.dataset.k; } }, 160); // (shown again: drawn afresh, its bar from the time left)
 }
-function updIdle() { UPD.tok++; updSet(UPD_IDLE, 'idle', UPD_TIP.idle); }
+function updIdle() {
+  UPD.tok++;
+  if (UPD.auto && !UPD.hover) updTipHide(); // (업데이트 완료 is over: its tip goes with it)
+  UPD.auto = false;
+  updSet(UPD_IDLE, 'idle', UPD_TIP.idle);
+}
+/**
+ * The words of the tip. 업데이트 완료 has its own: 릴리즈 노트 hops letter by letter, and a bar along its bottom runs out
+ * with the seconds the button has left (it lies in a layer of its own, clipped to the rounded corners, so the tail stays).
+ */
+function updTipFill(t, text) {
+  const notes = UPD.state === 'done' && UPD.title === UPD_TIP.notes;
+  t.classList.toggle('notes', notes);
+  if (!notes) { t.textContent = text; return; }
+  const word = updT('릴리즈 노트');
+  const at = text.toLowerCase().indexOf(word.toLowerCase());
+  const wave = at < 0 ? esc(text) : esc(text.slice(0, at)) + '<span class="upd-wave">' + [...text.slice(at, at + word.length)].map((c, k) => `<i style="--k:${k}">${c === ' ' ? '&nbsp;' : esc(c)}</i>`).join('') + '</span>' + esc(text.slice(at + word.length));
+  const left = Math.max(0, (UPD.doneEnd || 0) - Date.now());
+  t.innerHTML = `${wave}<span class="upd-tip-bar"><i style="animation-duration:${left}ms"></i></span>`;
+}
 /** Back to idle after a while, unless something else happened meanwhile. */
 async function updLater(tok, ms) { await updWait(ms); if (UPD.tok === tok) updIdle(); }
 
 async function updPress() {
   if (['idle', 'latest', 'error'].includes(UPD.state)) return updCheck();
   if (UPD.state === 'available') return updGet();
+  if (UPD.state === 'done' && UPD.boot) return updNotes();
   return undefined; // (checking, downloading, installing: a press does nothing)
 }
 
@@ -202,6 +225,7 @@ async function updBoot(u) {
     return;
   }
   UPD.state = 'done';
+  UPD.boot = u; // (from, now: whose release notes a press shows)
   const b = UPD.el;
   if (b) { b.classList.remove('boot'); void b.offsetWidth; b.classList.add('boot'); }
   updSet(UPD_CARET, 'done', '');
@@ -212,9 +236,153 @@ async function updBoot(u) {
     updSet(`<span class="u-p">▲</span> ${esc(name.slice(0, i))}${UPD_CARET}`);
     await updWait(38 + Math.random() * 20);
   }
-  updSet(`<span class="u-p">▲</span> ${esc(name)} <span class="u-g">${esc(updT('준비 완료'))}</span>`);
-  updLater(tok, 10000);
+  // ready: for 10 s the tip comes up by itself and asks for a press (its bar runs out with them)
+  UPD.doneEnd = Date.now() + 10000;
+  UPD.auto = true;
+  updSet(`<span class="u-p">▲</span> ${esc(name)} <span class="u-g">${esc(updT('준비 완료'))}</span>`, 'done', UPD_TIP.notes);
+  if (UPD.el && UPD.el.isConnected) updTipShow(UPD.el, true);
+  await updWait(10000);
+  if (UPD.tok === tok) updLeaveDone(tok);
 }
+/**
+ * 업데이트 완료 is over (picked from the sketches): the tip goes into its tail (02 빨려 들어감), and the words of the
+ * button go back a letter at a time, the caret waits a moment, then >_ update check is typed (01 되감기).
+ */
+async function updLeaveDone(tok) {
+  UPD.auto = false;
+  const t = UPD.tip;
+  if (t && t.isConnected && t.classList.contains('on')) {
+    t.classList.add('suck');
+    setTimeout(() => { if (t.classList.contains('suck')) { t.classList.remove('on', 'suck'); t.remove(); delete t.dataset.k; } }, 380);
+  }
+  const b = UPD.el;
+  if (!b || !b.isConnected || matchMedia('(prefers-reduced-motion: reduce)').matches) { updIdle(); return; }
+  // the letters on the button with their colours (▲ violet, 준비 완료 green), erased from the end
+  const cells = [];
+  for (const n of b.querySelector('.upd-scr').childNodes) {
+    const cls = n.nodeType === 1 ? n.className : '';
+    if (cls !== 'upd-caret') for (const ch of n.textContent) cells.push([ch, cls]);
+  }
+  const draw = (k) => cells.slice(0, k).map(([ch, cls]) => (cls ? `<span class="${cls}">${esc(ch)}</span>` : esc(ch))).join('');
+  for (let k = cells.length - 1; k >= 0; k--) {
+    if (UPD.tok !== tok) return;
+    updSet(draw(k) + UPD_CARET, 'done', '');
+    await updWait(16);
+  }
+  updSet(UPD_CARET, 'leaving', '');
+  await updWait(420);
+  const words = 'update check';
+  for (let i = 0; i <= words.length; i++) {
+    if (UPD.tok !== tok) return;
+    updSet(`<span class="u-p">&gt;_</span> ${esc(words.slice(0, i))}${UPD_CARET}`, 'leaving', '');
+    await updWait(26);
+  }
+  if (UPD.tok === tok) updIdle();
+}
+/**
+ * 업데이트 완료, pressed: the release notes of what was just installed (every release after the old version, newest
+ * first) in a window closed with 확인했어요. Asked of GitHub only now, as the update check is: on a press.
+ */
+async function updNotes() {
+  const u = UPD.boot;
+  const body = h('div', 'upd-notes');
+  const say = (s, cls) => { body.innerHTML = `<p class="${cls}">${esc(updT(s))}</p>`; };
+  say('릴리즈 노트를 불러오는 중', 'upd-notes-wait');
+  // a link opens in the browser (never in this window)
+  body.addEventListener('click', (e) => {
+    const a = e.target instanceof Element ? e.target.closest('a[data-href]') : null;
+    if (!a) return;
+    e.preventDefault();
+    if (/^https?:\/\//i.test(a.dataset.href)) window.mt.openExternal(a.dataset.href);
+  });
+  const ok = h('button', 'btn small primary', esc(updT('확인했어요')));
+  const right = h('div', 'foot-right');
+  right.append(ok);
+  const m = openModal({ title: esc(updT('릴리즈 노트')), body, foot: [right], width: 640 });
+  ok.addEventListener('click', () => closeOverlay());
+  ok.focus();
+  let r = null;
+  try { r = await window.mt.update.notes(u.from, u.now); } catch { /* r stays null */ }
+  if (!body.isConnected) return; // (closed meanwhile)
+  if (!r || !r.ok) { say(r && r.reason === 'busy' ? '릴리즈 노트를 불러오지 못했습니다. 잠시 뒤에 다시 보면 됩니다' : '릴리즈 노트를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요', 'upd-notes-err'); return; }
+  if (!r.list.length) { say('이 버전의 릴리즈 노트가 없습니다', 'upd-notes-err'); return; }
+  const L = r.list; // newest first
+  const big = (v) => /\.0$/.test(v); // (x.y.0: a big new feature)
+  const one = (n) => `<section class="no-i18n"><div class="upd-notes-v"><b>v${esc(n.version)}</b>${n.date ? `<span>${esc(n.date)}</span>` : ''}${big(n.version) ? `<em title="${esc(updT('큰 업데이트'))}">BIG</em>` : ''}</div>${updMd(n.body)}</section>`; // (BIG in every language)
+  const tidy = (el) => {
+    for (const s of el.querySelectorAll('.imp')) s.replaceWith(s.textContent); // (an @name is words here, not an import)
+    for (const a of el.querySelectorAll('a[data-href]')) a.removeAttribute('title'); // (the editor tip says Ctrl+click)
+  };
+  if (L.length === 1) { body.innerHTML = one(L[0]); tidy(body); return; }
+  // versions skipped on the way: two columns, the versions on the left (they scroll, with no bar), the one picked on the
+  // right; 모두 이어 보기 puts every one there in a row
+  const items = (md) => md.split('\n').filter((l) => /^([-*+]|\d{1,3}[.)])\s+/.test(l)).length;
+  body.classList.add('two');
+  m.style.width = 'min(800px, calc(100vw - 40px))'; // (room for the list beside the notes)
+  body.innerHTML = `<div class="un-list"><button type="button" class="un-all" data-v="*"><b>${esc(updT('모두 이어 보기'))}</b><span>${esc(updT(`버전 ${L.length}개`))}</span></button>`
+    + L.map((n) => `<button type="button" data-v="${esc(n.version)}"${big(n.version) ? ` title="${esc(updT('큰 업데이트'))}"` : ''}><b class="no-i18n">v${esc(n.version)}${big(n.version) ? '<em>BIG</em>' : ''}</b><span>${n.date ? `${esc(n.date.slice(5).replace('-', '.'))} · ` : ''}${esc(updT(`항목 ${items(n.body)}개`))}</span></button>`).join('')
+    + '</div><div class="un-pane"></div>';
+  const list = body.querySelector('.un-list');
+  const pane = body.querySelector('.un-pane');
+  const btns = [...list.querySelectorAll('button')];
+  const pick = (v) => {
+    for (const b of btns) b.classList.toggle('on', b.dataset.v === v);
+    pane.innerHTML = v === '*' ? L.map(one).join('') : one(L.find((n) => n.version === v));
+    tidy(pane);
+    pane.scrollTop = 0;
+  };
+  list.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) pick(b.dataset.v); });
+  list.addEventListener('keydown', (e) => { // ↑ ↓ go through the versions
+    const k = btns.indexOf(document.activeElement);
+    const to = e.key === 'ArrowDown' ? k + 1 : e.key === 'ArrowUp' ? k - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? btns.length - 1 : -2;
+    if (to === -2 || !btns[to]) return;
+    e.preventDefault();
+    btns[to].focus();
+    btns[to].scrollIntoView({ block: 'nearest' });
+    pick(btns[to].dataset.v);
+  });
+  pick(L[0].version);
+}
+
+/**
+ * Release notes drawn from their markdown as GitHub shows them: titles, lists (nested, numbered, to-dos), paragraphs
+ * (a line break kept), code, quotes, tables and rules; inline code, bold, italic, strikethrough and links. The blocks
+ * and the inline marks are read by the 하네스 editor code (hxbParse, hxdInline).
+ */
+function updMd(md) {
+  const blocks = hxbParse(String(md || ''), { plain: true });
+  const lines = (s) => s.split('\n').map((l) => hxdInline(l.trim())).join('<br>');
+  let out = '';
+  let st = []; // the indents of the open list items (how deep the next one sits)
+  for (const b of blocks) {
+    if (b.type !== 'item') st = [];
+    if (b.type === 'blank') continue;
+    if (b.type === 'heading') { const n = Math.min(6, b.level + 2); out += `<h${n}>${hxdInline(b.text)}</h${n}>`; continue; }
+    if (b.type === 'item') {
+      while (st.length && st[st.length - 1] >= b.indent) st.pop();
+      const d = st.length;
+      st.push(b.indent);
+      let text = hxbItemText(b);
+      const ck = /^\[([ xX])\]\s+/.exec(text);
+      if (ck) text = text.slice(ck[0].length);
+      const mark = ck ? (ck[1] === ' ' ? '☐' : '☑') : /\d/.test(b.marker) ? esc(b.marker) : '•';
+      out += `<div class="un-li" style="--d:${d}"><span class="un-mk">${mark}</span><div>${lines(text)}</div></div>`;
+      continue;
+    }
+    if (b.type === 'code') { out += `<pre><code>${esc(hxdBody(b))}</code></pre>`; continue; }
+    if (b.type === 'quote') { out += `<blockquote>${lines(hxdBody(b))}</blockquote>`; continue; }
+    if (b.type === 'hr') { out += '<hr>'; continue; }
+    if (b.type === 'table') {
+      const cells = (l) => l.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => hxdInline(c.trim()));
+      const rows = b.lines.filter((l) => !/^[\s|:-]+$/.test(l)); // (not the row of dashes under the titles)
+      out += `<table>${rows.map((l, k) => `<tr>${cells(l).map((c) => (k ? `<td>${c}</td>` : `<th>${c}</th>`)).join('')}</tr>`).join('')}</table>`;
+      continue;
+    }
+    out += `<p>${lines(hxdBody(b))}</p>`;
+  }
+  return out;
+}
+
 async function updAfterStart() {
   if (typeof SOLO !== 'undefined' && SOLO) return; // (the main window only)
   let u = null;
