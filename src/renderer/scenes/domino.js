@@ -852,7 +852,7 @@
       return {
         L, tile: [34, 32, 37], amb: 0.62, dif: 0.75, sky: 0.3, spec: 0.5, shin: 34, rim: [112, 108, 116], pip: [240, 234, 220], spin: [206, 166, 92],
         acc: mix(a0, [20, 20, 30], 0.42), plain: [34, 32, 37], wood: [142, 106, 70], woodA: 1, woodRim: [92, 64, 40],
-        sh: [24, 28, 40], shA: 0.3, haze: 0, base: [38, 34, 36], brass: [[120, 82, 24], [208, 160, 70], [255, 236, 170]],
+        sh: [46, 26, 12], shA: 0.42, haze: 0, base: [38, 34, 36], brass: [[120, 82, 24], [208, 160, 70], [255, 236, 170]],
       };
     }
     return {
@@ -1327,6 +1327,59 @@
     return GLOW;
   }
 
+  /**
+   * The table itself: a wooden top of long boards running left to right, straight grained (light oak on a light
+   * page; on a dark one walnut, in the lamp's light, falling off into the dark at the far edge).
+   * Lying along the camera's travel, it looks the same wherever the camera is, so it is drawn once: every row of
+   * pixels is the stretch of table at its depth (z), the grain and the seams between the boards foreshortened as they
+   * go away; the light falls from the upper left.
+   */
+  function woodTop(cam, w, h, dpr, L) {
+    const WC = L ? { a: [214, 168, 112], b: [184, 128, 76], band: [168, 112, 62], late: [134, 84, 44], seam: [88, 54, 28], bevel: [236, 202, 152] }
+      : { a: [74, 50, 34], b: [60, 40, 27], band: [52, 34, 22], late: [36, 23, 14], seam: [18, 12, 8], bevel: [104, 76, 52] };
+    const W = Math.max(1, Math.round(w * dpr)), H = Math.max(1, Math.round(h * dpr)), c = mk(W, H), x = c.getContext('2d');
+    const PW = 2.7; // a board's width (tile heights: some 13 cm)
+    const hsh = (n) => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
+    const sm = (a, b, v) => { const k = clamp((v - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
+    const look = (z) => { // the wood at depth z: [colour], each board its own, its growth rings as wandering dark lines
+      const b = Math.floor(z / PW), f = z / PW - b, r = hsh(b), r2 = hsh(b + 17.3), u = f * PW;
+      const ph = u * (5 + r * 4) + 1.9 * Math.sin(u * (0.8 + r2) + r * 6) + 0.5 * Math.sin(u * 3.3 + r2 * 5), q = ph - Math.floor(ph);
+      const late = sm(0.55, 0.8, q) * (1 - sm(0.9, 1, q)); // latewood: the dark part of each ring
+      const band = 0.5 + 0.5 * Math.sin(u * 1.25 + r * 7 + 2 * Math.sin(u * 0.4 + r2 * 3)); // broad streaks of tone
+      let col = mix(mix(WC.a, WC.b, r * 0.85), WC.band, band * 0.3);
+      col = mix(col, WC.late, late * (0.45 + 0.25 * r2));
+      const d = Math.min(f, 1 - f) * PW;
+      if (d < 0.035) col = WC.seam; else if (d < 0.075 && f < 0.5) col = mix(col, WC.bevel, 0.45); // the joint, and a lit bevel past it
+      return col;
+    };
+    const row = new Uint8ClampedArray(3);
+    for (let j = 0; j < H; j++) {
+      let R = 0, Gc = 0, B = 0;
+      for (let k = 0; k < 4; k++) { // four samples a row: far boards blend their grain instead of shimmering
+        const col = look(cam.zAt((j + (k + 0.5) / 4) / dpr));
+        R += col[0]; Gc += col[1]; B += col[2];
+      }
+      row[0] = R / 4; row[1] = Gc / 4; row[2] = B / 4;
+      x.fillStyle = `rgb(${row[0]},${row[1]},${row[2]})`; x.fillRect(0, j, W, 1);
+    }
+    if (L) { // the light across the top: brighter to the upper left, the far edge a little hazy
+      const gl = x.createLinearGradient(0, 0, W, H * 0.6);
+      gl.addColorStop(0, 'rgba(255,246,228,0.22)'); gl.addColorStop(0.5, 'rgba(255,246,228,0.05)'); gl.addColorStop(1, 'rgba(70,40,16,0.1)');
+      x.fillStyle = gl; x.fillRect(0, 0, W, H);
+      const hz = x.createLinearGradient(0, 0, 0, H * 0.35);
+      hz.addColorStop(0, 'rgba(240,226,206,0.25)'); hz.addColorStop(1, 'rgba(240,226,206,0)');
+      x.fillStyle = hz; x.fillRect(0, 0, W, H * 0.35);
+    } else { // the lamp over the middle: its light falls off toward the far edge and the sides (the pool round the wave is drawn live)
+      const g = x.createRadialGradient(W * 0.45, H * 0.72, 0, W * 0.45, H * 0.72, Math.max(W, H) * 0.75);
+      g.addColorStop(0, 'rgba(255,214,160,0.06)'); g.addColorStop(0.5, 'rgba(0,0,0,0.12)'); g.addColorStop(1, 'rgba(0,0,0,0.5)');
+      x.fillStyle = g; x.fillRect(0, 0, W, H);
+      const far = x.createLinearGradient(0, 0, 0, H * 0.4);
+      far.addColorStop(0, 'rgba(0,0,0,0.45)'); far.addColorStop(1, 'rgba(0,0,0,0)');
+      x.fillStyle = far; x.fillRect(0, 0, W, H * 0.4);
+    }
+    return c;
+  }
+
   window.BG_EXT.domino = function (bg, ctx, w, h) {
     const L = typeof isLight === 'function' && isLight(), dpr = bg.dpr || 1, pv = h < 90;
     const real = bg.canvas.classList.contains('bg-layer');
@@ -1393,6 +1446,9 @@
       Wd.fsx += ((cam.ox + (F * (fr.x - cam.x)) / fr.J.zc) - Wd.fsx) * 0.04;
       Wd.fsy += (fr.sy0 - Wd.fsy) * 0.04;
     }
+    // the table top (made once for the size and the mode)
+    if (!S.wood || S.woodL !== P.L) { S.wood = woodTop(cam, w, h, dpr, P.L); S.woodL = P.L; }
+    ctx.drawImage(S.wood, 0, 0, w, h);
     if (P.haze && !pv) {
       const r = Math.max(w, h) * 0.5;
       ctx.globalAlpha = P.haze;

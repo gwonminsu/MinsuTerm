@@ -412,7 +412,7 @@
 
     // 1. the sky's bands of haze
     const sk = at(SKY[M], c), g = ctx.createLinearGradient(0, 0, 0, wy);
-    sk.forEach((col, i) => g.addColorStop(SKY_AT[i], rgba(col, col[3])));
+    sk.forEach((col, i) => g.addColorStop(SKY_AT[i], rgba(col, L ? Math.min(1, col[3] * 2.3) : col[3]))); // (a light page: the sky must read at the default 60 %)
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, wy);
 
     // 2. the night: the stars wheeling down to the right (dimmer near the horizon), the evening star, the young moon
@@ -515,13 +515,14 @@
       const lg = sc.createRadialGradient(lx, ly, 0, lx, ly, lr);
       [0, 0.3, 0.65, 1].forEach((o, i) => lg.addColorStop(o, rgba(lit[i], lit[i][3])));
       sc.globalCompositeOperation = 'source-in'; sc.fillStyle = lg; sc.fillRect(0, 0, W, wy); sc.globalCompositeOperation = 'source-over';
-      ctx.globalCompositeOperation = add; ctx.globalAlpha = L ? 0.85 : 0.95; ctx.drawImage(S.scr, 0, 0, W, wy);
+      ctx.globalCompositeOperation = add; ctx.globalAlpha = L ? 1 : 0.95; ctx.drawImage(S.scr, 0, 0, W, wy);
       ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
     }
 
     // 5. the water: its body, the horizon's light lying on it
     const sea = at(SEA[M], c), sg = ctx.createLinearGradient(0, wy, 0, H);
-    sg.addColorStop(0, rgba(sea[0], sea[0][3])); sg.addColorStop(1, rgba(sea[1], sea[1][3]));
+    const seaK = L ? 2.4 : 1; // (a light page: the water must read as water at the default 60 %, not as the page)
+    sg.addColorStop(0, rgba(sea[0], Math.min(1, sea[0][3] * seaK))); sg.addColorStop(1, rgba(sea[1], Math.min(1, sea[1][3] * seaK)));
     ctx.fillStyle = sg; ctx.fillRect(0, wy, W, wh);
     const hz = sk[4];
     ctx.globalCompositeOperation = add;
@@ -531,8 +532,8 @@
     ctx.globalCompositeOperation = 'source-over';
     // the land on the horizon and its reflection, hazy by day, dark at night
     const landDay = at(F.land, c);
-    K.stamp(ctx, S.refl, 0, S.y0, W, S.lh, (L ? 0.35 : 0.55) * (1 - 0.55 * landDay));
-    K.stamp(ctx, S.land, 0, S.y0, W, S.lh, L ? 0.55 : 0.9);
+    K.stamp(ctx, S.refl, 0, S.y0, W, S.lh, (L ? 0.5 : 0.55) * (1 - 0.55 * landDay));
+    K.stamp(ctx, S.land, 0, S.y0, W, S.lh, L ? 0.85 : 0.9);
     if (landDay > 0.004) { ctx.globalAlpha = landDay * (L ? 0.7 : 0.8); ctx.drawImage(S.landDay, 0, S.y0, W, S.lh); ctx.globalAlpha = 1; }
     // the lighthouse through the night: a slow beat
     const lhOn = at(F.lh, c) * (L ? 0.8 : 1);

@@ -117,6 +117,18 @@ Each background has its own loop: cut into a seamless loop (whole bars for rhyth
 | spiderweb | [Wind in dry tall grass bulrush type, close recording ...](https://freesound.org/s/666175/) by felix.blume (its gentlest stretch, rumble filtered out), with a few single drops from [regen op planten/ rain on plants](https://freesound.org/s/735714/) by nathan.v as dew falling onto leaves |
 | worker | [Rain on roof recorded from attic.wav](https://freesound.org/s/107187/) by shawnjamesseymour + [small clock in room](https://freesound.org/s/211192/) by Yuval; hammer (worker-hammer.ogg): one hit of [Hammering on Wood_1-2.aif](https://freesound.org/s/154465/) by lucaslara; saw (worker-saw.ogg): one stroke of [Saw wood 3.wav](https://freesound.org/s/566040/) by Pagey1969; snore (worker-snore.ogg): one breath of [Snoring Cat.wav](https://freesound.org/s/196255/) by lolamadeus |
 
+### Day loops (light mode)
+
+Five backgrounds become something else in light mode, and play a day loop there instead of their night one (`ambient/<background>-day.ogg`, made the same way). The grass wind under four of them is [Tall Grass Brushing Together in the Wind with Small Waterfall master](https://freesound.org/s/818505/) by BenHarmSound, filtered into a soft breeze.
+
+| Background (by day) | Freesound sound |
+|---|---|
+| stars (맑은 하늘) | the grass wind + [Wind chimes 1](https://freesound.org/s/437337/) by giddster |
+| shooting (비행운) | [PassingAirplaneHigh.wav](https://freesound.org/s/3178/) by Pingel, one slow pass over the grass wind |
+| fireflies (민들레 홀씨) | [130813 Late summer insect ambience, wind in trees, afternoon, cottage](https://freesound.org/s/715679/) by TRP + the grass wind |
+| lanterns (열기구) | the grass wind + two blasts of [Hot air balloon burner](https://freesound.org/s/778358/) by YannSauvin, softened into the distance |
+| nightfire (강변 축제) | [urbanmarket2](https://freesound.org/s/849935/) by kayaker25, a distant fair crowd, under the fireworks of the night loop |
+
 ## Typing sounds made for MinsuTerm
 
 슬롯머신 · 만화 효과음 · 마법 주문 · 스팀펑크 공방 · 해적선 · 다이얼업 해커 · 자판기 · 외계인 통신 · 빈티지 카메라 · 종이 공작 · 농구 코트 · 자동차 실내, and the remade 천상의 울림 · 드럼 · 합창단 · 총 · 냥냥이 · 탁구 랠리 · 개구리 연못 · 삑삑이 오리 · 주방.

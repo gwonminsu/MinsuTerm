@@ -55,8 +55,15 @@
     const { W, H, u } = V, L = K.light(), R = K.rng(666);
     const cx = W * 0.6, y0 = H * 0.73, cu = u * 0.82; // cu: the castle's own scale, leaving sky for the storm
     const ink = L ? '#2b2738' : '#040206';
+    const inks = L ? ['#8c7799', '#33203d', '#271a31'] : [ink, ink, ink]; // (light: dusky violet ranges, the castle near black-plum)
     const [back, b] = K.layer(W, H, bg.dpr), [mid, m] = K.layer(W, H, bg.dpr), [front, f] = K.layer(W, H, bg.dpr);
-    for (const c of [b, m, f]) { c.fillStyle = ink; c.strokeStyle = ink; }
+    [b, m, f].forEach((c, i) => { c.fillStyle = inks[i]; c.strokeStyle = inks[i]; });
+    let sky = null;
+    if (L) { // (light: a pale storm sky of its own, bruised violet above, flushed rose low down where the blood moon hangs)
+      const [c, x] = K.layer(W, H, bg.dpr), g = x.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, '#7e6f96'); g.addColorStop(0.35, '#aa98b4'); g.addColorStop(0.6, '#d7b6b8'); g.addColorStop(y0 / H, '#e7ccc5'); g.addColorStop(1, '#d4bcc4');
+      x.fillStyle = g; x.fillRect(0, 0, W, H); sky = c;
+    }
 
     // far ranges
     b.globalAlpha = 0.55; K.fillRidge(b, K.ridge(R, 128, 0.62), -10, W + 10, H * 0.72, u * 0.2, H + 2);
@@ -116,6 +123,9 @@
       torches.push([x, by - cu * 0.012]);
     }
     K.rock(m, R, [[cx - 0.245 * cu, y0 + cu * 0.004], [cx + 0.275 * cu, y0 + cu * 0.004], [cx + 0.35 * cu, y0 + cu * 0.08], [cx + 0.52 * cu, H + 4], [cx - 0.42 * cu, H + 4], [cx - 0.31 * cu, y0 + cu * 0.09]], cu * 0.012);
+    { // no page showing through between the castle's foot and the crag's broken top: one solid ledge under it
+      m.beginPath(); m.moveTo(cx - 0.25 * cu, y0 - 1); m.lineTo(cx + 0.28 * cu, y0 - 1); m.lineTo(cx + 0.31 * cu, y0 + cu * 0.035); m.lineTo(cx - 0.27 * cu, y0 + cu * 0.04); m.closePath(); m.fill();
+    }
 
     // the foreground: rocks and dead trees leaning in at the corners
     const dead = { wander: 0.45, spread: 0.8, twig: 0.4, curl: 0.12 };
@@ -128,19 +138,19 @@
     const [rim, r] = K.layer(W, H, bg.dpr);
     r.drawImage(mid, 0, 0, W, H);
     r.globalCompositeOperation = 'destination-out'; r.drawImage(mid, 0, Math.max(1.4, u * 0.003), W, H);
-    r.globalCompositeOperation = 'source-in'; r.fillStyle = L ? '#7a5ad0' : '#e9dcff'; r.fillRect(0, 0, W, H);
+    r.globalCompositeOperation = 'source-in'; r.fillStyle = L ? '#c4a4ff' : '#e9dcff'; r.fillRect(0, 0, W, H);
 
     // the blood moon
     const mr = u * 0.15, ms = Math.ceil(mr * 2.2), [moon, q] = K.layer(ms, ms, bg.dpr);
     q.translate(ms / 2, ms / 2);
     const g = q.createRadialGradient(-mr * 0.25, -mr * 0.3, mr * 0.1, 0, 0, mr);
-    g.addColorStop(0, L ? '#e8765e' : '#f5805c'); g.addColorStop(0.7, L ? '#cf4a3c' : '#c8382c'); g.addColorStop(1, L ? '#b23430' : '#861a1c');
+    g.addColorStop(0, L ? '#ea4a2e' : '#f5805c'); g.addColorStop(0.7, L ? '#d62a22' : '#c8382c'); g.addColorStop(1, L ? '#9c1018' : '#861a1c');
     q.fillStyle = g; q.beginPath(); q.arc(0, 0, mr, 0, 7); q.fill();
     q.save(); q.clip();
     q.globalAlpha = 0.26; q.fillStyle = '#480808';
     for (let i = 0; i < 10; i++) { q.beginPath(); q.ellipse((R() - 0.5) * mr * 1.5, (R() - 0.5) * mr * 1.5, mr * (0.1 + R() * 0.24), mr * (0.07 + R() * 0.16), R() * 3, 0, 7); q.fill(); }
     q.restore();
-    return { back, mid, front, rim, moon, mr, ms, cx, y0, wins, torches, gate, spire, mx: cx + cu * 0.02, my: y0 - cu * 0.3 };
+    return { sky, back, mid, front, rim, moon, mr, ms, cx, y0, wins, torches, gate, spire, mx: cx + cu * 0.02, my: y0 - cu * 0.3 };
   }
 
   window.drawCastle = function (bg, ctx, w, h, t) {
@@ -152,10 +162,13 @@
         stars: Array.from({ length: V.pv ? 12 : 46 }, () => ({ x: Math.random() * W, y: Math.random() * H * 0.55, r: (0.4 + Math.random() * 0.9) * V.z, ph: Math.random() * 6 })) };
     }
     const { cx, y0, mx, my, mr } = S, vx = S.spire[0], vy = S.spire[1] - u * 0.1;
-    const inkA = (a) => (L ? `rgba(43,39,56,${a})` : `rgba(4,2,6,${a})`);
+    const inkA = (a) => (L ? `rgba(34,20,40,${a})` : `rgba(4,2,6,${a})`);
     const cloud = K.noiseTex('cloud5', 512, 128, { px: 5, py: 2, oct: 5, lo: 0.4, hi: 0.72, warp: 1.1, env: 'band', seed: 9 });
     const fogT = K.tint(K.noiseTex('fog6', 512, 128, { px: 6, py: 2, oct: 4, lo: 0.3, hi: 0.78, env: 'band', seed: 5 }), L ? '#ffffff' : '#7c2c34');
+    const fogR = L ? K.tint(K.noiseTex('fog6', 512, 128, { px: 6, py: 2, oct: 4, lo: 0.3, hi: 0.78, env: 'band', seed: 5 }), '#efdada') : null; // (light: the mist is a pale blood-rose pall laid over the picture)
+    const lay = (img, a) => { if (!L) { K.put(ctx, img, W, H, a); return; } ctx.globalAlpha = a; ctx.drawImage(img, 0, 0, W, H); ctx.globalAlpha = 1; }; // (light: laid straight over the sky, no hole cut first)
     ctx.save(); ctx.translate(0, -V.oy);
+    if (L) ctx.drawImage(S.sky, 0, 0, W, H);
 
     // lightning: timing first, everything else reacts to it
     if (!V.pv && t >= st.next) {
@@ -170,54 +183,55 @@
     if (!L) for (const s of st.stars) { s.ph += 0.03; ctx.fillStyle = `rgba(255,214,214,${0.12 + 0.2 * Math.sin(s.ph) ** 2})`; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 7); ctx.fill(); }
 
     // the blood moon, and whatever crosses it
-    K.glow(ctx, mx, my, mr * 3.6, L ? [[0, 'rgba(220,70,56,0.2)'], [0.4, 'rgba(210,60,50,0.07)'], [1, 'rgba(210,60,50,0)']] : [[0, 'rgba(255,74,48,0.28)'], [0.35, 'rgba(214,44,36,0.11)'], [1, 'rgba(200,30,30,0)']]);
-    ctx.globalAlpha = L ? 0.62 : 0.78; ctx.drawImage(S.moon, mx - S.ms / 2, my - S.ms / 2, S.ms, S.ms); ctx.globalAlpha = 1;
+    K.glow(ctx, mx, my, mr * 3.6, L ? [[0, 'rgba(226,44,36,0.42)'], [0.4, 'rgba(214,40,40,0.16)'], [1, 'rgba(210,40,40,0)']] : [[0, 'rgba(255,74,48,0.28)'], [0.35, 'rgba(214,44,36,0.11)'], [1, 'rgba(200,30,30,0)']]);
+    ctx.globalAlpha = L ? 0.95 : 0.78; ctx.drawImage(S.moon, mx - S.ms / 2, my - S.ms / 2, S.ms, S.ms); ctx.globalAlpha = 1;
     if (!st.dragon && !V.pv && --st.dragonWait <= 0) st.dragon = { x: W + u * 0.3, y: my + (Math.random() - 0.5) * mr * 0.8, ph: 0 };
     if (st.dragon) {
       const d = st.dragon;
       d.x -= 1.5 * (u / 700); d.ph += 0.09; d.y += Math.sin(d.ph * 0.5) * 0.3;
-      ctx.fillStyle = inkA(L ? 0.6 : 0.92); dragon(ctx, d.x, d.y, u * 0.045, Math.sin(d.ph));
+      ctx.fillStyle = inkA(L ? 0.94 : 0.92); dragon(ctx, d.x, d.y, u * 0.045, Math.sin(d.ph));
       if (d.x < -u * 0.3) { st.dragon = null; st.dragonWait = 1500 + Math.random() * 1500; }
     }
-    K.band(ctx, K.tint(cloud, L ? '#6c6478' : '#0a0306'), W, my - u * 0.3, u * 0.44, u * 1.8, t * 0.3, L ? 0.14 : 0.62);
+    K.band(ctx, K.tint(cloud, L ? '#3e2a4e' : '#0a0306'), W, my - u * 0.3, u * 0.44, u * 1.8, t * 0.3, L ? 0.5 : 0.62);
     if (!L) K.band(ctx, K.tint(cloud, '#b8323a'), W, my - u * 0.31, u * 0.44, u * 1.8, t * 0.3, 0.07);
-    K.put(ctx, S.back, W, H, L ? 0.2 : 0.5);
+    else K.band(ctx, K.tint(cloud, '#c0283a'), W, my - u * 0.31, u * 0.44, u * 1.8, t * 0.3, 0.2);
+    lay(S.back, L ? 1 : 0.5);
 
     // the storm turning over the spire
     const vs = u * 1.05;
     ctx.save(); ctx.translate(vx, vy); ctx.scale(1, 0.3); ctx.rotate(t * 0.006);
-    ctx.globalAlpha = Math.min(1, (L ? 0.26 : 0.36) * (1 + fl));
-    ctx.drawImage(K.tint(vortexTex(), L ? '#7a5a96' : '#8c3a8e'), -vs / 2, -vs / 2, vs, vs);
+    ctx.globalAlpha = Math.min(1, (L ? 0.55 : 0.36) * (1 + fl));
+    ctx.drawImage(K.tint(vortexTex(), L ? '#56307e' : '#8c3a8e'), -vs / 2, -vs / 2, vs, vs);
     ctx.restore(); ctx.globalAlpha = 1;
-    K.glow(ctx, vx, vy, u * 0.5, [[0, `rgba(${L ? '140,96,220' : '190,120,255'},${(L ? 0.1 : 0.12) + fl * 0.3})`], [1, 'rgba(170,110,255,0)']], 1, 0.5);
+    K.glow(ctx, vx, vy, u * 0.5, [[0, `rgba(${L ? '128,60,230' : '190,120,255'},${(L ? 0.2 : 0.12) + fl * (L ? 0.4 : 0.3)})`], [1, 'rgba(170,110,255,0)']], 1, 0.5);
 
-    K.put(ctx, S.mid, W, H, L ? 0.5 : 0.9);
-    if (fl > 0.02) { ctx.globalAlpha = Math.min(1, fl * (L ? 0.7 : 0.9)); ctx.drawImage(S.rim, 0, 0, W, H); }
+    lay(S.mid, L ? 1 : 0.9);
+    if (fl > 0.02) { ctx.globalAlpha = Math.min(1, fl * (L ? 1 : 0.9)); ctx.drawImage(S.rim, 0, 0, W, H); }
     ctx.globalAlpha = 1;
 
     // lights in the windows, the gate, torches along the causeway
     for (const wn of S.wins) {
       const a = 0.45 + 0.4 * Math.sin(t * wn.sp + wn.ph);
       if (a < 0.2) continue;
-      ctx.fillStyle = L ? `rgba(206,92,40,${a})` : `rgba(255,146,60,${a * 0.9})`;
+      ctx.fillStyle = L ? `rgba(244,112,20,${Math.min(1, a * 1.25)})` : `rgba(255,146,60,${a * 0.9})`;
       ctx.beginPath();
       if (wn.round) ctx.arc(wn.x, wn.y, wn.w / 2, 0, 7);
       else { ctx.moveTo(wn.x - wn.w / 2, wn.y + wn.h / 2); ctx.lineTo(wn.x - wn.w / 2, wn.y - wn.h * 0.2); ctx.lineTo(wn.x, wn.y - wn.h / 2); ctx.lineTo(wn.x + wn.w / 2, wn.y - wn.h * 0.2); ctx.lineTo(wn.x + wn.w / 2, wn.y + wn.h / 2); ctx.closePath(); }
       ctx.fill();
     }
     const gt = S.gate, ga = 0.5 + 0.2 * Math.sin(t * 0.05);
-    ctx.fillStyle = L ? `rgba(200,50,40,${ga})` : `rgba(255,70,40,${ga})`;
+    ctx.fillStyle = L ? `rgba(226,40,24,${Math.min(1, ga * 1.4)})` : `rgba(255,70,40,${ga})`;
     ctx.beginPath(); ctx.moveTo(gt.x - gt.w / 2, gt.y + gt.h / 2); ctx.lineTo(gt.x - gt.w / 2, gt.y - gt.h * 0.1); ctx.arc(gt.x, gt.y - gt.h * 0.1, gt.w / 2, Math.PI, 0); ctx.lineTo(gt.x + gt.w / 2, gt.y + gt.h / 2); ctx.closePath(); ctx.fill();
     for (const [tx, ty] of S.torches) {
       const a = 0.6 + 0.4 * Math.sin(t * 0.3 + tx);
-      K.glow(ctx, tx, ty, u * 0.018, [[0, `rgba(255,170,70,${(L ? 0.7 : 0.55) * a})`], [1, 'rgba(255,120,40,0)']]);
+      K.glow(ctx, tx, ty, u * 0.018, L ? [[0, `rgba(250,130,30,${a})`], [1, 'rgba(240,90,20,0)']] : [[0, `rgba(255,170,70,${0.55 * a})`], [1, 'rgba(255,120,40,0)']]);
     }
 
     // the bolt
     if (st.bolt && age >= 0 && age < 12) {
       ctx.save();
-      ctx.strokeStyle = L ? `rgba(110,70,210,${1 - age / 12})` : `rgba(238,224,255,${1 - age / 12})`;
-      ctx.shadowColor = 'rgba(190,140,255,0.9)'; ctx.shadowBlur = u * 0.02; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.strokeStyle = L ? `rgba(250,246,255,${1 - age / 12})` : `rgba(238,224,255,${1 - age / 12})`;
+      ctx.shadowColor = L ? 'rgba(112,40,240,0.95)' : 'rgba(190,140,255,0.9)'; ctx.shadowBlur = u * 0.02; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
       st.bolt.forEach((pts, i) => { ctx.lineWidth = Math.max(1, u * (i ? 0.0016 : 0.003)); ctx.beginPath(); pts.forEach(([x, y], k) => (k ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke(); });
       ctx.restore();
     }
@@ -228,13 +242,16 @@
       const n = 6 + ((Math.random() * 7) | 0), dir = Math.random() < 0.5 ? -1 : 1;
       for (let i = 0; i < n; i++) st.bats.push({ x: cx + (Math.random() - 0.5) * u * 0.2, y: y0 - u * (0.15 + Math.random() * 0.2), vx: dir * (1 + Math.random() * 1.4) * (u / 600), vy: -(0.3 + Math.random() * 0.9) * (u / 600), ph: Math.random() * 6, s: u * (0.007 + Math.random() * 0.007) });
     }
-    ctx.fillStyle = inkA(L ? 0.6 : 0.95);
+    ctx.fillStyle = inkA(L ? 0.92 : 0.95);
     for (const q of st.bats) { q.ph += 0.55; q.x += q.vx; q.y += q.vy + Math.sin(q.ph * 0.31) * 0.5; K.bat(ctx, q.x, q.y, q.s, Math.sin(q.ph)); }
     st.bats = st.bats.filter((q) => q.x > -40 && q.x < W + 40 && q.y > -40);
 
-    K.mist(ctx, fogT, W, y0 + u * 0.01, H - y0 + u * 0.04, u * 1.5, t * 0.35, L ? 0.7 : 0.2);
-    K.put(ctx, S.front, W, H, L ? 0.5 : 0.94);
-    K.mist(ctx, fogT, W, H - u * 0.16, u * 0.2, u * 1.1, -t * 0.5 + 300, L ? 0.5 : 0.14);
+    const fy = y0 + u * (L ? 0.05 : 0.01); // (light: the crag stays solid under the castle and goes into the mist below it)
+    if (L) K.band(ctx, fogR, W, fy, H - fy + u * 0.04, u * 1.5, t * 0.35, 0.72);
+    else K.mist(ctx, fogT, W, fy, H - y0 + u * 0.04, u * 1.5, t * 0.35, 0.2);
+    lay(S.front, L ? 1 : 0.94);
+    if (L) K.band(ctx, fogR, W, H - u * 0.16, u * 0.2, u * 1.1, -t * 0.5 + 300, 0.55);
+    else K.mist(ctx, fogT, W, H - u * 0.16, u * 0.2, u * 1.1, -t * 0.5 + 300, 0.14);
     ctx.restore();
   };
 })();

@@ -18,6 +18,15 @@
   const mix = (c, d, k) => [Math.round(c[0] + (d[0] - c[0]) * k), Math.round(c[1] + (d[1] - c[1]) * k), Math.round(c[2] + (d[2] - c[2]) * k)];
   const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${Math.max(0, Math.min(1, a))})`;
   const accents = () => (typeof fxColors === 'function' ? fxColors() : [[143, 115, 255], [194, 102, 232], [255, 138, 91]]);
+  /** On a light page: the same hue as a vivid ink (saturation at least s0, lightness l), not a greyed mix toward black. */
+  const deep = (c, l, s0 = 0.8) => {
+    const r = c[0] / 255, g = c[1] / 255, b = c[2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+    const hh = !d ? 0 : mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    const s = d ? Math.max(s0, d / (1 - Math.abs(mx + mn - 1))) : 0, q = (1 - Math.abs(2 * l - 1)) * Math.min(1, s), x = q * (1 - Math.abs((hh % 2) - 1)), m = l - q / 2;
+    const [R, G, B] = hh < 1 ? [q, x, 0] : hh < 2 ? [x, q, 0] : hh < 3 ? [0, q, x] : hh < 4 ? [0, x, q] : hh < 5 ? [x, 0, q] : [q, 0, x];
+    return [Math.round((R + m) * 255), Math.round((G + m) * 255), Math.round((B + m) * 255)];
+  };
+  const LIGHT_AL = [2.2, 1.85, 1.55, 2.1]; // on a light page each depth is inked this much stronger (thin ink vanishes on white, light does not)
   const WARM = 250; // frames run at a build (longer than any glyph lives)
   const RND = Math.random, pick = (a) => a[(RND() * a.length) | 0];
   const FONT = "'Cascadia Mono', 'Cascadia Code', Consolas, 'D2Coding', Menlo, monospace";
@@ -81,11 +90,11 @@
       return o;
     };
     const base = white(spec.blur), bloom = white(spec.blur + Math.max(1.6, fs * 0.16));
-    const tones = (c) => (L ? [mix(c, INK, 0.5), mix(c, INK, 0.32), mix(c, INK, 0.12)] : [mix(c, WHITE, 0.8), mix(c, WHITE, 0.36), c]);
+    const tones = (c) => (L ? [mix(deep(c, 0.3), INK, 0.35), deep(c, 0.33), deep(c, 0.42)] : [mix(c, WHITE, 0.8), mix(c, WHITE, 0.36), c]); // light: the head darkest, the trail settling to the hue
     return {
       cw, ch, per, pad, w: cw / dpr, h: ch / dpr, // a cell in css px (padding included)
       img: cols.map((c) => tones(c).map((tc) => tint(base, tc))),
-      bloom: cols.map((c) => tint(bloom, L ? mix(c, WHITE, 0.1) : mix(c, WHITE, 0.35))),
+      bloom: cols.map((c) => tint(bloom, L ? deep(c, 0.6) : mix(c, WHITE, 0.35))),
     };
   }
   function glowSpr(c, L) {
@@ -143,7 +152,7 @@
 
   function build(w, h, dpr, L, cols, pv) {
     const s = pv ? 0.52 : Math.max(0.8, Math.min(1.3, Math.min(w, h * 1.6) / 1200));
-    const S = { geo: `${w}x${h}@${dpr}`, w, h, pv, s, vs: pv ? 0.5 : s, t: 0, streams: [], layers: [], glitch: null, nextGlitch: 200 + RND() * 200, glow: cols.map((c) => glowSpr(L ? mix(c, WHITE, 0.15) : c, L)) };
+    const S = { geo: `${w}x${h}@${dpr}`, w, h, pv, s, vs: pv ? 0.5 : s, t: 0, streams: [], layers: [], glitch: null, nextGlitch: 200 + RND() * 200, glow: cols.map((c) => glowSpr(L ? deep(c, 0.58) : c, L)) };
     LAYERS.forEach((sp, li) => {
       if (pv && li === 3) return;
       const A = atlases(sp, s, dpr, cols, L), fs = sp.fs * s, lh = Math.round(fs * 1.16 * 10) / 10, pitch = fs * 0.72 * sp.pitch;
@@ -181,7 +190,7 @@
     ctx.globalCompositeOperation = L ? 'source-over' : 'lighter';
     for (let li = 0; li < S.layers.length; li++) {
       const D = S.layers[li], A = D.A, sp = D.spec, lh = D.lh, aw = A.w, ah = A.h, cw = A.cw, ch = A.ch, per = A.per;
-      const strength = sp.al * (L ? 1.05 : 1);
+      const strength = sp.al * (L ? LIGHT_AL[li] : 1), fall = L ? 0.8 : 1.25; // (light: the trail also fades a little later)
       for (let i = 0; i < S.streams.length; i++) {
         const st = S.streams[i];
         if (st.li !== li) continue;
@@ -192,7 +201,8 @@
         const x = Math.round((st.x - aw / 2) * dpr) / dpr;
         for (let k = 0; k < st.cells.length; k++) {
           const c = st.cells[k], age = (T - c.b) / st.life;
-          let a = Math.pow(1 - age, 1.25) * strength * st.k * (c.c === 3 ? 0.75 : 1) * (age < 0.05 ? 1.25 : 1);
+          let a = Math.pow(1 - age, fall) * strength * st.k * (c.c === 3 ? 0.75 : 1) * (age < 0.05 ? 1.25 : 1);
+          if (L && a > 1) a = 1;
           if (c.m && T - c.m < 5) a = Math.min(1, a * 1.8);
           if (a < 0.012) continue;
           const tone = age < 0.07 ? 0 : age < 0.26 ? 1 : 2, hue = c.c === 1 ? 1 : c.c === 2 ? 2 : st.hue;

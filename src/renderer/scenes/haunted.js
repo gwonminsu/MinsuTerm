@@ -60,7 +60,14 @@
     const hz = H * 0.76;
     const [far, f] = K.layer(W, H, bg.dpr), [mid, m] = K.layer(W, H, bg.dpr), [near, n] = K.layer(W, H, bg.dpr);
     const ink = L ? '#262a34' : '#010303';
-    for (const c of [f, m, n]) { c.strokeStyle = ink; c.fillStyle = ink; }
+    const inks = L ? ['#7fa39d', '#35605c', '#112b2c'] : [ink, ink, ink]; // (light: cold green slate, paler with distance in the mist)
+    [f, m, n].forEach((c, i) => { c.strokeStyle = inks[i]; c.fillStyle = inks[i]; });
+    let sky = null;
+    if (L) { // (light: a pale, misty dusk sky of its own, brightest low down where the fog lies, not the bare page)
+      const [c, x] = K.layer(W, H, bg.dpr), g = x.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, '#8aa4a0'); g.addColorStop(0.42, '#b4c8c3'); g.addColorStop(hz / H, '#dde7e2'); g.addColorStop(1, '#c0d0cb');
+      x.fillStyle = g; x.fillRect(0, 0, W, H); sky = c;
+    }
     const bare = { wander: 0.5, spread: 0.75, twig: 0.35, curl: 0.1 };
 
     // far: a wall of thin trunks lost in the fog
@@ -138,7 +145,7 @@
     r.globalCompositeOperation = 'destination-out'; r.drawImage(near, -Math.max(1.2, u * 0.0028), u * 0.001, W, H);
     r.globalCompositeOperation = 'source-in'; r.fillStyle = '#cfe0da'; r.fillRect(0, 0, W, H);
     const perchA = limb(0.3), ridgeTop = [hx - 0.4 * k, hb - 19.5 * k];
-    return { far, mid, near, rim, hz, swing: limb(0.63), wins, hx, perches: [[perchA[0], perchA[1] - u * 0.008], stones[0] || [W * 0.5, hz], [ridgeTop[0] + k, ridgeTop[1] + k * 0.9]] };
+    return { sky, far, mid, near, rim, hz, swing: limb(0.63), wins, hx, perches: [[perchA[0], perchA[1] - u * 0.008], stones[0] || [W * 0.5, hz], [ridgeTop[0] + k, ridgeTop[1] + k * 0.9]] };
   }
 
   window.drawHaunted = function (bg, ctx, w, h, t) {
@@ -150,30 +157,35 @@
         crows: S.perches.map((p, i) => ({ px: p[0], py: p[1], x: p[0], y: p[1], dir: i % 2 ? -1 : 1, state: 'sit', ph: Math.random() * 6, timer: 0, vx: 0, vy: 0 })) };
     }
     const hz = S.hz, mx = W * 0.73, my = H * (V.pv ? 0.36 : 0.19), mr = u * 0.058;
-    const inkN = L ? 'rgba(38,42,52,0.34)' : 'rgba(1,3,3,0.82)';
+    const inkN = L ? 'rgba(14,34,36,0.88)' : 'rgba(1,3,3,0.82)';
     const fogT = K.tint(K.noiseTex('fog6', 512, 128, { px: 6, py: 2, oct: 4, lo: 0.3, hi: 0.78, env: 'band', seed: 5 }), L ? '#ffffff' : '#b7c9c3');
-    const cloudT = K.tint(K.noiseTex('cloud5', 512, 128, { px: 5, py: 2, oct: 5, lo: 0.4, hi: 0.72, warp: 1.1, env: 'band', seed: 9 }), L ? '#7d848c' : '#020404');
+    const cloudT = K.tint(K.noiseTex('cloud5', 512, 128, { px: 5, py: 2, oct: 5, lo: 0.4, hi: 0.72, warp: 1.1, env: 'band', seed: 9 }), L ? '#3e6462' : '#020404');
+    // light: the mist is a pale green-grey pall laid over the picture
+    const fogP = L ? K.tint(K.noiseTex('fog6', 512, 128, { px: 6, py: 2, oct: 4, lo: 0.3, hi: 0.78, env: 'band', seed: 5 }), '#e4ede9') : null;
+    const lay = (img, a) => { if (!L) { K.put(ctx, img, W, H, a); return; } ctx.globalAlpha = a; ctx.drawImage(img, 0, 0, W, H); ctx.globalAlpha = 1; }; // (light: laid straight over the sky, no hole cut first)
     ctx.save(); ctx.translate(0, -V.oy);
+    if (L) ctx.drawImage(S.sky, 0, 0, W, H);
 
     // moonlight: the halo, and a pale band of lit fog along the ground (what the trees stand out against)
     if (!L) {
       K.glow(ctx, mx, my, mr * 7, [[0, 'rgba(196,214,208,0.2)'], [0.3, 'rgba(170,192,186,0.07)'], [1, 'rgba(170,192,186,0)']]);
       K.glow(ctx, W * 0.5, hz, W * 0.62, [[0, 'rgba(150,172,166,0.22)'], [0.6, 'rgba(150,172,166,0.07)'], [1, 'rgba(150,172,166,0)']], 1, (u * 0.34) / (W * 0.62));
     }
-    ctx.fillStyle = L ? 'rgba(150,160,172,0.24)' : 'rgba(214,226,220,0.78)';
+    ctx.fillStyle = L ? 'rgba(238,244,241,0.92)' : 'rgba(214,226,220,0.78)';
     ctx.beginPath(); ctx.arc(mx, my, mr, 0, 7); ctx.fill();
-    ctx.fillStyle = L ? 'rgba(120,130,144,0.2)' : 'rgba(120,138,134,0.36)';
+    ctx.fillStyle = L ? 'rgba(140,170,164,0.45)' : 'rgba(120,138,134,0.36)';
     for (const [dx, dy, r] of [[-0.32, -0.2, 0.24], [0.26, 0.16, 0.17], [-0.06, 0.4, 0.13], [0.3, -0.38, 0.1]]) { ctx.beginPath(); ctx.arc(mx + dx * mr, my + dy * mr, r * mr, 0, 7); ctx.fill(); }
-    K.band(ctx, cloudT, W, my - u * 0.17, u * 0.36, u * 1.7, t * 0.22, L ? 0.13 : 0.7);
+    K.band(ctx, cloudT, W, my - u * 0.17, u * 0.36, u * 1.7, t * 0.22, L ? 0.42 : 0.7);
 
-    K.put(ctx, S.far, W, H, L ? 0.11 : 0.42);
-    K.mist(ctx, fogT, W, hz - u * 0.24, u * 0.36, u * 1.9, t * 0.3, L ? 0.7 : 0.14);
+    lay(S.far, L ? 1 : 0.42);
+    if (L) K.band(ctx, fogP, W, hz - u * 0.24, u * 0.36, u * 1.9, t * 0.3, 0.72);
+    else K.mist(ctx, fogT, W, hz - u * 0.24, u * 0.36, u * 1.9, t * 0.3, 0.14);
 
     // a will-o'-the-wisp wandering between the far trunks
     const wk = Math.max(0, Math.sin(t * 0.006)) ** 2;
     if (wk > 0.02) {
       const wx = W * (0.5 + 0.32 * Math.sin(t * 0.0031)), wy = hz - u * 0.04 + Math.sin(t * 0.017) * u * 0.02;
-      K.glow(ctx, wx, wy, u * 0.035, [[0, `rgba(170,232,222,${0.55 * wk})`], [0.3, `rgba(120,210,200,${0.18 * wk})`], [1, 'rgba(120,210,200,0)']]);
+      K.glow(ctx, wx, wy, u * 0.035, L ? [[0, `rgba(24,176,150,${0.8 * wk})`], [0.3, `rgba(30,170,150,${0.3 * wk})`], [1, 'rgba(30,170,150,0)']] : [[0, `rgba(170,232,222,${0.55 * wk})`], [0.3, `rgba(120,210,200,${0.18 * wk})`], [1, 'rgba(120,210,200,0)']]);
     }
 
     // the watcher comes in episodes of a few beats. Between beats the light fails for an instant —
@@ -200,14 +212,14 @@
     const drawFig = (sg) => {
       if (!fig || fig.sg !== sg || fa <= 0) return;
       const [sz, base, al] = [[u * 0.085, hz + u * 0.012, 0.55], [u * 0.145, hz + u * 0.05, 0.82], [u * 0.3, hz + u * 0.14, 0.94], [u * 0.78, H + u * 0.5, 0.94]][sg];
-      figure(ctx, fig.x, base, sz, L ? `rgba(30,33,42,${al * fa})` : `rgba(0,0,0,${al * fa})`, sg >= 1 ? (L ? `rgba(255,255,255,${fa})` : `rgba(226,236,230,${fa})`) : null);
+      figure(ctx, fig.x, base, sz, L ? `rgba(18,26,32,${Math.min(1, al * 1.06) * fa})` : `rgba(0,0,0,${al * fa})`, sg >= 1 ? (L ? `rgba(255,255,255,${fa})` : `rgba(226,236,230,${fa})`) : null);
     };
     drawFig(0);
 
     // the house: one window still lit, faltering; the dead ones catch a little moonlight; now and then someone crosses the room
     const wf = Math.max(0.15, 0.6 + 0.25 * Math.sin(t * 0.21) * Math.sin(t * 0.043) - (Math.random() < 0.04 ? 0.3 : 0));
     for (const wn of S.wins) {
-      ctx.fillStyle = wn.lit ? (L ? `rgba(206,146,44,${0.7 * wf * wn.lit})` : `rgba(255,190,96,${0.62 * wf * wn.lit})`) : (L ? 'rgba(255,255,255,0)' : 'rgba(150,172,168,0.16)');
+      ctx.fillStyle = wn.lit ? (L ? `rgba(236,146,28,${Math.min(1, 1.25 * wf) * wn.lit})` : `rgba(255,190,96,${0.62 * wf * wn.lit})`) : (L ? 'rgba(255,255,255,0)' : 'rgba(150,172,168,0.16)');
       ctx.fillRect(wn.x - wn.w / 2, wn.y - wn.h / 2, wn.w, wn.h);
     }
     const w0 = S.wins[0];
@@ -219,8 +231,9 @@
       ctx.fillRect(w0.x - w0.w / 2 + w0.w * (p * 1.5 - 0.35), w0.y - w0.h * 0.3, w0.w * 0.32, w0.h);
       ctx.restore();
     } else if (!V.pv && Math.random() < 0.0012) st.winFig = 90;
-    K.put(ctx, S.mid, W, H, L ? 0.22 : 0.62);
+    lay(S.mid, L ? 1 : 0.62);
     if (!L) K.glow(ctx, w0.x, w0.y, u * 0.04, [[0, `rgba(255,180,80,${0.14 * wf})`], [1, 'rgba(255,180,80,0)']]);
+    else K.glow(ctx, w0.x, w0.y, u * 0.04, [[0, `rgba(240,150,40,${0.3 * wf})`], [1, 'rgba(240,150,40,0)']]);
 
     // eyes opening in the dark
     const eye = (delay) => st.eyes.push({ x: ((x) => (Math.abs(x - S.hx) < u * 0.16 ? x + u * 0.34 : x))(W * (0.04 + Math.random() * 0.92)), y: hz - u * 0.17 + Math.random() * u * 0.2, s: u * (0.0045 + Math.random() * 0.004), life: -delay, dur: 200 + Math.random() * 260, bl: 60 + Math.random() * 120 });
@@ -231,16 +244,17 @@
       e.life++;
       if (e.life < 0) continue;
       const k = e.life / e.dur, a = Math.min(1, k * 8, (1 - k) * 8), blink = e.life % e.bl < 5 ? 0.08 : 1;
-      ctx.fillStyle = L ? `rgba(170,20,16,${0.85 * a * blink})` : `rgba(255,52,36,${0.9 * a * blink})`;
-      if (!L) { ctx.shadowColor = 'rgba(255,30,10,0.9)'; ctx.shadowBlur = e.s * 5; }
+      ctx.fillStyle = L ? `rgba(222,18,14,${a * blink})` : `rgba(255,52,36,${0.9 * a * blink})`;
+      if (!L) { ctx.shadowColor = 'rgba(255,30,10,0.9)'; ctx.shadowBlur = e.s * 5; } else { ctx.shadowColor = 'rgba(214,20,10,0.75)'; ctx.shadowBlur = e.s * 4; }
       for (const d of [-1, 1]) { ctx.beginPath(); ctx.ellipse(e.x + d * e.s * 2.3, e.y, e.s, e.s * 0.62, d * 0.25, 0, 7); ctx.fill(); }
       ctx.shadowBlur = 0;
     }
     st.eyes = st.eyes.filter((e) => e.life < e.dur);
 
     drawFig(1);
-    K.mist(ctx, fogT, W, hz - u * 0.1, u * 0.3, u * 1.5, -t * 0.42 + 500, L ? 0.75 : 0.17);
-    K.put(ctx, S.near, W, H, L ? 0.32 : 0.8);
+    if (L) K.band(ctx, fogP, W, hz - u * 0.1, u * 0.3, u * 1.5, -t * 0.42 + 500, 0.66);
+    else K.mist(ctx, fogT, W, hz - u * 0.1, u * 0.3, u * 1.5, -t * 0.42 + 500, 0.17);
+    lay(S.near, L ? 1 : 0.8);
     if (!L) { ctx.globalAlpha = 0.14; ctx.drawImage(S.rim, 0, 0, W, H); }
     ctx.globalAlpha = 1;
 
@@ -269,12 +283,17 @@
     }
 
     drawFig(2); drawFig(3);
-    K.mist(ctx, fogT, W, hz + u * 0.02, u * 0.28, u * 1.2, t * 0.7 + 900, L ? 0.5 : 0.14);
+    if (L) K.band(ctx, fogP, W, hz + u * 0.02, u * 0.28, u * 1.2, t * 0.7 + 900, 0.55);
+    else K.mist(ctx, fogT, W, hz + u * 0.02, u * 0.28, u * 1.2, t * 0.7 + 900, 0.14);
 
     if (!V.pv) { // the dark closing in at the edges, and a light that fails for a moment
       if (!L) {
         const vg = ctx.createRadialGradient(W / 2, H / 2, u * 0.4, W / 2, H / 2, Math.max(W, H) * 0.78);
         vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.38)');
+        ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+      } else { // (on a light page a cold green-grey gloom at the edges)
+        const vg = ctx.createRadialGradient(W / 2, H / 2, u * 0.4, W / 2, H / 2, Math.max(W, H) * 0.78);
+        vg.addColorStop(0, 'rgba(40,96,92,0)'); vg.addColorStop(1, 'rgba(40,96,92,0.34)');
         ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
       }
       if (st.flick > 0) { ctx.fillStyle = L ? `rgba(70,74,86,${0.3 * st.flick})` : `rgba(0,0,0,${0.5 * st.flick})`; ctx.fillRect(0, 0, W, H); st.flick -= 0.13; }

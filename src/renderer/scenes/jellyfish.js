@@ -2,7 +2,8 @@
 /*
  * 해파리: jellyfish drifting up through the dark. Each one pulses: the bell closes and pushes it along, then opens
  * again while it coasts. Four frilled oral arms and a fringe of fine tentacles trail behind and lag in the turns.
- * Drawn in the theme's accent colours over the theme's own background; a nearer bell hides what is behind it.
+ * Drawn in the theme's accent colours; a nearer bell hides what is behind it. The water is laid behind them: on a
+ * dark page deep night water, faint moonlight shafts from the surface; on a light page sea blue, sunlight slanting down.
  */
 (function () {
   const K = window.SceneKit;
@@ -17,6 +18,48 @@
     if (move) c.moveTo(pts[0][0], pts[0][1]); else c.lineTo(pts[0][0], pts[0][1]);
     for (let i = 1; i < pts.length - 1; i++) c.quadraticCurveTo(pts[i][0], pts[i][1], (pts[i][0] + pts[i + 1][0]) / 2, (pts[i][1] + pts[i + 1][1]) / 2);
     c.lineTo(pts[pts.length - 1][0], pts[pts.length - 1][1]);
+  }
+
+  /** A ray of light from the surface (sunlight, or moonlight at night): a soft wedge, widening and fading as it goes down, streaked. */
+  function raySpr() {
+    if (K.cache.has('jfRay')) return K.cache.get('jfRay');
+    const SW = 64, SH = 256, c = K.mk(SW, SH), x = c.getContext('2d'), img = x.createImageData(SW, SH), d = img.data, f = K.fbm(31, 6, 2, 3);
+    for (let j = 0; j < SH; j++) {
+      const v = (j + 0.5) / SH, half = 0.35 + 0.65 * v, fall = Math.pow(1 - v, 1.3) * Math.min(1, 0.3 + v * 8);
+      for (let i = 0; i < SW; i++) {
+        const u = (((i + 0.5) / SW) * 2 - 1) / half;
+        if (u <= -1 || u >= 1) continue;
+        const o = (j * SW + i) * 4; d[o] = 236; d[o + 1] = 250; d[o + 2] = 255; d[o + 3] = Math.round(255 * (1 - u * u) ** 2 * (0.45 + 0.55 * f((u + 1) * 3, v * 2)) * fall);
+      }
+    }
+    x.putImageData(img, 0, 0);
+    c.__k = 'jfRay';
+    K.cache.set('jfRay', c);
+    return c;
+  }
+  /** The water, laid behind the jellyfish, and the light falling into it from the surface (L: a light page). */
+  function water(ctx, st, w, h, t, pv, L) {
+    if (!st.water || st.waterL !== L) { // (the state outlives a light / dark switch: the water follows it)
+      const g = ctx.createLinearGradient(0, 0, 0, h);
+      if (L) { g.addColorStop(0, 'rgba(118,204,240,0.36)'); g.addColorStop(0.4, 'rgba(64,168,226,0.44)'); g.addColorStop(1, 'rgba(30,116,194,0.58)'); }
+      else { g.addColorStop(0, 'rgba(22,70,118,0.28)'); g.addColorStop(0.4, 'rgba(10,42,86,0.32)'); g.addColorStop(1, 'rgba(2,12,34,0.42)'); } // night: deep water, a little moonlight near the surface
+      st.water = g; st.waterL = L;
+      const R = K.rng(523), xs = pv ? [0.35, 0.75] : [0.16, 0.42, 0.66, 0.88];
+      st.rays = xs.map((x) => ({ x: x + (R() - 0.5) * 0.06, w: w * (pv ? 0.2 : 0.08 + R() * 0.07), len: h * (0.75 + R() * 0.3), tilt: 0.2 + (R() - 0.5) * 0.06, a: 0.4 + R() * 0.25, ph: R() * TAU, sp: 0.004 + R() * 0.006, sw: 0.0013 + R() * 0.0015 }));
+    }
+    ctx.save();
+    ctx.globalCompositeOperation = 'destination-over'; // behind the jellyfish: the rays, then the water behind them
+    const spr = L ? raySpr() : K.tint(raySpr(), '#cfe2ff'), k = L ? 1 : 0.2; // (moonlight: faint and cool)
+    for (const r of st.rays) {
+      ctx.save();
+      ctx.translate(r.x * w + Math.sin(t * r.sw * 0.7 + r.ph) * w * 0.015, -h * 0.02); ctx.rotate(r.tilt + 0.025 * Math.sin(t * r.sw + r.ph * 2));
+      ctx.globalAlpha = k * r.a * (0.6 + 0.4 * Math.sin(t * r.sp + r.ph));
+      ctx.drawImage(spr, -r.w / 2, 0, r.w, r.len);
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = st.water; ctx.fillRect(0, 0, w, h);
+    ctx.restore();
   }
 
   function spawn(W, H, unit, pv, i, n, anywhere) {
@@ -43,12 +86,12 @@
     ctx.save(); ctx.translate(j.x, j.y); ctx.rotate(j.th);
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
 
-    K.glow(ctx, 0, -bh * 0.4, R * 2.7, [[0, rgba(col, (L ? 0.07 : 0.13) * far)], [1, rgba(col, 0)]]);
+    K.glow(ctx, 0, -bh * 0.4, R * 2.7, [[0, rgba(col, (L ? 0.12 : 0.13) * far)], [1, rgba(col, 0)]]);
 
     // the fringe of fine tentacles: they billow while it coasts and straighten when it pushes
     const tl = R * j.tl * (0.9 + 0.1 * coast), ns = pv ? 5 : 9;
     const tg = ctx.createLinearGradient(0, 0, 0, tl);
-    tg.addColorStop(0, rgba(deep, (L ? 0.5 : 0.36) * far)); tg.addColorStop(0.7, rgba(deep, (L ? 0.24 : 0.16) * far)); tg.addColorStop(1, rgba(deep, 0));
+    tg.addColorStop(0, rgba(deep, (L ? 0.72 : 0.36) * far)); tg.addColorStop(0.7, rgba(deep, (L ? 0.38 : 0.16) * far)); tg.addColorStop(1, rgba(deep, 0));
     ctx.strokeStyle = tg; ctx.lineWidth = lw;
     ctx.beginPath();
     for (let k = 0; k < j.tent; k++) {
@@ -73,8 +116,8 @@
         lf.push([cx - wv, y]); rt.push([cx + wv * (1 + 0.45 * Math.sin(i * 2.6 + sd)), y]);
       }
       ctx.beginPath(); through(ctx, lf, true); through(ctx, rt.reverse(), false); ctx.closePath();
-      ctx.fillStyle = a(L ? 0.2 : 0.17); ctx.fill();
-      ctx.strokeStyle = a(L ? 0.34 : 0.26); ctx.lineWidth = lw * 0.8; ctx.stroke();
+      ctx.fillStyle = a(L ? 0.42 : 0.17); ctx.fill();
+      ctx.strokeStyle = L ? rgba(deep, 0.55 * far) : a(0.26); ctx.lineWidth = lw * 0.8; ctx.stroke();
     }
 
     // the bell: a dome over a scalloped rim
@@ -89,25 +132,25 @@
     bell.closePath();
     ctx.save(); ctx.globalCompositeOperation = 'destination-out'; ctx.fillStyle = 'rgba(0,0,0,0.92)'; ctx.fill(bell); ctx.restore(); // it hides what is behind it
     const bf = ctx.createRadialGradient(0, -bh * 0.5, bw * 0.05, 0, -bh * 0.35, bw * 1.15);
-    bf.addColorStop(0, rgba(pale, (L ? 0.36 : 0.42) * far)); bf.addColorStop(0.55, a(L ? 0.25 : 0.23)); bf.addColorStop(1, a(L ? 0.17 : 0.11));
+    bf.addColorStop(0, rgba(pale, (L ? 0.64 : 0.42) * far)); bf.addColorStop(0.55, a(L ? 0.55 : 0.23)); bf.addColorStop(1, a(L ? 0.45 : 0.11));
     ctx.fillStyle = bf; ctx.fill(bell);
 
     ctx.save(); ctx.clip(bell); // what shows through it
-    ctx.strokeStyle = a(L ? 0.3 : 0.24); ctx.lineWidth = lw;
+    ctx.strokeStyle = L ? rgba(deep, 0.42 * far) : a(0.24); ctx.lineWidth = lw;
     ctx.beginPath(); ctx.ellipse(0, 0, bw * 0.98, ry, 0, Math.PI, TAU); ctx.stroke(); // the far side of the rim
     if (!pv) {
       ctx.beginPath(); // canals running from the crown to the rim
       for (let i = 0; i <= 8; i++) { const an = Math.PI * (i / 8); ctx.moveTo(Math.cos(an) * bw * 0.12, -bh * 0.82); ctx.quadraticCurveTo(Math.cos(an) * bw * 0.72, -bh * 0.62, Math.cos(an) * bw * 0.97, Math.sin(an) * ry * 0.9); }
-      ctx.strokeStyle = a(L ? 0.24 : 0.19); ctx.lineWidth = lw * 0.7; ctx.stroke();
+      ctx.strokeStyle = L ? rgba(deep, 0.34 * far) : a(0.19); ctx.lineWidth = lw * 0.7; ctx.stroke();
     }
     if (R > 9) { // the four loops at its heart
-      ctx.strokeStyle = rgba(pale, (L ? 0.6 : 0.5) * far); ctx.lineWidth = lw * 1.4;
+      ctx.strokeStyle = L ? rgba(deep, 0.66 * far) : rgba(pale, 0.5 * far); ctx.lineWidth = lw * 1.4;
       for (const [gx, gy, sq] of [[-0.31, -0.44, 0.6], [-0.115, -0.5, 1], [0.115, -0.5, 1], [0.31, -0.44, 0.6]]) { ctx.beginPath(); ctx.ellipse(gx * bw, gy * bh, bw * 0.105 * sq, bh * 0.17, 0, Math.PI * 0.94, Math.PI * 2.06); ctx.stroke(); }
     }
     ctx.restore();
 
-    ctx.strokeStyle = a(L ? 0.62 : 0.5); ctx.lineWidth = lw * 1.2; ctx.stroke(bell);
-    ctx.strokeStyle = `rgba(255,255,255,${(L ? 0.5 : 0.3) * far})`; ctx.lineWidth = lw * 1.6; // the light catching its shoulder
+    ctx.strokeStyle = L ? rgba(deep, 0.82 * far) : a(0.5); ctx.lineWidth = lw * 1.2; ctx.stroke(bell);
+    ctx.strokeStyle = `rgba(255,255,255,${(L ? 0.75 : 0.3) * far})`; ctx.lineWidth = lw * 1.6; // the light catching its shoulder
     ctx.beginPath(); ctx.moveTo(-bw * 0.64, -bh * 0.5); ctx.quadraticCurveTo(-bw * 0.52, -bh * 0.86, -bw * 0.16, -bh * 0.93); ctx.stroke();
     ctx.restore();
   }
@@ -137,5 +180,6 @@
       draw(ctx, j, cols[j.c] || cols[0], L, pv);
     }
     if (st.resort) { st.items.sort((a, b) => a.z - b.z); st.resort = false; }
+    water(ctx, st, w, h, t, pv, L);
   };
 })();

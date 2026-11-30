@@ -3,7 +3,9 @@
  * 수족관: a tank seen through the screen. Goldfish, angelfish, damsels, barbs and a betta cruise at different
  * depths, a shoal of small tetras wheels about and turns together, water plants sway in the corners and air
  * rises in strings of bubbles. Bodies are painted once as sprites; tails and pectoral fins move every frame.
- * A nearer fish or plant hides what is behind it; the theme's own background is the water.
+ * A nearer fish or plant hides what is behind it. The tank is filled with water laid behind them: on a dark page
+ * deep night-blue, the tank lamp's light falling in faint shafts from above; on a light page sea blue, sunlight
+ * slanting down through it from the surface.
  */
 (function () {
   const K = window.SceneKit;
@@ -81,6 +83,48 @@
       case 'betta': return [[[0, -h * 0.85], [-0.4, -h * 0.4], [-0.5, -h - 0.3], 9, 0.5], [[0.16, h * 0.85], [-0.4, h * 0.4], [-0.36, h + 0.38], 11, 0.35]];
       default: return [[[0.04, -h * 0.85], [-0.1, -h * 0.8], [-0.1, -h - 0.1], 4, 0.25], [[-0.08, h * 0.85], [-0.3, h * 0.5], [-0.28, h + 0.085], 5, 0.2]];
     }
+  }
+
+  /** A ray of light from above (sunlight, or the tank lamp at night): a soft wedge, widening and fading as it goes down, streaked. */
+  function raySpr() {
+    if (K.cache.has('aqRay')) return K.cache.get('aqRay');
+    const SW = 64, SH = 256, c = K.mk(SW, SH), x = c.getContext('2d'), img = x.createImageData(SW, SH), d = img.data, f = K.fbm(29, 6, 2, 3);
+    for (let j = 0; j < SH; j++) {
+      const v = (j + 0.5) / SH, half = 0.35 + 0.65 * v, fall = Math.pow(1 - v, 1.3) * Math.min(1, 0.3 + v * 8);
+      for (let i = 0; i < SW; i++) {
+        const u = (((i + 0.5) / SW) * 2 - 1) / half;
+        if (u <= -1 || u >= 1) continue;
+        const o = (j * SW + i) * 4; d[o] = 236; d[o + 1] = 250; d[o + 2] = 255; d[o + 3] = Math.round(255 * (1 - u * u) ** 2 * (0.45 + 0.55 * f((u + 1) * 3, v * 2)) * fall);
+      }
+    }
+    x.putImageData(img, 0, 0);
+    c.__k = 'aqRay';
+    K.cache.set('aqRay', c);
+    return c;
+  }
+  /** The water, laid behind everything drawn this frame, and the light falling into it from above (L: a light page). */
+  function water(ctx, st, w, h, t, pv, L) {
+    if (!st.water) {
+      const g = ctx.createLinearGradient(0, 0, 0, h);
+      if (L) { g.addColorStop(0, 'rgba(104,196,238,0.44)'); g.addColorStop(0.3, 'rgba(46,156,218,0.52)'); g.addColorStop(1, 'rgba(16,98,176,0.68)'); }
+      else { g.addColorStop(0, 'rgba(24,84,140,0.34)'); g.addColorStop(0.3, 'rgba(10,52,102,0.4)'); g.addColorStop(1, 'rgba(3,20,50,0.52)'); } // night: deep blue, the lamp's light near the top
+      st.water = g;
+      const R = K.rng(311), xs = pv ? [0.3, 0.7] : [0.1, 0.3, 0.52, 0.7, 0.9];
+      st.rays = xs.map((x) => ({ x: x + (R() - 0.5) * 0.06, w: w * (pv ? 0.2 : 0.07 + R() * 0.07), len: h * (0.7 + R() * 0.35), tilt: 0.2 + (R() - 0.5) * 0.06, a: 0.45 + R() * 0.3, ph: R() * TAU, sp: 0.004 + R() * 0.006, sw: 0.0013 + R() * 0.0015 }));
+    }
+    ctx.save();
+    ctx.globalCompositeOperation = 'destination-over'; // behind the fish, plants, sand and bubbles: the rays, then the water behind them
+    const spr = L ? raySpr() : K.tint(raySpr(), '#9cd2ff'), k = L ? 1 : 0.26; // (the lamp's light is faint and cool)
+    for (const r of st.rays) {
+      ctx.save();
+      ctx.translate(r.x * w + Math.sin(t * r.sw * 0.7 + r.ph) * w * 0.015, -h * 0.02); ctx.rotate(r.tilt + 0.025 * Math.sin(t * r.sw + r.ph * 2));
+      ctx.globalAlpha = k * r.a * (0.6 + 0.4 * Math.sin(t * r.sp + r.ph));
+      ctx.drawImage(spr, -r.w / 2, 0, r.w, r.len);
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = st.water; ctx.fillRect(0, 0, w, h);
+    ctx.restore();
   }
 
   /** One fish's body with its fixed fins, painted once (facing right). */
@@ -249,8 +293,8 @@
     for (const p of st.stems) { // stems with paired round leaves
       const n = 10, mid = [];
       for (let i = 0; i <= n; i++) { const k = i / n; mid.push([p.x + p.lean * k + Math.sin(t * 0.015 + p.ph + k * 2.1) * p.hh * 0.07 * Math.pow(k, 1.3), H + 2 - p.hh * k]); }
-      const col = L ? [50, 132, 84] : [96, 190, 128];
-      ctx.strokeStyle = rgba(col, L ? 0.5 : 0.34); ctx.lineWidth = Math.max(0.6, p.ls * 0.12);
+      const col = L ? [52, 150, 66] : [96, 190, 128];
+      ctx.strokeStyle = rgba(col, L ? 0.8 : 0.34); ctx.lineWidth = Math.max(0.6, p.ls * 0.12);
       ctx.beginPath(); through(ctx, mid, true); ctx.stroke();
       for (let j = 1; j <= p.n; j++) {
         const u = (j / (p.n + 0.6)) * n, i0 = Math.min(n - 1, Math.floor(u)), fr = u - i0;
@@ -260,8 +304,8 @@
           const an = dir + d * (1.05 + 0.12 * Math.sin(t * 0.02 + p.ph + j)), leaf = new Path2D();
           leaf.ellipse(x + Math.cos(an) * ls * 0.95, y + Math.sin(an) * ls * 0.95, ls, ls * 0.5, an, 0, TAU);
           ctx.save(); ctx.globalCompositeOperation = 'destination-out'; ctx.fillStyle = 'rgba(0,0,0,0.9)'; ctx.fill(leaf); ctx.restore();
-          ctx.fillStyle = rgba(col, L ? 0.36 : 0.27); ctx.fill(leaf);
-          ctx.strokeStyle = rgba(L ? mix(col, INK, 0.3) : mix(col, WHITE, 0.35), L ? 0.36 : 0.24); ctx.lineWidth = Math.max(0.5, ls * 0.07); ctx.stroke(leaf);
+          ctx.fillStyle = rgba(col, L ? 0.68 : 0.27); ctx.fill(leaf);
+          ctx.strokeStyle = rgba(L ? mix(col, INK, 0.3) : mix(col, WHITE, 0.35), L ? 0.6 : 0.24); ctx.lineWidth = Math.max(0.5, ls * 0.07); ctx.stroke(leaf);
         }
       }
     }
@@ -274,10 +318,10 @@
       }
       const path = new Path2D();
       through(path, lf, true); through(path, rt.reverse(), false); path.closePath();
-      const col = L ? mix([34, 118, 92], [70, 140, 60], p.tone) : mix([60, 170, 132], [110, 190, 110], p.tone);
+      const col = L ? mix([30, 136, 84], [84, 158, 44], p.tone) : mix([60, 170, 132], [110, 190, 110], p.tone);
       ctx.save(); ctx.globalCompositeOperation = 'destination-out'; ctx.fillStyle = 'rgba(0,0,0,0.9)'; ctx.fill(path); ctx.restore();
-      ctx.fillStyle = rgba(col, L ? 0.32 : 0.24); ctx.fill(path);
-      ctx.strokeStyle = rgba(L ? mix(col, INK, 0.3) : mix(col, WHITE, 0.4), L ? 0.34 : 0.2); ctx.lineWidth = Math.max(0.5, p.bw * 0.16);
+      ctx.fillStyle = rgba(col, L ? 0.64 : 0.24); ctx.fill(path);
+      ctx.strokeStyle = rgba(L ? mix(col, INK, 0.3) : mix(col, WHITE, 0.4), L ? 0.6 : 0.2); ctx.lineWidth = Math.max(0.5, p.bw * 0.16);
       ctx.beginPath(); through(ctx, mid, true); ctx.stroke(); // the midrib
     }
   }
@@ -293,14 +337,14 @@
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
 
     if (!pv) { // the floor of the tank: a low strip of sand with a few pebbles
-      const hs = Math.min(h * 0.045, unit * 0.045), sand = L ? [150, 128, 96] : [168, 156, 132];
+      const hs = Math.min(h * 0.045, unit * 0.045), sand = L ? [206, 180, 128] : [168, 156, 132];
       const g = ctx.createLinearGradient(0, h - hs, 0, h);
-      g.addColorStop(0, rgba(sand, L ? 0.16 : 0.1)); g.addColorStop(1, rgba(sand, L ? 0.26 : 0.17));
+      g.addColorStop(0, rgba(sand, L ? 0.8 : 0.1)); g.addColorStop(1, rgba(sand, L ? 0.92 : 0.17));
       ctx.fillStyle = g;
       ctx.beginPath(); ctx.moveTo(-2, h + 2);
       for (let x = -2; x <= w + 24; x += 24) ctx.lineTo(x, h - hs * (0.55 + 0.25 * Math.sin(x * 0.011 + 1.3) + 0.2 * Math.sin(x * 0.037)));
       ctx.lineTo(w + 2, h + 2); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = rgba(sand, L ? 0.3 : 0.2);
+      ctx.fillStyle = L ? 'rgba(150,124,90,0.55)' : rgba(sand, 0.2);
       for (let i = 0; i < 14; i++) { const x = w * ((i * 0.618 + 0.07) % 1), r = hs * (0.1 + 0.16 * ((i * 0.37) % 1)); ctx.beginPath(); ctx.ellipse(x, h - hs * 0.28, r * 1.5, r, 0, 0, TAU); ctx.fill(); }
     }
 
@@ -360,11 +404,12 @@
       b.ph += 0.09; b.y -= (0.5 + 0.9 * (b.r / (unit * 0.0125))) * k; b.x += Math.sin(b.ph) * 0.3 * k;
       const top = Math.max(0, Math.min(1, b.y / (h * 0.08))); // they thin out as they reach the top
       ctx.lineWidth = Math.max(0.5, b.r * 0.16);
-      ctx.strokeStyle = L ? `rgba(64,104,150,${0.44 * top})` : `rgba(190,230,255,${0.36 * top})`;
-      ctx.fillStyle = L ? `rgba(64,104,150,${0.06 * top})` : `rgba(190,230,255,${0.06 * top})`;
+      ctx.strokeStyle = L ? `rgba(236,250,255,${0.75 * top})` : `rgba(190,230,255,${0.36 * top})`; // (on a light page: bright rims in the blue water)
+      ctx.fillStyle = L ? `rgba(236,250,255,${0.14 * top})` : `rgba(190,230,255,${0.06 * top})`;
       ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, TAU); ctx.fill(); ctx.stroke();
       if (b.r > 1.6) { ctx.strokeStyle = `rgba(255,255,255,${(L ? 0.9 : 0.55) * top})`; ctx.lineWidth = Math.max(0.5, b.r * 0.2); ctx.beginPath(); ctx.arc(b.x, b.y, b.r * 0.58, Math.PI * 1.1, Math.PI * 1.5); ctx.stroke(); }
     }
     st.bubbles = st.bubbles.filter((b) => b.y > -b.r * 2);
+    water(ctx, st, w, h, t, pv, L);
   };
 })();

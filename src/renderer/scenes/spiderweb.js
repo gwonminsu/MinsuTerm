@@ -254,7 +254,7 @@
     const [cv, c] = K.layer(W, H, dpr), T = site.Tm, q = cv.width / W;
     const at = (x, ox = 0, oy = 0) => x.setTransform(q * T.s, 0, 0, q * T.s, q * (T.x + ox), q * (T.y + oy));
     at(c);
-    c.fillStyle = c.strokeStyle = L ? 'rgb(72,60,48)' : 'rgb(7,9,8)';
+    c.fillStyle = c.strokeStyle = L ? 'rgb(62,46,32)' : 'rgb(7,9,8)';
     drawTwigs(c, site.c);
     const lit = (col, dx, dy) => {
       const [v, x] = K.layer(W, H, dpr);
@@ -262,7 +262,7 @@
       x.globalCompositeOperation = 'destination-out'; at(x, dx, dy); drawTwigs(x, site.c);
       return [v, x];
     };
-    const [rv, r] = lit(L ? 'rgb(255,250,236)' : 'rgb(255,206,150)', 1.2, 1.0);
+    const [rv, r] = lit(L ? 'rgb(255,226,170)' : 'rgb(255,206,150)', 1.2, 1.0);
     // the bark breaks the rim up
     const R = K.rng(site.c.seed + 1);
     at(r); r.fillStyle = '#000';
@@ -271,10 +271,10 @@
       const p = tw.pts[i], w = tw.wd[i] / 2;
       r.beginPath(); r.ellipse(p.x - LX * w, p.y - LY * w, (0.6 + R() * 1.6) * site.k, (0.5 + R() * 0.8) * site.k, R() * 3, 0, TAU); r.fill();
     }
-    const [sv] = lit(L ? 'rgb(255,248,230)' : 'rgb(190,140,95)', 3.4, 2.8);
+    const [sv] = lit(L ? 'rgb(214,160,96)' : 'rgb(190,140,95)', 3.4, 2.8);
     c.setTransform(1, 0, 0, 1, 0, 0);
-    c.globalAlpha = L ? 0.22 : 0.2; c.drawImage(sv, 0, 0);
-    c.globalAlpha = (L ? 0.5 : 0.72) * (site.c.pv ? 0.55 : 1); c.drawImage(rv, 0, 0);
+    c.globalAlpha = 0.2; c.drawImage(sv, 0, 0);
+    c.globalAlpha = (L ? 0.45 : 0.72) * (site.c.pv ? 0.55 : 1); c.drawImage(rv, 0, 0);
     return cv;
   }
 
@@ -354,31 +354,31 @@
     }, px, r);
     x.filter = `blur(${Math.round(14 * zs)}px)`;
     // the canopy: dark masses along the top and in the lower corners
-    const dark = L ? [70, 96, 70] : [3, 8, 5];
+    const dark = L ? [52, 96, 58] : [3, 8, 5];
     for (let i = 0; i < 22; i++) {
       const px = R() * TW, top = R() < 0.6, py = top ? R() * H * 0.22 - 20 : H * (0.8 + R() * 0.3), r = (70 + R() * 150) * zs;
-      blob(px, py, r, dark, L ? 0.06 + R() * 0.06 : 0.25 + R() * 0.2, 0.55 + R() * 0.4);
+      blob(px, py, r, dark, L ? 0.12 + R() * 0.1 : 0.25 + R() * 0.2, 0.55 + R() * 0.4);
     }
     // far stems, out of focus
     for (let i = 0; i < 3; i++) {
       const x0 = R() * TW, lean = (R() - 0.5) * 0.25, w = (12 + R() * 26) * zs;
-      x.strokeStyle = rgba(dark, L ? 0.07 : 0.28); x.lineWidth = w; x.lineCap = 'round';
+      x.strokeStyle = rgba(dark, L ? 0.14 : 0.28); x.lineWidth = w; x.lineCap = 'round';
       const bend = (R() - 0.5) * 60;
       for (const xx of [x0, x0 - TW, x0 + TW]) { x.beginPath(); x.moveTo(xx, H * 1.05); x.quadraticCurveTo(xx + lean * H * 0.5 + bend, H * 0.5, xx + lean * H, -H * 0.05); x.stroke(); }
     }
     // foliage further off, some of it lit through by the low sun (more of it toward the sun, upper left)
-    const leafy = L ? [[112, 146, 92], [138, 160, 96], [176, 172, 104]] : [[54, 84, 50], [86, 112, 60], [150, 150, 80]];
+    const leafy = L ? [[84, 150, 80], [128, 168, 78], [184, 180, 88]] : [[54, 84, 50], [86, 112, 60], [150, 150, 80]];
     for (let i = 0; i < 34; i++) {
       const sunny = R() < 0.5, px = sunny ? R() * TW * 0.55 : R() * TW, py = sunny ? R() * H * 0.5 : R() * H * 0.9, r = (40 + R() * 120) * zs;
-      blob(px, py, r, leafy[(R() * 3) | 0], L ? 0.05 + R() * 0.06 : 0.06 + R() * 0.07, 0.6 + R() * 0.5);
+      blob(px, py, r, leafy[(R() * 3) | 0], L ? 0.1 + R() * 0.1 : 0.06 + R() * 0.07, 0.6 + R() * 0.5);
     }
     const lit = L ? [236, 206, 132] : [230, 196, 120];
-    for (let i = 0; i < 12; i++) { const px = R() * TW * 0.6, py = R() * H * 0.45, r = (30 + R() * 80) * zs; blob(px, py, r, lit, L ? 0.07 + R() * 0.06 : 0.035 + R() * 0.035); }
+    for (let i = 0; i < 12; i++) { const px = R() * TW * 0.6, py = R() * H * 0.45, r = (30 + R() * 80) * zs; blob(px, py, r, lit, L ? 0.12 + R() * 0.08 : 0.035 + R() * 0.035); }
     x.filter = 'none';
     // out-of-focus points of sunlight through the leaves
     for (let i = 0; i < 16; i++) {
       const px = R() * TW * (R() < 0.7 ? 0.6 : 1), py = R() * H * 0.6, r = (7 + R() * 20) * zs;
-      disc(px, py, r, L ? [240, 196, 110] : [255, 230, 170], L ? 0.045 + R() * 0.04 : 0.025 + R() * 0.03);
+      disc(px, py, r, L ? [244, 190, 90] : [255, 230, 170], L ? 0.08 + R() * 0.06 : 0.025 + R() * 0.03);
     }
     // dawn mist low down
     const mg = x.createLinearGradient(0, H * 0.6, 0, H);
@@ -2249,7 +2249,7 @@
       B[cls * 4 + lv].push(sg);
     }
     const col = L ? [[66, 74, 88], [66, 74, 88], [92, 86, 70], [150, 112, 46]] : [[226, 226, 220], [236, 232, 222], [250, 240, 220], [255, 232, 190]];
-    const alp = L ? [0.36, 0.44, 0.54, 0.66] : [0.2, 0.3, 0.44, 0.66];
+    const alp = L ? [0.5, 0.58, 0.68, 0.8] : [0.2, 0.3, 0.44, 0.66];
     const wid = [0.85, 0.6, 0.72, 0.5], ka = [1, 0.85, 1, 0.55];
     for (let cls = 0; cls < 4; cls++) for (let lv = 0; lv < 4; lv++) {
       const list = B[cls * 4 + lv];
@@ -2403,7 +2403,7 @@
     // the twigs: ink that hides what is behind it
     if (!site.layer || site.layerKey !== st.key) { site.layer = twigLayer(site, W, H, dpr, L); site.layerKey = st.key; }
     ctx.setTransform(dpr, 0, 0, dpr, dpr * sx, 0);
-    K.put(ctx, site.layer, W, H, L ? 0.7 : 0.86);
+    K.put(ctx, site.layer, W, H, 0.86);
     ctx.setTransform(dpr * Tm.s, 0, 0, dpr * Tm.s, dpr * (Tm.x + sx), dpr * Tm.y);
     // the spider's place this frame (with the web's sway and the bridge's dip under it)
     const sp = site.sp, d0 = dispAt(st, site, sp.x, sp.y);

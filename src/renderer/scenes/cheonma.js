@@ -574,7 +574,7 @@
     const key = `chmOrb${L ? 'L' : 'D'}`;
     if (K.cache.has(key)) return K.cache.get(key);
     const c = K.mk(256, 256), x = c.getContext('2d'), g = x.createRadialGradient(128, 128, 0, 128, 128, 126);
-    if (L) { g.addColorStop(0, 'rgba(214,66,58,1)'); g.addColorStop(0.88, 'rgba(196,48,46,1)'); g.addColorStop(1, 'rgba(196,48,46,0)'); } else { g.addColorStop(0, 'rgba(255,236,226,1)'); g.addColorStop(0.6, 'rgba(250,206,190,1)'); g.addColorStop(0.86, 'rgba(232,150,136,1)'); g.addColorStop(0.97, 'rgba(204,86,80,0.85)'); g.addColorStop(1, 'rgba(204,86,80,0)'); }
+    if (L) { g.addColorStop(0, 'rgba(226,52,40,1)'); g.addColorStop(0.88, 'rgba(204,30,30,1)'); g.addColorStop(1, 'rgba(204,30,30,0)'); } else { g.addColorStop(0, 'rgba(255,236,226,1)'); g.addColorStop(0.6, 'rgba(250,206,190,1)'); g.addColorStop(0.86, 'rgba(232,150,136,1)'); g.addColorStop(0.97, 'rgba(204,86,80,0.85)'); g.addColorStop(1, 'rgba(204,86,80,0)'); }
     x.fillStyle = g; x.fillRect(0, 0, 256, 256);
     x.globalCompositeOperation = 'source-atop'; x.globalAlpha = L ? 0.1 : 0.17;
     x.drawImage(K.tint(K.noiseTex('chmMoon', 128, 128, { px: 4, py: 4, oct: 4, lo: 0.42, hi: 0.72, seed: 57 }), L ? '#5a1010' : '#8a7066'), 0, 0, 256, 256);
@@ -729,7 +729,7 @@
       b.restore();
     };
     const nw = Math.max(3, Math.round(W / u * 2.2));
-    if (L) { range(Y.ey - u * 0.1, u * 0.42, nw, inkRGB, 0.12, 0.01); range(Y.ey - u * 0.05, u * 0.3, nw + 1, inkRGB, 0.19, 0.02); range(Y.ey, u * 0.16, nw + 2, inkRGB, 0.28, 0.04); } else { range(Y.ey - u * 0.1, u * 0.42, nw, '128,144,186', 0.19, 0.02); range(Y.ey - u * 0.05, u * 0.3, nw + 1, '96,110,152', 0.25, 0.04); range(Y.ey, u * 0.16, nw + 2, '44,52,78', 0.5, 0.1); }
+    if (L) { range(Y.ey - u * 0.1, u * 0.42, nw, inkRGB, 0.22, 0.02); range(Y.ey - u * 0.05, u * 0.3, nw + 1, inkRGB, 0.34, 0.04); range(Y.ey, u * 0.16, nw + 2, inkRGB, 0.5, 0.08); } else { range(Y.ey - u * 0.1, u * 0.42, nw, '128,144,186', 0.19, 0.02); range(Y.ey - u * 0.05, u * 0.3, nw + 1, '96,110,152', 0.25, 0.04); range(Y.ey, u * 0.16, nw + 2, '44,52,78', 0.5, 0.1); }
 
     // a pinnacle at the left, a pine leaning out from it over the platform
     r.fillStyle = ink; r.strokeStyle = ink;
@@ -2125,42 +2125,48 @@
     const pulse = 0.55 + 0.25 * Math.sin(t * 0.07) + 0.2 * Math.sin(t * 0.17 + 1) + st.flare * 0.6;
     ctx.save(); ctx.translate(0, -V.oy);
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const PAPER = '#f2e7cf', G0 = L ? S.grade || (S.grade = gradeSprites(V, Y, L, h, bg.dpr)) : null;
+    const paper = () => { ctx.fillStyle = PAPER; ctx.fillRect(-2, -2, W + 4, H + 4); ctx.drawImage(G0.paper, 0, V.oy, w, h); }; // (light: the hanji itself, ivory, its pulp and fibres: the painting's ground, not the bare page)
+    const lay = (img, a) => { if (!L) { K.put(ctx, img, W, H, a); return; } ctx.globalAlpha = a; ctx.drawImage(img, 0, 0, W, H); ctx.globalAlpha = 1; }; // (light: laid straight on the paper, no hole cut first)
+    if (L) paper();
 
     // the sky: a blood-tinged moon behind him, a slow wheel of dark cloud turning over his head
     const mx = Y.cx + u * 0.02, my = hipY - Y.hc * 0.3, mr = u * 0.15;
     if (!L) { ctx.fillStyle = '#e2e6ff'; for (const s of st.stars) { s.ph += 0.025; ctx.globalAlpha = 0.08 + 0.18 * Math.sin(s.ph) ** 2; ctx.fillRect(s.x - s.r, s.y - s.r, s.r * 2, s.r * 2); } ctx.globalAlpha = 1; }
-    K.glow(ctx, mx, my, u * (L ? 0.5 : 0.95), L ? [[0, `rgba(206,60,52,${0.14 + st.flare * 0.05})`], [1, 'rgba(206,60,52,0)']] : [[0, `rgba(226,120,120,${0.2 + st.flare * 0.07})`], [0.35, 'rgba(176,60,72,0.09)'], [1, 'rgba(150,40,52,0)']]);
-    ctx.globalAlpha = L ? 0.48 : 0.76; ctx.drawImage(orb(L), mx - mr * 1.02, my - mr * 1.02, mr * 2.04, mr * 2.04); ctx.globalAlpha = 1;
+    K.glow(ctx, mx, my, u * (L ? 0.5 : 0.95), L ? [[0, `rgba(214,44,36,${0.26 + st.flare * 0.08})`], [1, 'rgba(214,44,36,0)']] : [[0, `rgba(226,120,120,${0.2 + st.flare * 0.07})`], [0.35, 'rgba(176,60,72,0.09)'], [1, 'rgba(150,40,52,0)']]);
+    ctx.globalAlpha = L ? 0.88 : 0.76; ctx.drawImage(orb(L), mx - mr * 1.02, my - mr * 1.02, mr * 2.04, mr * 2.04); ctx.globalAlpha = 1;
     const bub = st.slash && st.slash.bub, bq = bub ? bub.life / bub.max : 1, bR = bub ? bub.r1 * (1 - (1 - bq) * (1 - bq)) : 0, bW = u * 0.02 * (1 - 0.5 * bq); // 천마일검's shock running out over the sky bends what is behind it
     const bend = (fn) => { ctx.save(); ctx.beginPath(); ctx.arc(bub.x, bub.y, bR + bW, 0, TAU); ctx.arc(bub.x, bub.y, Math.max(1, bR - bW), 0, TAU, true); ctx.clip(); ctx.beginPath(); ctx.rect(W * 0.45, -H, W, H * 3); ctx.clip(); fn(); ctx.restore(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }; // (never over the text on the left)
     if (bub && bub.life >= 1 && !pv && st.q < 3) bend(() => { // a band of the moon shifted outward
-      ctx.globalCompositeOperation = 'destination-out'; ctx.globalAlpha = 0.8 * (1 - bq); ctx.fillRect(bub.x - bR - bW, bub.y - bR - bW, (bR + bW) * 2, (bR + bW) * 2);
+      if (L) { ctx.fillStyle = PAPER; ctx.globalAlpha = 0.8 * (1 - bq); ctx.fillRect(bub.x - bR - bW, bub.y - bR - bW, (bR + bW) * 2, (bR + bW) * 2); } // (light: back to paper, not through it)
+      else { ctx.globalCompositeOperation = 'destination-out'; ctx.globalAlpha = 0.8 * (1 - bq); ctx.fillRect(bub.x - bR - bW, bub.y - bR - bW, (bR + bW) * 2, (bR + bW) * 2); }
       ctx.globalCompositeOperation = 'source-over'; const sc = 1 + 0.05 * (1 - bq); ctx.translate(bub.x, bub.y); ctx.scale(sc, sc); ctx.translate(-bub.x, -bub.y);
-      ctx.globalAlpha = (L ? 0.48 : 0.76) * 0.8 * (1 - bq); ctx.drawImage(orb(L), mx - mr * 1.02, my - mr * 1.02, mr * 2.04, mr * 2.04);
+      ctx.globalAlpha = (L ? 0.88 : 0.76) * 0.8 * (1 - bq); ctx.drawImage(orb(L), mx - mr * 1.02, my - mr * 1.02, mr * 2.04, mr * 2.04);
     });
     if (!L) { ctx.strokeStyle = `rgba(${crim},${0.08 + 0.12 * st.flare})`; ctx.lineWidth = u * 0.005; ctx.beginPath(); ctx.arc(mx, my, mr * 1.03, 0, TAU); ctx.stroke(); }
     { // the vortex
       const vs = u * 1.55, vt = vortexTex();
       ctx.save(); ctx.translate(Y.cx, hipY - Y.hc * 0.72); ctx.scale(1 - 0.15 * (st.pull || 0), 0.34 * (1 - 0.15 * (st.pull || 0))); ctx.rotate(-(st.vrot || 0));
-      ctx.globalAlpha = L ? 0.12 : 0.5; ctx.drawImage(K.tint(vt, L ? '#4a4048' : '#05040a'), -vs / 2, -vs / 2, vs, vs);
+      ctx.globalAlpha = L ? 0.26 : 0.5; ctx.drawImage(K.tint(vt, L ? '#3a3038' : '#05040a'), -vs / 2, -vs / 2, vs, vs);
       ctx.rotate(0.5); if (!L) ctx.globalCompositeOperation = 'lighter';
-      ctx.globalAlpha = (L ? 0.07 : 0.06) * (1 + st.flare * 1.2); ctx.drawImage(K.tint(vt, L ? '#a01e2a' : '#c0283a'), -vs / 2, -vs / 2, vs, vs);
+      ctx.globalAlpha = (L ? 0.15 : 0.06) * (1 + st.flare * 1.2); ctx.drawImage(K.tint(vt, L ? '#a01e2a' : '#c0283a'), -vs / 2, -vs / 2, vs, vs);
       ctx.restore();
     }
-    const fog = K.tint(K.noiseTex('fog6', 512, 128, { px: 6, py: 2, oct: 4, lo: 0.3, hi: 0.78, env: 'band', seed: 5 }), L ? '#ffffff' : '#a8b4d4');
+    const fog = K.tint(K.noiseTex('fog6', 512, 128, { px: 6, py: 2, oct: 4, lo: 0.3, hi: 0.78, env: 'band', seed: 5 }), L ? '#f8f2e4' : '#a8b4d4'); // (light: mist as unpainted paper, laid over the wash)
 
     if ((st.psq || 0) > 0.002) { ctx.save(); ctx.translate(0, Y.ey); ctx.scale(1, 1 - st.psq); ctx.translate(0, -Y.ey); ctx.drawImage(S.back, 0, 0, W, H); ctx.restore(); } else ctx.drawImage(S.back, 0, 0, W, H);
     if (bub && bub.life >= 1 && !pv && st.q < 3) bend(() => { const sc = 1 + 0.035 * (1 - bq); ctx.translate(bub.x, bub.y); ctx.scale(sc, sc); ctx.translate(-bub.x, -bub.y); ctx.globalAlpha = 0.6 * (1 - bq); ctx.drawImage(S.back, 0, 0, W, H); }); // and the peaks
-    K.mist(ctx, fog, W, Y.ey - u * 0.18, u * 0.22, u * 1.5, t * 0.12, L ? 0.75 : 0.15);
-    K.put(ctx, S.rock, W, H, L ? 0.5 : 0.9);
+    if (L) K.band(ctx, fog, W, Y.ey - u * 0.18, u * 0.22, u * 1.5, t * 0.12, 0.66); else K.mist(ctx, fog, W, Y.ey - u * 0.18, u * 0.22, u * 1.5, t * 0.12, 0.15);
+    lay(S.rock, L ? 0.92 : 0.9);
     if (!L) { ctx.globalAlpha = 0.24; ctx.drawImage(S.rim, 0, 0, W, H); ctx.globalAlpha = 1; }
-    if (st.q < 2) K.mist(ctx, fog, W, Y.ey - u * 0.045, u * 0.07, u * 1.1, t * 0.22 + 500, L ? 0.55 : 0.12);
+    if (st.q < 2) { if (L) K.band(ctx, fog, W, Y.ey - u * 0.045, u * 0.07, u * 1.1, t * 0.22 + 500, 0.5); else K.mist(ctx, fog, W, Y.ey - u * 0.045, u * 0.07, u * 1.1, t * 0.22 + 500, 0.12); }
 
     // the platform
-    ctx.save(); ctx.globalCompositeOperation = 'destination-out'; ctx.fill(S.mask); ctx.restore();
+    if (L) { ctx.save(); ctx.clip(S.mask); paper(); ctx.restore(); } // (light: the platform on clean paper)
+    else { ctx.save(); ctx.globalCompositeOperation = 'destination-out'; ctx.fill(S.mask); ctx.restore(); }
     ctx.drawImage(S.floor, 0, 0, W, H);
     ctx.save(); if (!L) ctx.globalCompositeOperation = 'lighter'; // the crater under him: cracks lit from within, a thin ring of light
-    const ca = (L ? 0.2 : 0.34) * pulse * (pv ? 0.45 : 1);
+    const ca = (L ? 0.42 : 0.34) * pulse * (pv ? 0.45 : 1);
     ctx.strokeStyle = L ? `rgb(${crim})` : '#ff463c';
     if (st.q < 3) { ctx.globalAlpha = ca * 0.3; ctx.lineWidth = Math.max(1.6, u * 0.006); ctx.stroke(S.crackPath); }
     ctx.globalAlpha = ca; ctx.lineWidth = Math.max(0.7, u * 0.0014); ctx.stroke(S.crackPath);
@@ -2184,9 +2190,9 @@
       }
     }
     ctx.restore(); ctx.globalAlpha = 1;
-    K.mist(ctx, fog, W, Y.ey - u * 0.012, Y.rows[0] - Y.ey, u * 1.2, t * 0.2 + 100, L ? 0.3 : 0.07); // mist lying on the stones
+    if (L) K.band(ctx, fog, W, Y.ey - u * 0.012, Y.rows[0] - Y.ey, u * 1.2, t * 0.2 + 100, 0.34); else K.mist(ctx, fog, W, Y.ey - u * 0.012, Y.rows[0] - Y.ey, u * 1.2, t * 0.2 + 100, 0.07); // mist lying on the stones
     // grass on the stones: leaning in toward him, flattened when his domain rolls over it
-    ctx.strokeStyle = L ? '#3a3c44' : '#8c96b4'; ctx.globalAlpha = L ? 0.26 : 0.2; ctx.lineWidth = Math.max(0.6, u * 0.0013);
+    ctx.strokeStyle = L ? '#3a3c44' : '#8c96b4'; ctx.globalAlpha = L ? 0.42 : 0.2; ctx.lineWidth = Math.max(0.6, u * 0.0013);
     ctx.beginPath();
     for (const tf of st.tufts) {
       const side = tf.x < Y.cx ? -1 : 1, sk = st.suck, lean = lerp(Math.sin(t * 0.06 + tf.ph) * 0.15 - side * 0.3, side * 1.5, tf.fl) - side * 1.2 * (st.pull || 0) * (0.8 + 0.2 * Math.sin(t * 0.3 + tf.ph)) + (sk ? clamp((sk.x - tf.x) / (u * 0.08), -1, 1) * 1.1 * sk.k * ss(1 - Math.abs(sk.x - tf.x) / (u * 0.3)) : 0), hh = tf.h * (1 - 0.55 * tf.fl); // (drawn in toward 천마일검's point before it breaks)
@@ -2341,8 +2347,8 @@
       ctx.restore(); ctx.globalAlpha = 1;
     }
     for (const s of st.sw) {
-      if (s.st === 'ring') drawSword(s, L ? 0.6 : 0.82, L ? 0.55 : 0.8);
-      else if ((s.st === 'ult' || s.st === 'orb') && !s.lay) drawSword(s, L ? 0.62 : 0.85, L ? 0.6 : 0.8);
+      if (s.st === 'ring') drawSword(s, L ? 0.85 : 0.82, L ? 0.75 : 0.8);
+      else if ((s.st === 'ult' || s.st === 'orb') && !s.lay) drawSword(s, L ? 0.88 : 0.85, L ? 0.78 : 0.8);
     }
     ctx.strokeStyle = `rgb(${crim})`; ctx.globalAlpha = L ? 0.6 : 0.7; ctx.lineWidth = Math.max(0.8, u * 0.0022); ctx.beginPath();
     for (const s of st.sw) { if (s.st !== 'ring' || s.i % 3 || st.slash) continue; const px = s.x - Math.cos(s.a) * Ls * 0.47, py = s.y - Math.sin(s.a) * Ls * 0.47, sw = Math.sin(t * 0.2 + s.i) * Ls * 0.04; ctx.moveTo(px, py); ctx.quadraticCurveTo(px - Math.cos(s.a) * Ls * 0.05, py + Ls * 0.07, px - Math.cos(s.a) * Ls * 0.08 + sw, py + Ls * 0.17); }
@@ -2434,7 +2440,7 @@
     }
     let rimD = null;
     if (!L && !pv) { rimD = ctx.createLinearGradient(0, -0.9, 0, 0.45); rimD.addColorStop(0, 'rgba(255,232,222,0.85)'); rimD.addColorStop(0.5, 'rgba(240,190,190,0.5)'); rimD.addColorStop(1, `rgba(${crim},0.4)`); }
-    inkFig(ctx, df.p, Y.cx, hipY, Y.hc, -1, L ? 0.82 : 0.97, ink2, rimD, 0, Math.max(1, u * 0.0018));
+    inkFig(ctx, df.p, Y.cx, hipY, Y.hc, -1, L ? 0.96 : 0.97, ink2, rimD, 0, Math.max(1, u * 0.0018));
     ctx.save(); ctx.translate(Y.cx, hipY); ctx.scale(-Y.hc, Y.hc); // fold lines, so it reads as cloth; then crimson: the lining of his cape, the sash
     ctx.lineWidth = 1.2 / Y.hc; ctx.strokeStyle = L ? 'rgba(255,255,255,0.24)' : 'rgba(150,128,160,0.32)'; ctx.beginPath();
     for (const q of acc.folds) { ctx.moveTo(q[0], q[1]); for (let i = 2; i < q.length - 2; i += 2) ctx.quadraticCurveTo(q[i], q[i + 1], (q[i] + q[i + 2]) / 2, (q[i + 1] + q[i + 3]) / 2); ctx.lineTo(q[q.length - 2], q[q.length - 1]); }
@@ -2479,7 +2485,7 @@
       if (!hh.fig || busy || (t + hh.i) % (st.q >= 2 ? (moving ? 4 : 7 + (hh.row === 2 ? 1 : 0)) : moving ? 3 : hh.row === 2 ? 6 : 4) === 0) { const f = new Fig(); hh.blades = []; const b = hh.ab, pa = b && b.ph !== 'wait' ? b.pl : 0, pp = (st.ppin || 0) * 0.85, pg = (hh.gst || 0) * 0.95, pl = Math.max(pa, pp, pg), da = pa >= pp && pa >= pg ? (pa > 0.01 && b.o ? Math.atan2(b.o[1] - (Y0 - s * 0.45), b.o[0] - X0) - rot : 0) : pg > pp ? Math.PI * 0.94 - rot : Math.PI / 2 - rot; heroPath(f, J, G, { t, ph: hh.ph, wind: E.wind * (0.8 + 0.4 * hh.rec) * (1 + 1.5 * (hh.gst || 0)), sp: E.sp * (1 + (hh.gst || 0)), pl, da }, hh.blades, L); hh.fig = f; } // (in his current, robes and hair stream toward his palm)
       if (hh.ab && hh.type === 'master') { const c0 = Math.cos(rot), s0 = Math.sin(rot); hh.hbw = [X + (c0 * J.hb[0] - s0 * J.hb[1]) * s, Yg + (s0 * J.hb[0] + c0 * J.hb[1]) * s]; } // (where his pushing palm is)
       const f = hh.fig, blades = hh.blades, far = hh.row / 2;
-      const a = L ? 0.66 - far * 0.16 : 0.94 - far * 0.12;
+      const a = L ? 0.9 - far * 0.14 : 0.94 - far * 0.12;
       let rimS = null;
       if (!L && !pv && hh.row < (st.q >= 3 ? 1 : 2)) { const ra = (0.44 - far * 0.14) * (1 + hh.lit * 0.8) * (0.8 + 0.2 * pulse); const cw = Math.min(1, (hh.crt || 0) * 1.4); rimS = `rgba(255,${Math.round(lerp(168 - 40 * hh.lit, 70, cw))},${Math.round(lerp(150 - 50 * hh.lit, 60, cw))},${Math.min(0.9, ra * (1 + cw)) * (1 - 0.65 * (hh.drn || 0))})`; } // (lit crimson by the wave that hit them)
       inkFig(ctx, f.p, X, Yg, s, 1, a, inkC, rimS, -Math.max(1.1, s * 0.013), Math.max(0.6, s * 0.007), rot);
@@ -2612,7 +2618,7 @@
       }
     }
     ctx.restore();
-    for (const s of st.sw) if (s.st !== 'ring' && !s.hid && !((s.st === 'ult' || s.st === 'orb') && !s.lay)) drawSword(s, s.st === 'ret' ? (L ? 0.6 : 0.78) : L ? 0.72 : 0.9, 1);
+    for (const s of st.sw) if (s.st !== 'ring' && !s.hid && !((s.st === 'ult' || s.st === 'orb') && !s.lay)) drawSword(s, s.st === 'ret' ? (L ? 0.82 : 0.78) : L ? 0.92 : 0.9, 1);
     if (st.glint) { const gk = 1 - st.glint.life / 7; ctx.save(); if (!L) ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = `rgba(${L ? crim : '255,236,220'},${0.8 * gk})`; ctx.lineWidth = Math.max(0.7, u * 0.0016); const r = u * 0.018 * (0.6 + 0.4 * gk); ctx.beginPath(); ctx.moveTo(st.glint.x - r, st.glint.y); ctx.lineTo(st.glint.x + r, st.glint.y); ctx.moveTo(st.glint.x, st.glint.y - r); ctx.lineTo(st.glint.x, st.glint.y + r); ctx.stroke(); ctx.restore(); }
     if (sl && sl.k > 12 && sl.k < SL.split + 16) { // the five on one point: threads of their qi run to it, a bright point, a wedge of pale qi where the spearhead strikes
       const k = sl.k, F = sl.F, c = Math.cos(sl.th), n = Math.sin(sl.th), px = -n, py = c, qc2 = L ? '40,70,150' : '200,222,255';
@@ -2779,7 +2785,7 @@
       }
     }
     ctx.globalAlpha = 1;
-    for (const f of st.flashes) { const k = f.life / f.max; K.glow(ctx, f.x, f.y, f.r * (0.6 + 0.6 * k), [[0, f.c ? `rgba(${L ? '40,70,150' : '214,228,255'},${0.5 * (1 - k)})` : `rgba(${L ? crim : '255,226,190'},${0.55 * (1 - k)})`], [0.4, f.c ? `rgba(${L ? '40,70,150' : '150,180,255'},${0.15 * (1 - k)})` : `rgba(${crim},${0.18 * (1 - k)})`], [1, 'rgba(0,0,0,0)']]); }
+    for (const f of st.flashes) { const k = f.life / f.max; K.glow(ctx, f.x, f.y, f.r * (0.6 + 0.6 * k), [[0, f.c ? `rgba(${L ? '40,70,150' : '214,228,255'},${0.5 * (1 - k)})` : `rgba(${L ? crim : '255,226,190'},${0.55 * (1 - k)})`], [0.4, f.c ? `rgba(${L ? '40,70,150' : '150,180,255'},${0.15 * (1 - k)})` : `rgba(${crim},${0.18 * (1 - k)})`], [1, L ? (f.c ? 'rgba(40,70,150,0)' : `rgba(${crim},0)`) : 'rgba(0,0,0,0)']]); } // (light: fading to its own colour, not through grey)
     ctx.restore();
     // dust and chips of stone
     const pf = K.tint(puff(), L ? '#7a6e64' : '#b8c0d6');
@@ -2792,7 +2798,7 @@
     ctx.globalAlpha = 1;
     for (let i = 0; i < st.leaves.length; i++) { const l = st.leaves[i]; if (Math.sin(l.a) >= 0 && !(st.q >= 1 && i % 3 === 2)) leaf(l); }
     ctx.globalAlpha = 1;
-    K.put(ctx, S.near, W, H, L ? 0.5 : 0.9);
+    lay(S.near, L ? 0.94 : 0.9);
     { // the grade (see gradeSprites)
       const G = S.grade || (S.grade = gradeSprites(V, Y, L, h, bg.dpr)), p = Math.min(1, st.flare * (st.dom ? 1 : 0.6)), hs = st.hs || 0;
       const tb = t % 78, beat = (q) => ss(1 - Math.abs(q) / 7), hb = (beat(tb - 7) + 0.55 * beat(tb - 19)) * (1 - p); // his presence, even at rest: a slow, deep double beat every two and a half seconds

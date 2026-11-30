@@ -59,6 +59,13 @@
     const k700 = u / 700;
     ctx.save(); ctx.translate(0, -V.oy);
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    { // the pond's own water under everything (the sky's reflection far off, deeper toward the bank at the bottom): by
+      // day a clear teal; at night a deep teal just above black, so the dark reads as water too
+      const wg = ctx.createLinearGradient(0, V.oy, 0, V.oy + h);
+      if (L) { wg.addColorStop(0, 'rgba(150,196,206,0.78)'); wg.addColorStop(0.45, 'rgba(104,164,178,0.84)'); wg.addColorStop(1, 'rgba(62,124,140,0.9)'); }
+      else { wg.addColorStop(0, 'rgba(36,70,84,0.34)'); wg.addColorStop(0.45, 'rgba(20,52,64,0.42)'); wg.addColorStop(1, 'rgba(8,34,44,0.55)'); }
+      ctx.fillStyle = wg; ctx.fillRect(0, V.oy, w, h);
+    }
 
     // koi under the surface: a soft shape with pale markings, the tail sweeping behind
     for (const f of st.koi) {
@@ -126,9 +133,9 @@
         if (r <= 0.5) continue;
         const a = Math.max(0, d.life) * (0.52 - q * 0.13) * fadeIn, c = q === 0 ? hi0 : hi1;
         ctx.lineWidth = Math.max(0.5, (1.7 - q * 0.35) * z * (0.75 + 0.25 * d.s));
-        ctx.strokeStyle = L ? rgba(c, a * 0.8) : rgba(c, a); // the far side of the ring catches the light
+        ctx.strokeStyle = L ? rgba([238, 250, 252], Math.min(1, a * 1.6)) : rgba(c, a); // the far side of the ring catches the light (by day: the sky)
         ctx.beginPath(); ctx.ellipse(d.x, d.y, r, r * TILT, 0, Math.PI, TAU); ctx.stroke();
-        ctx.strokeStyle = L ? rgba(mix(c, BLACK, 0.3), a * 1.3) : rgba(mix(c, BLACK, 0.35), a * 0.6); // the near side lies in its own shade
+        ctx.strokeStyle = L ? rgba([26, 76, 90], Math.min(1, a * 1.5)) : rgba(mix(c, BLACK, 0.35), a * 0.6); // the near side lies in its own shade
         ctx.beginPath(); ctx.ellipse(d.x, d.y, r, r * TILT, 0, 0, Math.PI); ctx.stroke();
       }
     }
@@ -146,9 +153,9 @@
       ctx.globalCompositeOperation = 'destination-out'; ctx.fillStyle = '#000'; ctx.fill();
       ctx.globalCompositeOperation = 'source-over';
       const g = ctx.createRadialGradient(p.x - p.r * 0.25, p.y - p.r * TILT * 0.3, 0, p.x, p.y, p.r);
-      g.addColorStop(0, rgba(mix(leaf, WHITE, L ? 0.12 : 0.26), L ? 0.3 : 0.34)); g.addColorStop(1, rgba(mix(leaf, BLACK, L ? 0.18 : 0.28), L ? 0.36 : 0.38));
+      g.addColorStop(0, rgba(mix(leaf, WHITE, L ? 0.08 : 0.26), L ? 0.9 : 0.34)); g.addColorStop(1, rgba(mix(leaf, BLACK, L ? 0.2 : 0.28), L ? 0.94 : 0.38));
       ctx.fillStyle = g; ctx.fill();
-      ctx.strokeStyle = L ? rgba(mix(leaf, BLACK, 0.35), 0.5) : rgba(mix(leaf, WHITE, 0.5), 0.5); ctx.lineWidth = Math.max(0.5, 1.2 * z); ctx.stroke(); // the paler rim
+      ctx.strokeStyle = L ? rgba(mix(leaf, BLACK, 0.35), 0.72) : rgba(mix(leaf, WHITE, 0.5), 0.5); ctx.lineWidth = Math.max(0.5, 1.2 * z); ctx.stroke(); // the paler rim
       ctx.save(); ctx.translate(p.x, p.y); ctx.scale(1, TILT); ctx.rotate(p.rot); // veins running out from the notch
       ctx.beginPath();
       for (let q = 0; q < 9; q++) { const a = p.notch + 0.3 + ((TAU - p.notch * 2 - 0.6) * q) / 8; ctx.moveTo(p.r * 0.1, 0); ctx.lineTo(Math.cos(a) * p.r * 0.9, Math.sin(a) * p.r * 0.9); }

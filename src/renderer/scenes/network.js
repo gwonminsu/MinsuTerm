@@ -18,6 +18,14 @@
   const accents = () => (typeof fxColors === 'function' ? fxColors() : [[143, 115, 255], [194, 102, 232], [255, 138, 91]]);
   const sstep = (a, b, x) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
   const AL = 8, WL = 3; // links are stroked in buckets: alpha steps × width steps
+  /** On a light page: the same hue as a vivid ink (saturation at least s0, lightness l), not a greyed mix toward black. */
+  const deep = (c, l, s0 = 0.78) => {
+    const r = c[0] / 255, g = c[1] / 255, b = c[2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+    const hh = !d ? 0 : mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    const s = d ? Math.max(s0, d / (1 - Math.abs(mx + mn - 1))) : 0, q = (1 - Math.abs(2 * l - 1)) * Math.min(1, s), x = q * (1 - Math.abs((hh % 2) - 1)), m = l - q / 2;
+    const [R, G, B] = hh < 1 ? [q, x, 0] : hh < 2 ? [x, q, 0] : hh < 3 ? [0, q, x] : hh < 4 ? [0, x, q] : hh < 5 ? [x, 0, q] : [q, 0, x];
+    return [Math.round((R + m) * 255), Math.round((G + m) * 255), Math.round((B + m) * 255)];
+  };
 
   /* ---------- sprites (made once per colour, cached) ---------- */
 
@@ -57,13 +65,17 @@
   }
   function palette(cols, L) {
     const [a0, a1, a2] = cols;
-    const node = L ? mix(a0, INK, 0.2) : mix(a0, WHITE, 0.32);
+    if (L) { // a light page: vivid inks of the accent hues, the links a shade deeper than the nodes
+      const node = deep(a0, 0.42), h1 = deep(a1, 0.44), h2 = deep(a2, 0.5);
+      return { L, link: deep(a0, 0.32, 0.85), linkA: 1, hue: [node, h1, h2], spr: [sprites(node, L), sprites(h1, L), sprites(h2, L)] };
+    }
+    const node = mix(a0, WHITE, 0.32);
     return {
       L,
-      link: L ? mix(a0, INK, 0.45) : mix(a0, [210, 220, 255], 0.42),
-      linkA: L ? 0.8 : 0.78,
-      hue: [node, L ? mix(a1, INK, 0.12) : mix(a1, WHITE, 0.12), L ? mix(a2, INK, 0.12) : mix(a2, WHITE, 0.08)],
-      spr: [sprites(node, L), sprites(L ? mix(a1, INK, 0.12) : mix(a1, WHITE, 0.12), L), sprites(L ? mix(a2, INK, 0.12) : mix(a2, WHITE, 0.08), L)],
+      link: mix(a0, [210, 220, 255], 0.42),
+      linkA: 0.78,
+      hue: [node, mix(a1, WHITE, 0.12), mix(a2, WHITE, 0.08)],
+      spr: [sprites(node, L), sprites(mix(a1, WHITE, 0.12), L), sprites(mix(a2, WHITE, 0.08), L)],
     };
   }
 
@@ -166,7 +178,7 @@
       n.s = s; n.sx = cx + x1 * s; n.sy = cy + y1 * s;
       n.zn = Math.max(0, Math.min(1, (z2 + Dz) / (2 * Dz)));
       n.fade = sstep(0, ex, Wx - Math.abs(x)) * sstep(0, ey, Hy - Math.abs(y)); // nothing pops where the field wraps
-      n.dA = (1 - 0.74 * Math.pow(n.zn, 0.85)) * n.fade; // farther is dimmer
+      n.dA = (1 - (L ? 0.4 : 0.74) * Math.pow(n.zn, 0.85)) * n.fade; // farther is dimmer (on a light page less so: a faint ink line vanishes there)
       const m = 30 * s;
       n.on = n.fade > 0.01 && n.sx > -m && n.sx < w + m && n.sy > -m && n.sy < h + m;
       if (n.flash > 0.004) n.flash *= 0.935; else n.flash = 0;
@@ -221,17 +233,17 @@
     for (let k = 0; k < TF.length; k++) {
       const tf = TF[k];
       if (!tf.length) continue;
-      ctx.fillStyle = rgba(P.link, (0.03 + 0.028 * k) * (L ? 0.6 : 1)); // on a light page a filled face reads more as a shape: fainter there
+      ctx.fillStyle = rgba(P.link, (0.03 + 0.028 * k) * (L ? 0.85 : 1)); // on a light page a filled face reads more as a shape: a little fainter there
       ctx.beginPath();
       for (let m = 0; m < tf.length; m += 6) { ctx.moveTo(tf[m], tf[m + 1]); ctx.lineTo(tf[m + 2], tf[m + 3]); ctx.lineTo(tf[m + 4], tf[m + 5]); ctx.closePath(); }
       ctx.fill();
     }
     for (let wl = 0; wl < WL; wl++) {
-      ctx.lineWidth = [0.55, 0.9, 1.45][wl] * lwBase;
+      ctx.lineWidth = (L ? [1, 1.3, 1.85] : [0.55, 0.9, 1.45])[wl] * lwBase;
       for (let al = 0; al < AL; al++) {
         const seg = B[wl * AL + al];
         if (!seg.length) continue;
-        ctx.strokeStyle = rgba(P.link, ((al + 0.6) / AL) * P.linkA);
+        ctx.strokeStyle = rgba(P.link, L ? Math.min(1, 0.22 + ((al + 0.6) / AL) * P.linkA) : ((al + 0.6) / AL) * P.linkA);
         ctx.beginPath();
         for (let k = 0; k < seg.length; k += 4) { ctx.moveTo(seg[k], seg[k + 1]); ctx.lineTo(seg[k + 2], seg[k + 3]); }
         ctx.stroke();

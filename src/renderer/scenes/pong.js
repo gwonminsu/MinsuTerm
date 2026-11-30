@@ -500,6 +500,48 @@
   }
 
   /**
+   * The hall round the table: a back wall with a painted lower band and a skirting, and the red-brown sports floor,
+   * glossy (the wall mirrored at its far edge), with the light from windows off to the left lying on it in
+   * window-shaped patches behind the table. By day (a light page) it is bright and sunlit; at night (a dark page)
+   * dim, the moon in the windows, the lamp over the table lighting the floor round it. In the table's layer, under it.
+   */
+  const HALL = {
+    L: { floor: ['rgb(188,104,82)', 'rgb(170,80,60)', 'rgb(146,60,44)'], gloss: '255,236,224', glossA: 0.34, sun: 'rgba(255,226,190,0.34)',
+      wall: ['rgb(238,234,224)', 'rgb(222,216,204)'], dado: 'rgb(178,194,208)', rail: 'rgb(138,156,174)', skirt: 'rgb(84,72,66)' },
+    D: { floor: ['rgb(30,20,22)', 'rgb(40,22,20)', 'rgb(30,15,13)'], gloss: '150,165,200', glossA: 0.07, sun: 'rgba(150,172,220,0.07)',
+      wall: ['rgb(15,17,24)', 'rgb(21,23,31)'], dado: 'rgb(19,25,36)', rail: 'rgb(30,38,52)', skirt: 'rgb(9,9,12)' },
+  };
+  function room(x, w, h, cam, P, L) {
+    const K = HALL[L ? 'L' : 'D'];
+    const ZW = 6.2, FY = -TH, X0 = -30, X1 = 30; // the wall some 5.5 m behind the table; the hall wider than the view
+    const quad = (pts) => { x.beginPath(); pts.forEach((q, i) => { const s = P(q[0], q[1], q[2]); if (i) x.lineTo(s[0], s[1]); else x.moveTo(s[0], s[1]); }); x.closePath(); };
+    const a = P(X0, FY, ZW), b = P(X1, FY, ZW), ya = Math.min(a[1], b[1]), yb = Math.max(a[1], b[1]);
+    // the floor: everything below the foot of the wall (to the bottom edge), lighter as it goes away
+    x.beginPath(); x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); x.lineTo(b[0], h + 10); x.lineTo(a[0], h + 10); x.closePath();
+    const fg = x.createLinearGradient(0, ya, 0, h);
+    fg.addColorStop(0, K.floor[0]); fg.addColorStop(0.3, K.floor[1]); fg.addColorStop(1, K.floor[2]);
+    x.fillStyle = fg; x.fill();
+    const gloss = x.createLinearGradient(0, ya, 0, yb + (h - yb) * 0.22); // the wall mirrored in the gloss, just past its foot
+    gloss.addColorStop(0, `rgba(${K.gloss},${K.glossA})`); gloss.addColorStop(1, `rgba(${K.gloss},0)`);
+    x.fillStyle = gloss; x.fillRect(0, ya, w, yb - ya + (h - yb) * 0.22);
+    // the sun through the windows on the left: each window a bright patch on the floor, skewed by the sun's angle
+    x.save(); x.filter = `blur(${Math.max(0.8, P(0, FY, 3)[2] * 0.03).toFixed(1)}px)`; x.fillStyle = K.sun;
+    for (let k = -3; k <= 3; k++) {
+      const z0 = 1.7, z1 = 4.6, x0 = k * 2.6 - 0.55, sk = 0.9; // sunlit from the front left: the far end of a patch lies further right
+      for (const [u0, u1] of [[0, 0.5], [0.58, 1.08]]) quad([[x0 + u0, FY, z0], [x0 + u1, FY, z0], [x0 + u1 + sk, FY, z1], [x0 + u0 + sk, FY, z1]]), x.fill(); // two panes and the frame between
+    }
+    x.restore();
+    // the wall: everything above its foot, warm white, its lower part painted, a dark skirting
+    x.beginPath(); x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); x.lineTo(b[0], -10); x.lineTo(a[0], -10); x.closePath();
+    const wg = x.createLinearGradient(0, 0, 0, yb);
+    wg.addColorStop(0, K.wall[0]); wg.addColorStop(1, K.wall[1]);
+    x.fillStyle = wg; x.fill();
+    quad([[X0, FY, ZW], [X1, FY, ZW], [X1, FY + 1.1, ZW], [X0, FY + 1.1, ZW]]); x.fillStyle = K.dado; x.fill();
+    quad([[X0, FY + 1.1, ZW], [X1, FY + 1.1, ZW], [X1, FY + 1.13, ZW], [X0, FY + 1.13, ZW]]); x.fillStyle = K.rail; x.fill();
+    quad([[X0, FY, ZW], [X1, FY, ZW], [X1, FY + 0.09, ZW], [X0, FY + 0.09, ZW]]); x.fillStyle = K.skirt; x.fill();
+  }
+
+  /**
    * The table, drawn once: a solid blue board lit from above, its white lines, the dark edge of the top, the net
    * with its white tape and posts, the legs and frame under it in shadow, and its shadow on the floor.
    */
@@ -512,9 +554,9 @@
       path(pts); x.save(); x.globalCompositeOperation = 'destination-out'; x.fillStyle = '#000'; x.fill(); x.restore();
       x.fillStyle = fill; x.fill();
     };
-    const C = L ? {
-      board: [84, 126, 184], hi: [140, 176, 222], lo: [62, 98, 152], a: 0.82, apron: [44, 72, 120], line: [255, 255, 255], la: 0.96,
-      leg: [64, 72, 88], legA: 0.5, rim: [255, 255, 255], rimA: 0, shadow: [36, 46, 66], shA: 0.17, mesh: [28, 34, 48], meshA: 0.3, post: [52, 58, 72],
+    const C = L ? { // a real table's blue, solid (the room shows round it, not through it)
+      board: [42, 96, 178], hi: [104, 152, 222], lo: [26, 66, 136], a: 1, apron: [24, 48, 96], line: [255, 255, 255], la: 0.98,
+      leg: [58, 64, 78], legA: 1, rim: [255, 255, 255], rimA: 0, shadow: [70, 26, 16], shA: 0.42, mesh: [28, 34, 48], meshA: 0.45, post: [44, 50, 62],
     } : {
       board: [22, 60, 128], hi: [58, 108, 186], lo: [12, 38, 88], a: 0.86, apron: [8, 24, 58], line: [236, 242, 255], la: 0.92,
       leg: [5, 7, 12], legA: 0.82, rim: [170, 186, 220], rimA: 0.13, shadow: [0, 0, 0], shA: 0.5, mesh: [2, 4, 10], meshA: 0.55, post: [8, 10, 16],
@@ -523,6 +565,7 @@
     const TT = 0.03; // the top's thickness
     const top = [[-LX, 0, -LZ], [LX, 0, -LZ], [LX, 0, LZ], [-LX, 0, LZ]];
 
+    room(x, w, h, cam, P, L);
     if (!pv) {
       // a little light on the floor round it (on a dark page), and the table's shadow there, soft
       if (!L) {
@@ -538,17 +581,17 @@
       const leg = (X, Z, far) => {
         const wd = 0.045, a0 = P(X - wd / 2, -0.06, Z), a1 = P(X + wd / 2, -0.06, Z), b0 = P(X - wd / 2, -TH + 0.02, Z), b1 = P(X + wd / 2, -TH + 0.02, Z);
         x.beginPath(); x.moveTo(a0[0], a0[1]); x.lineTo(a1[0], a1[1]); x.lineTo(b1[0], b1[1]); x.lineTo(b0[0], b0[1]); x.closePath();
-        x.fillStyle = rgba(C.leg, C.legA * (far ? 0.8 : 1)); x.fill();
+        x.fillStyle = L ? rgba(far ? [86, 92, 106] : C.leg, 1) : rgba(C.leg, C.legA * (far ? 0.8 : 1)); x.fill();
         if (C.rimA) { x.strokeStyle = rgba(C.rim, C.rimA * (far ? 0.6 : 1)); x.lineWidth = 1; x.beginPath(); x.moveTo(a0[0], a0[1]); x.lineTo(b0[0], b0[1]); x.stroke(); }
         const ft = P(X, -TH + 0.01, Z), fr = 0.06 * ft[2]; // its foot
-        x.fillStyle = rgba(C.leg, C.legA * 0.9); x.beginPath(); x.ellipse(ft[0], ft[1], fr, fr * 0.32, 0, 0, TAU); x.fill();
+        x.fillStyle = L ? rgba([40, 44, 54], 1) : rgba(C.leg, C.legA * 0.9); x.beginPath(); x.ellipse(ft[0], ft[1], fr, fr * 0.32, 0, 0, TAU); x.fill();
       };
       const LXi = LX - 0.3, LZi = LZ - 0.14;
       leg(-LXi, LZi, true); leg(LXi, LZi, true);
-      x.strokeStyle = rgba(C.leg, C.legA * 0.75); x.lineWidth = Math.max(1, 0.025 * px);
+      x.strokeStyle = L ? rgba([78, 84, 98], 1) : rgba(C.leg, C.legA * 0.75); x.lineWidth = Math.max(1, 0.025 * px);
       for (const Z of [LZi, -LZi]) { path([[-LXi, -0.42, Z], [LXi, -0.42, Z]]); x.stroke(); } // the stretchers between the legs
       leg(-LXi, -LZi, false); leg(LXi, -LZi, false);
-      solid([[-LX + 0.06, -TT, -LZ + 0.06], [LX - 0.06, -TT, -LZ + 0.06], [LX - 0.06, -0.08, -LZ + 0.06], [-LX + 0.06, -0.08, -LZ + 0.06]], L ? 'rgba(44,56,82,0.55)' : rgba(C.leg, C.legA)); // the frame under the top
+      solid([[-LX + 0.06, -TT, -LZ + 0.06], [LX - 0.06, -TT, -LZ + 0.06], [LX - 0.06, -0.08, -LZ + 0.06], [-LX + 0.06, -0.08, -LZ + 0.06]], L ? 'rgb(34,40,56)' : rgba(C.leg, C.legA)); // the frame under the top
     }
 
     // the board: solid, lit softly from a lamp above (a sheen across its middle, a little darker toward the ends)
@@ -591,12 +634,12 @@
     const postW = Math.max(pv ? 0.7 : 1.4, 0.014 * px);
     for (const Z of [NZ, -NZ]) {
       const a = P(0, -TT, Z), b = P(0, NH + 0.008, Z);
-      x.strokeStyle = rgba(C.post, L ? 0.75 : 0.9); x.lineWidth = postW;
+      x.strokeStyle = rgba(C.post, L ? 1 : 0.9); x.lineWidth = postW;
       x.beginPath(); x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); x.stroke();
       if (C.rimA) { x.strokeStyle = rgba(C.rim, C.rimA * 1.4); x.lineWidth = 0.8; x.beginPath(); x.moveTo(a[0] - postW / 2, a[1]); x.lineTo(b[0] - postW / 2, b[1]); x.stroke(); }
       const s = Math.sign(Z); // the clamp, over the edge of the top
-      solid([[-0.025, 0.012, s * (LZ - 0.03)], [0.025, 0.012, s * (LZ - 0.03)], [0.025, 0.012, Z], [-0.025, 0.012, Z]], rgba(C.post, L ? 0.75 : 0.92));
-      solid([[-0.025, 0.012, s * NZ], [0.025, 0.012, s * NZ], [0.025, -TT - 0.015, s * NZ], [-0.025, -TT - 0.015, s * NZ]], rgba(C.post, L ? 0.75 : 0.92));
+      solid([[-0.025, 0.012, s * (LZ - 0.03)], [0.025, 0.012, s * (LZ - 0.03)], [0.025, 0.012, Z], [-0.025, 0.012, Z]], rgba(C.post, L ? 1 : 0.92));
+      solid([[-0.025, 0.012, s * NZ], [0.025, 0.012, s * NZ], [0.025, -TT - 0.015, s * NZ], [-0.025, -TT - 0.015, s * NZ]], rgba(C.post, L ? 1 : 0.92));
     }
     return c;
   }

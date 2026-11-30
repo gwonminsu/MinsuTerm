@@ -201,7 +201,7 @@
     }
     const since = t - st.hit;
     if (st.cm < 1) st.cm = Math.min(1, st.cm + 1 / 16);
-    const m = ease(st.cm), cols = PAL[st.c0].map((c, i) => { const q = mixHue(c, PAL[st.c1][i], m); return L ? mix(q, [24, 12, 64], 0.2) : q; }); // a touch deeper on a light page
+    const m = ease(st.cm), cols = PAL[st.c0].map((c, i) => { const q = mixHue(c, PAL[st.c1][i], m); if (!L) return q; const [hh, ss, ll] = toHsl(q); return fromHsl([hh, Math.max(ss, 0.8), Math.min(ll, 0.52)]); }); // on a light page the same hues, deeper and fully saturated (a pastel mark fades on white)
     const hist = st.hist;
     hist.push(st.x, st.y); if (hist.length > 64) hist.splice(0, 2);
 
@@ -255,7 +255,7 @@
     tc.translate(mg + ax, mg + ay); tc.scale(qx, qy); tc.translate(-ax, -ay);
     tc.scale(k, k); tc.translate(-X0, -Y0);
     mark(tc, cols, Math.max(0.08, blink));
-    ctx.globalAlpha = Math.min(1, (L ? 0.9 : 0.76) + 0.12 * kick + 0.2 * pop);
+    ctx.globalAlpha = Math.min(1, (L ? 1 : 0.76) + 0.12 * kick + 0.2 * pop);
     ctx.drawImage(st.tmp, ix / dpr, iy / dpr, tw / dpr, th / dpr);
     ctx.globalAlpha = 1;
 

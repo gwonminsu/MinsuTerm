@@ -7,7 +7,8 @@
  * squid opening and closing its cloak, a dumbo octopus flapping its ear fins, a comb jelly running with rainbows, the
  * long glowing chain of a siphonophore, a sea angel rowing upward. Plankton spark where they pass. Rarely a whale
  * crosses far off, barely darker than the dark. On the floor a vent smokes among tube worms and sea pens.
- * On a light page the water is shallower, sunlit teal: the creatures are inked, their lights laid on as soft colour.
+ * On a light page the water is shallower, sunlit blue laid behind everything: the creatures are inked, their lights
+ * laid on as soft colour.
  */
 (function () {
   const K = window.SceneKit;
@@ -40,7 +41,7 @@
     angel: [{ body: [170, 208, 228], rim: [214, 238, 252], gut: [255, 136, 76] }, { body: [96, 146, 172], rim: [40, 86, 116], gut: [222, 98, 40] }],
     whale: [{ ink: [3, 7, 13], rim: [86, 128, 160] }, { ink: [34, 70, 90], rim: [34, 70, 90] }],
   };
-  const SNOW = [[180, 208, 226], [60, 94, 112]];
+  const SNOW = [[180, 208, 226], [222, 240, 250]]; // (on a light page pale specks in the blue water)
   const RAINBOW = [[[255, 118, 150], [255, 172, 92], [246, 232, 112], [132, 240, 150], [96, 222, 255], [136, 150, 255], [214, 128, 255]],
     [[214, 36, 84], [226, 116, 16], [184, 150, 0], [24, 156, 72], [0, 138, 200], [56, 70, 212], [158, 46, 198]]];
   const rainbow = (L) => { // 14 steps round the colour wheel, as stroke styles
@@ -718,7 +719,7 @@
     sil.addPath(WHALE.body);
     sil.addPath(WHALE.tail, new DOMMatrix().translateSelf(-0.29, 0).rotateSelf(beat * 7));
     sil.addPath(WHALE.fin, new DOMMatrix().translateSelf(0.2, 0.06).rotateSelf(Math.sin(wh.ph * 0.5 + 1) * 4));
-    solid(ctx, sil, rgb(pal.ink), F.L ? 0.16 : 0.62, 1); // it hides the light and the snow behind it: that is how it is seen
+    solid(ctx, sil, rgb(pal.ink), F.L ? 0.24 : 0.62, 1); // it hides the light and the snow behind it: that is how it is seen
     if (!F.L) {
       ctx.globalAlpha = 0.07; ctx.strokeStyle = grad(F, 'whaleRim', 0, -0.1, 0, 0.0, [[0, rgba(pal.rim, 1)], [1, rgba(pal.rim, 0)]]); ctx.lineWidth = 1.5 * px; ctx.stroke(sil);
       ctx.globalAlpha = 0.035; ctx.strokeStyle = rgb(pal.rim); ctx.lineWidth = px; ctx.stroke(WHALE.grooves);
@@ -739,7 +740,7 @@
     const farY = (i) => H - fh * (0.6 + 0.8 * far[i]);
     const nearY = (i) => H - fh * (0.2 + 0.26 * near[i] + 0.38 * mound(X(i)));
     const yAt = (x) => { const f = ((x + 8) / (W + 16)) * N, i = Math.max(0, Math.min(N - 1, Math.floor(f))); return nearY(i) + (nearY(i + 1) - nearY(i)) * (f - i); };
-    const inkFar = L ? [104, 150, 160] : [26, 44, 60], ink = L ? [40, 68, 80] : [3, 7, 12], tube = L ? [96, 116, 122] : [34, 44, 52], rimC = L ? [24, 46, 58] : [80, 116, 140];
+    const inkFar = L ? [52, 146, 172] : [26, 44, 60], ink = L ? [6, 82, 108] : [3, 7, 12], tube = L ? [96, 128, 136] : [34, 44, 52], rimC = L ? [24, 46, 58] : [80, 116, 140];
     const lw = (v) => Math.max(pv ? 0.5 : 0.8, v);
     // far hills, hazy
     let g = c.createLinearGradient(0, H - fh * 1.5, 0, H);
@@ -785,7 +786,7 @@
     g.addColorStop(0, rgb(mix(ink, inkFar, 0.3))); g.addColorStop(0.45, rgb(ink)); g.addColorStop(1, rgb(ink));
     c.fillStyle = g; c.fill(shapes);
     { // rough rock and silt, not a flat cut-out: mottling inside the shape
-      const tex = K.tint(K.noiseTex('dsRock', 256, 128, { px: 8, py: 4, oct: 5, lo: 0.42, hi: 0.8, warp: 1.2, seed: 41 }), L ? '#e8f0f2' : '#2c4252');
+      const tex = K.tint(K.noiseTex('dsRock', 256, 128, { px: 8, py: 4, oct: 5, lo: 0.42, hi: 0.8, warp: 1.2, seed: 41 }), L ? '#9ccfdc' : '#2c4252');
       c.save(); c.clip(shapes); c.globalCompositeOperation = 'source-atop';
       K.tile(c, tex, 0, top, W, lh, fh * 4, fh * 2, 0, 0, L ? 0.4 : 0.55);
       c.restore();
@@ -984,22 +985,29 @@
     const { W, H, L, t } = F;
     if (!st.gw) {
       const g = ctx.createLinearGradient(0, 0, 0, H);
-      if (L) { g.addColorStop(0, 'rgba(70,180,200,0.1)'); g.addColorStop(0.45, 'rgba(46,146,172,0.15)'); g.addColorStop(1, 'rgba(24,100,132,0.21)'); }
-      else { g.addColorStop(0, 'rgba(86,150,182,0.09)'); g.addColorStop(0.22, 'rgba(60,112,150,0.035)'); g.addColorStop(0.5, 'rgba(20,40,60,0)'); g.addColorStop(1, 'rgba(0,3,8,0.24)'); }
+      if (L) { g.addColorStop(0, 'rgba(34,146,204,0.34)'); g.addColorStop(0.45, 'rgba(12,98,170,0.48)'); g.addColorStop(1, 'rgba(6,52,118,0.62)'); }
+      else { g.addColorStop(0, 'rgba(70,138,182,0.14)'); g.addColorStop(0.22, 'rgba(24,70,118,0.11)'); g.addColorStop(0.5, 'rgba(6,26,56,0.15)'); g.addColorStop(1, 'rgba(0,6,18,0.36)'); } // night: the last of the daylight at the top, deep blue below
       st.gw = g;
     }
-    ctx.fillStyle = st.gw; ctx.fillRect(0, 0, W, H);
-    // shafts from the surface: added light in the dark; on a light page they wear the teal away to the page
-    const spr = st.shaftSpr || (st.shaftSpr = L ? shaftSpr() : K.tint(shaftSpr(), '#86bcd4'));
-    ctx.globalCompositeOperation = L ? 'destination-out' : 'lighter';
+    // the water and its shafts are laid behind everything at the end of the frame (waterBehind); here the shafts move
+    for (const s of st.shafts) { s.cx = s.x * W + Math.sin(t * s.sw * 0.7 + s.ph) * W * 0.015; s.ct = s.tilt + 0.03 * Math.sin(t * s.sw + s.ph * 2); s.ca = s.a * (0.62 + 0.38 * Math.sin(t * s.sp + s.ph)); }
+  }
+  /**
+   * The water, laid behind everything drawn this frame, so whatever hides what is behind it (a creature's body, the
+   * whale, the floor) stands in the water rather than cutting a hole to the page. The shafts of light from the surface
+   * lie between them and the water (white on a light page; faint and blue-grey in the dark).
+   */
+  function waterBehind(ctx, st, F) {
+    const { W, H, L } = F, spr = L ? shaftSpr() : st.shaftSpr || (st.shaftSpr = K.tint(shaftSpr(), '#86bcd4'));
+    ctx.save();
+    ctx.globalCompositeOperation = 'destination-over';
     for (const s of st.shafts) {
-      s.cx = s.x * W + Math.sin(t * s.sw * 0.7 + s.ph) * W * 0.015; s.ct = s.tilt + 0.03 * Math.sin(t * s.sw + s.ph * 2);
-      s.ca = s.a * (0.62 + 0.38 * Math.sin(t * s.sp + s.ph));
       ctx.save(); ctx.translate(s.cx, -H * 0.03); ctx.rotate(s.ct);
       ctx.globalAlpha = s.ca; ctx.drawImage(spr, -s.w / 2, 0, s.w, s.len);
       ctx.restore();
     }
-    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+    ctx.globalAlpha = 1; ctx.fillStyle = st.gw; ctx.fillRect(0, 0, W, H);
+    ctx.restore();
   }
   /** How much a shaft lights a point (motes in the beam). */
   function inBeam(st, x, y, H) {
@@ -1054,18 +1062,18 @@
       const v = S.vents[vi];
       st.smoke.push({ x: v.x + (RND() - 0.5) * v.w * 0.6, y: v.y + v.w * 0.3, r0: v.w * 1.3, r1: fh * (0.55 + 0.35 * RND()) * (vi ? 0.65 : 1), age: 0, life: rr(240, 340) * (vi ? 0.75 : 1), i: (RND() * 3) | 0, ph: RND() * TAU });
     }
-    const murk = st.murk || (st.murk = [0, 1, 2].map((i) => K.tint(smokeSpr(i), L ? '#5a6a72' : '#5c7486')));
+    const murk = st.murk || (st.murk = [0, 1, 2].map((i) => K.tint(smokeSpr(i), L ? '#3c6678' : '#5c7486')));
     for (let i = st.smoke.length - 1; i >= 0; i--) {
       const p = st.smoke[i];
       p.age++;
       if (p.age >= p.life) { st.smoke.splice(i, 1); continue; }
       const q = p.age / p.life;
       p.y -= (0.32 - 0.18 * q) * st.k * (V.pv ? 0.5 : 1); p.x += st.cur * (0.4 + q) + Math.sin(p.age * 0.03 + p.ph) * 0.06 * st.k;
-      const r = p.r0 + (p.r1 - p.r0) * Math.sqrt(q), a = Math.sin(Math.PI * q) ** 1.3 * (L ? 0.13 : 0.09);
+      const r = p.r0 + (p.r1 - p.r0) * Math.sqrt(q), a = Math.sin(Math.PI * q) ** 1.3 * (L ? 0.2 : 0.09);
       ctx.globalAlpha = a; ctx.drawImage(murk[p.i], p.x - r, p.y - r, r * 2, r * 2);
     }
     ctx.globalAlpha = 1;
-    K.stamp(ctx, S.floor, 0, S.top, W, H - S.top, L ? 0.42 : 0.85);
+    K.stamp(ctx, S.floor, 0, S.top, W, H - S.top, L ? 0.78 : 0.85);
     // hot water shimmering just above the main vent: faint threads that waver and fade as they rise
     const v0 = S.vents[0], hh = fh * 1.1;
     ctx.beginPath();
@@ -1074,8 +1082,8 @@
       ctx.moveTo(x0, v0.y);
       for (let y = 3; y <= hh; y += 3) ctx.lineTo(x0 + Math.sin(y * 0.2 - t * 0.21 + k * 2.1) * fh * 0.018 * (0.3 + y / hh) + st.cur * 6 * (y / hh) ** 2, v0.y - y);
     }
-    ctx.globalCompositeOperation = L ? 'destination-out' : 'lighter';
-    ctx.globalAlpha = L ? 0.3 : 0.07; ctx.strokeStyle = grad(F, 'shimmer', 0, v0.y, 0, v0.y - hh, [[0, L ? 'rgba(0,0,0,1)' : 'rgba(150,196,220,1)'], [1, L ? 'rgba(0,0,0,0)' : 'rgba(150,196,220,0)']]); ctx.lineWidth = Math.max(0.7, fh * 0.02); ctx.stroke();
+    ctx.globalCompositeOperation = L ? 'source-over' : 'lighter';
+    ctx.globalAlpha = L ? 0.4 : 0.07; ctx.strokeStyle = grad(F, 'shimmer', 0, v0.y, 0, v0.y - hh, [[0, L ? 'rgba(236,250,255,1)' : 'rgba(150,196,220,1)'], [1, L ? 'rgba(236,250,255,0)' : 'rgba(150,196,220,0)']]); ctx.lineWidth = Math.max(0.7, fh * 0.02); ctx.stroke();
     ctx.globalCompositeOperation = 'source-over';
     // a few bubbles from the vent's mouth
     if (!V.pv && st.bub.length < 6 && RND() < 0.02) { const v = S.vents[(RND() * S.vents.length) | 0]; st.bub.push({ x: v.x + (RND() - 0.5) * v.w, y: v.y, r: rr(0.8, 2) * Math.max(0.7, fh / 70), ph: RND() * TAU }); }
@@ -1107,8 +1115,8 @@
       }
       st.fp = { plumes, pens };
     }
-    ctx.globalAlpha = L ? 0.34 : 0.3; ctx.strokeStyle = L ? 'rgb(180,46,56)' : 'rgb(186,56,66)'; ctx.lineWidth = Math.max(0.7, fh * 0.014); ctx.stroke(st.fp.plumes);
-    ctx.globalAlpha = L ? 0.42 : 0.45; ctx.strokeStyle = L ? 'rgb(40,74,88)' : 'rgb(70,98,116)'; ctx.lineWidth = Math.max(0.6, fh * 0.012); ctx.stroke(st.fp.pens);
+    ctx.globalAlpha = L ? 0.62 : 0.3; ctx.strokeStyle = L ? 'rgb(206,36,52)' : 'rgb(186,56,66)'; ctx.lineWidth = Math.max(0.7, fh * 0.014); ctx.stroke(st.fp.plumes);
+    ctx.globalAlpha = L ? 0.58 : 0.45; ctx.strokeStyle = L ? 'rgb(28,78,98)' : 'rgb(70,98,116)'; ctx.lineWidth = Math.max(0.6, fh * 0.012); ctx.stroke(st.fp.pens);
     // now and then a sea pen glows when something brushes it
     if (!V.pv && --st.penIn <= 0) { st.glowPen = (RND() * S.pens.length) | 0; st.penAge = 0; st.penIn = 900 + RND() * 1500; }
     if (st.glowPen >= 0 && S.pens[st.glowPen]) {
@@ -1127,7 +1135,7 @@
     const S = K.scene(bg, V, () => build(bg, V));
     let st = bg.st;
     if (!st || st.kind !== 'deepsea' || st.key !== S.key) st = bg.st = init(V, S, L, h);
-    const F = { ctx, L, t, W, H, V, h, st, U: st.U, k: st.k, add: L ? 'source-over' : 'lighter', body: L ? 0.6 : 0.66, lite: L ? 0.8 : 0.9, pal: st.pal };
+    const F = { ctx, L, t, W, H, V, h, st, U: st.U, k: st.k, add: L ? 'source-over' : 'lighter', body: L ? 0.8 : 0.66, lite: L ? 0.82 : 0.9, pal: st.pal };
     st.cur = (0.07 * Math.sin(t * 0.0013) + 0.035 * Math.sin(t * 0.0041 + 2)) * st.k;
     ctx.save(); ctx.translate(0, -V.oy);
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
@@ -1139,7 +1147,7 @@
       else st.next = 60 + RND() * 120;
     }
 
-    // 1. the water: daylight's last trace at the top, deepening below; the shafts
+    // 1. the shafts move (the water, daylight's last trace at the top deepening below, and the shafts are laid behind everything at the end)
     water(ctx, st, F);
     // 2. far snow, then the whale if one is passing (it hides the light and the snow behind it)
     snowLayer(ctx, st, F, st.far, 'far');
@@ -1178,6 +1186,7 @@
     for (const c of st.cr) drawCreature(ctx, c, F);
     // 5. flocs of marine snow, close to the glass
     snowLayer(ctx, st, F, st.near, 'near');
+    waterBehind(ctx, st, F);
     ctx.restore();
   };
 })();

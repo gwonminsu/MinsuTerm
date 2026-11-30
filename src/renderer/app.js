@@ -528,27 +528,27 @@ const FX_KINDS = [
 const SCENE_BGS = ['haunted', 'heaven', 'castle', 'hell', 'cyberpunk', 'korea', 'steampunk', 'analog', 'backrooms'];
 const BG_KINDS = [
   ['none', '없음', '배경 애니메이션 없음'],
-  ['stars', '별밤', '천천히 흐르는 별들'],
-  ['aurora', '오로라', '강조 색 빛이 일렁임'],
+  ['stars', '별밤', '천천히 흐르는 별들', '맑은 하늘', '천천히 흘러가는 뭉게구름과 낮달'],
+  ['aurora', '오로라', '강조 색 빛이 일렁임', '채운', '강조 색으로 물든 무지갯빛 구름이 일렁임'],
   ['rain', '비', '사선으로 내리는 빗줄기'],
   ['thunder', '뇌우', '비 내리는 밤, 가끔 구름 속에서 번개가 번쩍'],
   ['snow', '눈', '흩날리는 눈송이'],
   ['autumn', '가을 단풍길', '붉은 단풍 터널 너머 노을빛, 흩날리는 낙엽이 길에 내려앉음'],
   ['grid', '신스웨이브', '네온 원근 그리드'],
   ['network', '입자 네트워크', '깊이 있는 점 구름과 연결선, 신호가 노드를 타고 퍼짐'],
-  ['fireflies', '반딧불', '따뜻한 빛이 둥실 떠다니며 깜빡임'],
+  ['fireflies', '반딧불', '따뜻한 빛이 둥실 떠다니며 깜빡임', '민들레 홀씨', '풀밭 위로 민들레 홀씨가 둥실 날아감'],
   ['mushroom', '빛나는 버섯 숲', '스스로 빛나는 버섯과 떠다니는 포자, 이끼 덮인 숲'],
   ['sakura', '벚꽃', '분홍 꽃잎이 흩날리며 떨어짐'],
   ['bamboo', '대나무 숲', '안개 속에 흔들리는 대나무, 사이로 내려오는 햇살과 날리는 댓잎'],
   ['bokeh', '보케', '흐릿한 빛망울이 천천히 떠다님'],
   ['waves', '물결', '아래쪽에서 잔잔하게 일렁이는 파도'],
-  ['shooting', '별똥별', '은하수 아래 숲 너머로 별똥별이 흐름 · 가끔 불덩이 유성과 유성우'],
+  ['shooting', '별똥별', '은하수 아래 숲 너머로 별똥별이 흐름 · 가끔 불덩이 유성과 유성우', '비행운', '숲 위 하늘에 비행기구름이 길게 남고 가끔 새 떼가 지나감'],
   ['sunset', '노을', '바다 위의 하루 · 해가 지며 구름이 물들고, 별이 뜬 밤과 새벽을 지나 다시 노을'],
   ['planewindow', '구름 위 비행기 창밖', '해질녘 구름바다가 흘러가고 날개 끝 불빛이 깜빡임'],
   ['blackhole', '블랙홀', '뜨거운 원반이 돌고 그 뒷면이 휘어 그림자 위를 감쌈 · 가끔 무언가 빨려 들어가 번쩍임'],
   ['warp', '워프 드라이브', '별빛이 길게 늘어지며 우주를 질주'],
   ['jellyfish', '해파리', '빛나는 해파리가 촉수를 흔들며 유영'],
-  ['lanterns', '풍등', '따뜻한 등불이 일렁이며 밤하늘로 떠오름'],
+  ['lanterns', '풍등', '따뜻한 등불이 일렁이며 밤하늘로 떠오름', '열기구', '아침 하늘로 열기구가 천천히 떠오르고 가끔 버너 불꽃이 켜짐'],
   ['campfire', '캠프파이어', '타닥타닥 타는 모닥불과 하늘로 튀어 오르는 불씨'],
   ['haunted', '으스스한 숲', '안개 낀 죽은 숲, 어둠 속에서 붉은 눈이 깜빡인다'],
   ['heaven', '천상', '쏟아지는 빛 아래 천사들이 보좌하는 하늘'],
@@ -562,7 +562,7 @@ const BG_KINDS = [
   ['steampunk', '스팀펑크', '맞물려 도는 황동 톱니와 시계탑, 증기 속을 떠가는 비행선'],
   ['analog', '아날로그 호러', '낡은 비디오테이프 화면, 잡음 사이로 무언가가 스쳐 지나간다'],
   ['backrooms', '백룸', '끝없이 이어지는 누런 방과 웅웅거리는 형광등'],
-  ['constellation', '별자리', '실제 별자리의 별이 밝아지고 선이 이어지며 이름이 떠올랐다 사라짐'],
+  ['constellation', '별자리', '실제 별자리의 별이 밝아지고 선이 이어지며 이름이 떠올랐다 사라짐', '구름 모양', '구름이 동물 모양으로 뭉쳤다 흩어지며 이름이 떠오름'],
   ['lavalamp', '라바 램프', '말랑한 빛 덩어리가 천천히 오르내림'],
   ['dna', 'DNA 나선', '이중 나선이 천천히 회전, 가끔 한 구간이 풀렸다 닫힘'],
   ['pond', '빗방울 연못', '수면 위로 빗방울 동심원이 퍼짐'],
@@ -570,7 +570,7 @@ const BG_KINDS = [
   ['circuit', '회로 기판', '회로선을 따라 빛 신호가 달려감'],
   ['tunnel', '시공간 터널', '휘어지며 소용돌이치는 빛의 터널, 끝의 빛을 향해 이따금 속도가 붙음'],
   ['deepsea', '심해', '희미한 빛줄기와 바다눈 사이로 스스로 빛나는 심해 생물들이 떠다님'],
-  ['nightfire', '밤하늘 불꽃', '강 건너 마을 위로 불꽃놀이가 연이어 피어나 물에 비침'],
+  ['nightfire', '밤하늘 불꽃', '강 건너 마을 위로 불꽃놀이가 연이어 피어나 물에 비침', '강변 축제', '강 건너 마을 위로 낮 불꽃의 색 연기가 연이어 피어나 물에 비침'],
   ['aquarium', '수족관', '꼬리 흔드는 물고기들이 헤엄치고 기포가 보글'],
   ['life', '생명 게임', '빛나는 세포가 태어나고 스러지며, 글라이더가 꼬리를 끌고 지나감'],
   ['bounce', '튕기는 로고', '앱 로고가 벽에 부딪힐 때마다 찌그러지며 색이 바뀜 · 모서리에 맞으면 반짝!'],
@@ -581,6 +581,17 @@ const BG_KINDS = [
   ['spiderweb', '거미줄', '새벽 숲, 바람에 띄운 첫 실부터 거미가 거미줄을 짓고 이슬이 맺힘 · 걸린 벌레는 감아 먹고, 찢기면 그 자리에서 고침'],
   ['worker', '작업하는 일꾼', '미니어처 공방 · 에이전트가 일하면 등불 아래 뚝딱뚝딱, 기다리면 꾸벅꾸벅, 끝나면 완성품을 선반에'],
 ];
+/*
+ * Light mode: every background is the same place by day (scenes/day/*.js draw it, window.BG_DAY[kind]); one choice,
+ * a night face and a day face. Where the day scene is a thing of its own, the entry carries its name and words after
+ * the night ones; the picker and the settings summary name it by the mode on screen (the other name in its tooltip).
+ */
+const bgKinds = () => BG_KINDS.map(([k, n, d, ln, ld]) => {
+  if (!ln || ln === n) return [k, n, isLight() && ld ? ld : d];
+  return isLight() ? [k, ln, ld, `${tr('다크 모드')}: ${tr(n)}`] : [k, n, d, `${tr('라이트 모드')}: ${tr(ln)}`];
+});
+/** The name of a background as the mode on screen shows it. */
+const bgKindName = (k) => nameOf(bgKinds(), k);
 
 /* ---------- effect engine ---------- */
 
@@ -2735,6 +2746,8 @@ function createBg(canvas) {
     const sc = Math.max(0.22, Math.min(1, h / 420)); // big shapes shrink in small areas (picker previews)
     bg.sc = sc;
     const k = bg.kind;
+    bg.day = null; // (a day scene builds its state again for the new size)
+    bg.night = null;
     if (k === 'stars') bg.items = Array.from({ length: Math.round(40 * area) }, () => ({ x: R() * w, y: R() * h, z: R(), ph: R() * 6 }));
     else if (k === 'thunder') {
       bg.items = Array.from({ length: Math.round(32 * area) }, () => ({ x: R() * w, y: R() * h, v: 6 + R() * 6, l: 12 + R() * 16, a: 0.5 + R() * 0.5 }));
@@ -2753,7 +2766,9 @@ function createBg(canvas) {
   bg.set = (kind) => {
     bg.kind = kind || 'none';
     // 뇌우 draws its own light-mode colours (a lightning flash must stay a flash, not get inverted into a dark flicker)
-    bg.canvas.classList.toggle('bg-own-light', ['thunder', 'balloonsky', 'campfire', 'lanterns', ...SCENE_BGS].includes(bg.kind) || !!(window.BG_OWN_LIGHT && window.BG_OWN_LIGHT.has(bg.kind)));
+    bg.canvas.classList.toggle('bg-own-light', ['thunder', 'balloonsky', 'campfire', 'lanterns', ...SCENE_BGS].includes(bg.kind) || !!(window.BG_OWN_LIGHT && window.BG_OWN_LIGHT.has(bg.kind)) || !!(window.BG_DAY && window.BG_DAY[bg.kind]));
+    bg.day = null; // (a day scene keeps its state here)
+    bg.night = null; // (and a night scene its backdrops)
     bg.seed();
     cancelAnimationFrame(bg.raf);
     bg.raf = 0;
@@ -2771,25 +2786,185 @@ function createBg(canvas) {
   return bg;
 }
 
+/** A backdrop of a night scene drawn once per size (kept in bg.night, cleared with the kind and the size). */
+function nightBack(bg, key, w, h, make) {
+  const d = bg.night || (bg.night = {}), id = `${w}x${h}|${key}`;
+  if (!d[key] || d[key].id !== id) d[key] = { id, c: make() };
+  return d[key].c;
+}
+/** A canvas the size of the background holding a vertical gradient (stops: [offset, colour]). */
+function vLayer(w, h, stops) {
+  const d = window.devicePixelRatio || 1, c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(w * d)); c.height = Math.max(1, Math.round(h * d));
+  const x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0);
+  const g = x.createLinearGradient(0, 0, 0, h);
+  for (const [o, col] of stops) g.addColorStop(o, col);
+  x.fillStyle = g; x.fillRect(0, 0, w, h);
+  return c;
+}
+const SITE_NIGHT = { sky: ['#060a12', '#101823'], wood: ['#0c141b', '#081016'], ground: ['#12171a', '#161a1c', '#121518'], dirt: [86, 50, 28, 62, 38, 24] };
+
+/** 오로라 at night, its place drawn once per size: the faint stars behind the lights (sky), or the land under them (land):
+ *  a far snowy ridge catching a little of their glow and a line of spruce along the bottom. */
+function arcticNight(w, h, part) {
+  const d = window.devicePixelRatio || 1, c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(w * d)); c.height = Math.max(1, Math.round(h * d));
+  const x = c.getContext('2d');
+  x.setTransform(d, 0, 0, d, 0, 0);
+  let seed = part === 'sky' ? 4111 : 4127;
+  const R = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  if (part === 'sky') {
+    for (let i = 0, n = Math.round((w * h) / 2600); i < n; i++) {
+      const y = R() ** 1.4 * h * 0.8, r = 0.35 + R() * 0.75;
+      x.fillStyle = `rgba(228,234,255,${(0.1 + R() * 0.45).toFixed(3)})`;
+      x.beginPath(); x.arc(R() * w, y, r, 0, Math.PI * 2); x.fill();
+    }
+    return c;
+  }
+  const sc = Math.max(0.3, Math.min(1, h / 700));
+  // the far ridge: snow pale blue in the aurora's light, its lit edge a little brighter
+  const ridge = [];
+  for (let px = -10, y = h * 0.8; px <= w + 10; px += 14 * sc) { y += (R() - 0.5) * 16 * sc; y = Math.max(h * 0.7, Math.min(h * 0.86, y)); ridge.push([px, y]); }
+  x.beginPath(); x.moveTo(-10, h + 2); for (const [px, py] of ridge) x.lineTo(px, py); x.lineTo(w + 10, h + 2); x.closePath();
+  const rg = x.createLinearGradient(0, h * 0.7, 0, h);
+  rg.addColorStop(0, '#1d2740'); rg.addColorStop(1, '#0c1120');
+  x.fillStyle = rg; x.fill();
+  x.strokeStyle = 'rgba(150,190,220,0.22)'; x.lineWidth = 1;
+  x.beginPath(); ridge.forEach(([px, py], i) => (i ? x.lineTo(px, py) : x.moveTo(px, py))); x.stroke();
+  // the spruce line along the bottom: tiers of a narrowing cone on a short trunk
+  x.fillStyle = '#04070d';
+  x.fillRect(0, h * 0.95, w, h * 0.05 + 2);
+  for (let px = -8; px < w + 8; px += (6 + R() * 10) * sc) {
+    const th = (h * 0.06 + R() * h * 0.09) * (0.6 + 0.4 * sc), base = h * (0.955 + R() * 0.02), tw = th * 0.32;
+    x.beginPath();
+    x.moveTo(px, base - th);
+    for (let k = 0; k <= 4; k++) { const yy = base - th + (th * (k + 1)) / 5, ww = tw * (0.3 + 0.7 * ((k + 1) / 5)); x.lineTo(px + ww, yy); x.lineTo(px + ww * 0.45, yy - th * 0.04); }
+    for (let k = 4; k >= 0; k--) { const yy = base - th + (th * (k + 1)) / 5, ww = tw * (0.3 + 0.7 * ((k + 1) / 5)); x.lineTo(px - ww * 0.45, yy - th * 0.04); x.lineTo(px - ww, yy); }
+    x.closePath(); x.fill();
+  }
+  return c;
+}
+
+/** The land under a night scene, drawn once per size: 'meadow' (반딧불: a far tree line and grass along the bottom) or
+ *  'hills' (풍등: ridges going back in the dark over still water with their faint mirror). */
+function nightLand(w, h, kind) {
+  const d = window.devicePixelRatio || 1, c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(w * d)); c.height = Math.max(1, Math.round(h * d));
+  const x = c.getContext('2d');
+  x.setTransform(d, 0, 0, d, 0, 0);
+  let seed = kind === 'meadow' ? 5011 : 5023;
+  const R = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const sc = Math.max(0.3, Math.min(1, h / 700));
+  const ridge = (y0, amp, step, col) => {
+    x.beginPath(); x.moveTo(-10, h + 2);
+    let y = y0;
+    for (let px = -10; px <= w + 10; px += step * sc) { y += (R() - 0.5) * amp * sc; y = Math.max(y0 - amp * 2 * sc, Math.min(y0 + amp * sc, y)); x.lineTo(px, y); }
+    x.lineTo(w + 10, h + 2); x.closePath(); x.fillStyle = col; x.fill();
+  };
+  if (kind === 'meadow') {
+    // a far tree line: rounded crowns, then the meadow rising in front, then grass blades along the bottom edge
+    x.fillStyle = '#0a1310';
+    for (let px = -20; px < w + 20; px += (18 + R() * 26) * sc) { const r = (14 + R() * 22) * sc; x.beginPath(); x.arc(px, h * 0.8 - r * 0.4, r, Math.PI, 0); x.fill(); }
+    x.fillRect(0, h * 0.8 - 2, w, h * 0.2 + 2);
+    ridge(h * 0.86, 10, 30, '#070d0b');
+    x.strokeStyle = '#040806'; x.lineCap = 'round';
+    for (let px = 0; px < w; px += 3 * sc) {
+      const len = (12 + R() * 34) * sc, lean = (R() - 0.5) * 10 * sc;
+      x.lineWidth = Math.max(0.6, (0.8 + R() * 1.4) * sc);
+      x.beginPath(); x.moveTo(px, h + 1); x.quadraticCurveTo(px + lean * 0.3, h - len * 0.6, px + lean, h - len); x.stroke();
+    }
+    return c;
+  }
+  // hills going back, darker as they come near, over still water
+  const shore = h * 0.84;
+  x.save(); x.beginPath(); x.rect(0, 0, w, shore); x.clip();
+  ridge(h * 0.68, 26, 40, '#141c30');
+  ridge(h * 0.74, 20, 34, '#0e1424');
+  ridge(h * 0.8, 14, 28, '#090d18');
+  x.restore();
+  const wg = x.createLinearGradient(0, shore, 0, h);
+  wg.addColorStop(0, '#0b1120'); wg.addColorStop(1, '#070a14');
+  x.fillStyle = wg; x.fillRect(0, shore, w, h - shore);
+  x.globalAlpha = 0.35; // the hills in the water, upside down and fainter
+  x.save(); x.translate(0, shore * 2); x.scale(1, -1); x.beginPath(); x.rect(0, shore - h * 0.16, w, h * 0.16); x.clip();
+  x.drawImage(c, 0, 0, w, h);
+  x.restore(); x.globalAlpha = 1;
+  x.strokeStyle = 'rgba(150,170,220,0.08)'; x.lineWidth = 1; // ripple lines on the water
+  for (let y = shore + 6 * sc; y < h; y += (5 + R() * 7) * sc) { const x0 = R() * w, len = (30 + R() * 120) * sc; x.beginPath(); x.moveTo(x0, y); x.lineTo(x0 + len, y); x.stroke(); }
+  return c;
+}
+
+/** The Milky Way of 별밤, drawn once per size: a faint diagonal band of star dust with a darker lane along it. */
+function milkyWay(w, h) {
+  const d = window.devicePixelRatio || 1, c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(w * d)); c.height = Math.max(1, Math.round(h * d));
+  const x = c.getContext('2d');
+  let seed = 1029;
+  const R = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const gauss = () => (R() + R() + R() - 1.5) / 1.5;
+  x.setTransform(d, 0, 0, d, 0, 0);
+  x.translate(w * 0.5, h * 0.55); x.rotate(-0.42);
+  const L = Math.hypot(w, h), bw = Math.max(12, Math.min(w, h) * 0.2);
+  const g = x.createLinearGradient(0, -bw, 0, bw);
+  g.addColorStop(0, 'rgba(160,170,255,0)'); g.addColorStop(0.5, 'rgba(186,192,255,0.08)'); g.addColorStop(1, 'rgba(160,170,255,0)');
+  x.fillStyle = g; x.fillRect(-L / 2, -bw, L, bw * 2);
+  for (let i = 0, n = Math.round((L * bw) / 60); i < n; i++) { // the dust: countless faint points, thickest along the middle
+    x.fillStyle = `rgba(226,230,255,${(0.04 + R() * 0.16).toFixed(3)})`;
+    x.fillRect((R() - 0.5) * L, gauss() * bw * 0.55, 0.7, 0.7);
+  }
+  for (let i = 0; i < 40; i++) { // soft clouds of light along it
+    const u = (R() - 0.5) * L, v = gauss() * bw * 0.35, r = bw * (0.25 + R() * 0.4), cg = x.createRadialGradient(u, v, 0, u, v, r);
+    cg.addColorStop(0, 'rgba(200,206,255,0.05)'); cg.addColorStop(1, 'rgba(200,206,255,0)');
+    x.fillStyle = cg; x.beginPath(); x.arc(u, v, r, 0, Math.PI * 2); x.fill();
+  }
+  x.globalCompositeOperation = 'destination-out'; // the dark lane of dust along its middle
+  for (let i = 0; i < 30; i++) {
+    const u = (R() - 0.5) * L, v = gauss() * bw * 0.12, r = bw * (0.12 + R() * 0.15), cg = x.createRadialGradient(u, v, 0, u, v, r);
+    cg.addColorStop(0, 'rgba(0,0,0,0.35)'); cg.addColorStop(1, 'rgba(0,0,0,0)');
+    x.fillStyle = cg; x.beginPath(); x.arc(u, v, r, 0, Math.PI * 2); x.fill();
+  }
+  return c;
+}
+
 function drawBg(bg) {
   const { ctx, w, h, dpr, t } = bg;
   const [a0, a1, a2] = fxColors();
   const A = (c, m) => `rgba(${c[0]},${c[1]},${c[2]},${m})`;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, w, h);
+  // light mode: the same place by day, drawn by its own scene (scenes/day/); the night one is never inverted for it
+  const day = isLight() && window.BG_DAY && window.BG_DAY[bg.kind];
+  if (day) { day(bg, ctx, w, h, t); return; }
   const ext = window.BG_EXT && window.BG_EXT[bg.kind]; // a background kept in its own module (scenes/)
   if (ext) { ext(bg, ctx, w, h, t); return; }
   switch (bg.kind) {
-    case 'stars':
+    case 'stars': { // 별밤: the stars drift across a faint Milky Way; a thin crescent moon hangs where 맑은 하늘 keeps it by day
+      if (!bg.mw || bg.mw.key !== `${w}x${h}`) bg.mw = { key: `${w}x${h}`, c: milkyWay(w, h) };
+      ctx.drawImage(bg.mw.c, 0, 0, w, h);
+      const mr = Math.max(4, 15 * (bg.sc || 1)), mx = w * 0.8, my = h * 0.17;
+      const mg = ctx.createRadialGradient(mx, my, mr * 0.8, mx, my, mr * 5);
+      mg.addColorStop(0, 'rgba(214,222,255,0.14)'); mg.addColorStop(1, 'rgba(214,222,255,0)');
+      ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(mx, my, mr * 5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(242,244,255,0.92)'; // the crescent: the disc less a disc nudged left (lit from the right)
+      ctx.beginPath(); ctx.arc(mx, my, mr, -1.798, 1.798); ctx.arc(mx - mr * 0.45, my, mr, 1.344, -1.344, true); ctx.fill();
       for (const s of bg.items) {
         s.x -= 0.08 + s.z * 0.35;
         if (s.x < -2) { s.x = w + 2; s.y = Math.random() * h; }
         s.ph += 0.03 + s.z * 0.04;
-        ctx.fillStyle = `rgba(230,235,255,${(0.25 + s.z * 0.6) * (0.6 + 0.4 * Math.sin(s.ph))})`;
+        if (Math.hypot(s.x - mx, s.y - my) < mr) continue; // (behind the moon)
+        const a = (0.25 + s.z * 0.6) * (0.6 + 0.4 * Math.sin(s.ph));
+        ctx.fillStyle = `rgba(230,235,255,${a})`;
         ctx.beginPath(); ctx.arc(s.x, s.y, 0.5 + s.z * 1.3, 0, Math.PI * 2); ctx.fill();
+        if (s.z > 0.93) { // the brightest few glint in four short spikes as they twinkle
+          const L = (2.5 + s.z * 4) * (0.5 + 0.5 * Math.sin(s.ph));
+          ctx.strokeStyle = `rgba(230,235,255,${a * 0.6})`; ctx.lineWidth = 0.6;
+          ctx.beginPath(); ctx.moveTo(s.x - L, s.y); ctx.lineTo(s.x + L, s.y); ctx.moveTo(s.x, s.y - L); ctx.lineTo(s.x, s.y + L); ctx.stroke();
+        }
       }
       break;
-    case 'aurora': {
+    }
+    case 'aurora': { // 오로라: the accent lights shimmer in the sky over a snowy ridge and a spruce line (by day: 채운, scenes/day/aurora.js)
+      ctx.drawImage(nightBack(bg, 'arcticSky', w, h, () => arcticNight(w, h, 'sky')), 0, 0, w, h);
       const blobs = [[a0, 0.18, 0.3, 0.0011], [a1, 0.22, 0.55, 0.0008], [a2, 0.16, 0.75, 0.0013]];
       ctx.globalCompositeOperation = 'lighter';
       blobs.forEach(([c, al, fy, sp], i) => {
@@ -2801,12 +2976,14 @@ function drawBg(bg) {
         ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
       });
       ctx.globalCompositeOperation = 'source-over';
+      ctx.drawImage(nightBack(bg, 'arcticLand', w, h, () => arcticNight(w, h, 'land')), 0, 0, w, h);
       break;
     }
     case 'thunder': { // 뇌우: rain under a heavy sky; now and then the clouds light up and a bolt forks down
       const L = isLight();
       const sc = bg.sc || 1;
       const st = bg.storm;
+      if (!L) ctx.drawImage(nightBack(bg, 'storm', w, h, () => vLayer(w, h, [[0, '#0b1019'], [0.5, '#121924'], [1, '#18202c']])), 0, 0, w, h);
       // the cloud band over the top
       const cl = ctx.createLinearGradient(0, 0, 0, h * 0.45);
       cl.addColorStop(0, L ? 'rgba(110,120,140,0.20)' : 'rgba(8,12,26,0.55)'); cl.addColorStop(1, L ? 'rgba(110,120,140,0)' : 'rgba(8,12,26,0)');
@@ -2860,6 +3037,7 @@ function drawBg(bg) {
       break;
     }
     case 'rain':
+      ctx.drawImage(nightBack(bg, 'sky', w, h, () => vLayer(w, h, [[0, '#0e141f'], [0.6, '#151d2a'], [1, '#1d2735']])), 0, 0, w, h); // (the overcast sky its light version has)
       ctx.strokeStyle = A(a0, 0.35); ctx.lineWidth = 1;
       ctx.beginPath();
       for (const d of bg.items) {
@@ -2872,9 +3050,8 @@ function drawBg(bg) {
     case 'grid': {
       const hz = h * 0.55;
       const g = ctx.createLinearGradient(0, hz - 60, 0, hz + 10);
-      g.addColorStop(0, A(a2, 0)); g.addColorStop(1, A(a2, 0.25));
+      g.addColorStop(0, A(a2, 0)); g.addColorStop(60 / 70, A(a2, 0.25)); g.addColorStop(1, A(a2, 0)); // (peaks on the horizon, no cut below)
       ctx.fillStyle = g; ctx.fillRect(0, hz - 60, w, 70);
-      ctx.strokeStyle = A(a0, 0.45); ctx.lineWidth = 1;
       ctx.beginPath();
       const off = (t * 0.6) % 24;
       for (let i = 0; i < 18; i++) {
@@ -2883,10 +3060,14 @@ function drawBg(bg) {
         ctx.moveTo(0, y); ctx.lineTo(w, y);
       }
       for (let i = -12; i <= 12; i++) { ctx.moveTo(w / 2 + i * 14, hz); ctx.lineTo(w / 2 + i * (w / 7), h); }
-      ctx.stroke();
+      ctx.strokeStyle = A(a1, 0.1); ctx.lineWidth = 3.2; ctx.stroke(); // a soft halo around the neon
+      const ln = ctx.createLinearGradient(0, hz, 0, h);
+      ln.addColorStop(0, A(a1, 0.45)); ln.addColorStop(1, A(a0, 0.5));
+      ctx.strokeStyle = ln; ctx.lineWidth = 1; ctx.stroke();
       break;
     }
-    case 'fireflies':
+    case 'fireflies': // 반딧불 over a dark meadow (by day: 민들레 홀씨, scenes/day/fireflies.js)
+      ctx.drawImage(nightBack(bg, 'meadow', w, h, () => nightLand(w, h, 'meadow')), 0, 0, w, h);
       ctx.globalCompositeOperation = 'lighter';
       for (const f of bg.items) {
         f.ph += f.sp;
@@ -2922,6 +3103,18 @@ function drawBg(bg) {
       break;
     }
     case 'warp': {
+      ctx.drawImage(nightBack(bg, `void${a0}${a1}${a2}`, w, h, () => { // deep space: a faint glow ahead, faint nebulae in the accent colours
+        const c = vLayer(w, h, [[0, '#05060c'], [1, '#05060c']]), x = c.getContext('2d'), R = Math.hypot(w, h) / 2;
+        const tint = (col, k) => col.map((v) => Math.round(v * (1 - k) + 12 * k));
+        const g = x.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, R);
+        g.addColorStop(0, A(tint(a0, 0.55), 1)); g.addColorStop(0.25, A(tint(a0, 0.82), 1)); g.addColorStop(1, 'rgba(5,6,12,0)');
+        x.fillStyle = g; x.fillRect(0, 0, w, h);
+        for (const [col, fx, fy, fr, al] of [[a1, 0.8, 0.22, 0.55, 0.08], [a2, 0.16, 0.82, 0.5, 0.06]]) {
+          const r = Math.max(w, h) * fr, n = x.createRadialGradient(w * fx, h * fy, 0, w * fx, h * fy, r);
+          n.addColorStop(0, A(col, al)); n.addColorStop(1, A(col, 0)); x.fillStyle = n; x.fillRect(0, 0, w, h);
+        }
+        return c;
+      }), 0, 0, w, h);
       const cx = w / 2, cy = h / 2, F = Math.max(w, h) * 0.5;
       ctx.lineCap = 'round';
       for (const s of bg.items) {
@@ -2939,6 +3132,7 @@ function drawBg(bg) {
     }
     case 'lanterns': { // 풍등: paper sky lanterns lit from inside, swaying up into the night, near ones big and bright
       const L = isLight();
+      if (!L) ctx.drawImage(nightBack(bg, 'hills', w, h, () => nightLand(w, h, 'hills')), 0, 0, w, h); // the hills over still water they rise from (by day: 연날리기)
       const spr = lanternSprite();
       for (const l of bg.items) {
         l.y -= l.v; l.sw += 0.008 + l.z * 0.006; l.ph += 0.12 + Math.random() * 0.08;
@@ -2969,6 +3163,16 @@ function drawBg(bg) {
       break;
     }
     case 'lavalamp':
+      ctx.drawImage(nightBack(bg, 'liquid', w, h, () => { // the liquid of the lamp at night: the glass darker at the sides, the bulb glowing up from below
+        const c = vLayer(w, h, [[0, '#0d0a1c'], [0.6, '#160f28'], [1, '#2a1620']]), x = c.getContext('2d');
+        const sd = x.createLinearGradient(0, 0, w, 0);
+        sd.addColorStop(0, 'rgba(0,0,0,0.35)'); sd.addColorStop(0.18, 'rgba(0,0,0,0)'); sd.addColorStop(0.82, 'rgba(0,0,0,0)'); sd.addColorStop(1, 'rgba(0,0,0,0.35)');
+        x.fillStyle = sd; x.fillRect(0, 0, w, h);
+        const b = x.createRadialGradient(w / 2, h * 1.08, 0, w / 2, h * 1.08, Math.max(w, h) * 0.55);
+        b.addColorStop(0, 'rgba(255,150,80,0.2)'); b.addColorStop(1, 'rgba(255,150,80,0)');
+        x.fillStyle = b; x.fillRect(0, 0, w, h);
+        return c;
+      }), 0, 0, w, h);
       ctx.globalCompositeOperation = 'lighter';
       for (const b of bg.items) {
         b.ph += 0.01;
@@ -2987,9 +3191,11 @@ function drawBg(bg) {
       break;
     case 'campfire': { // 캠프파이어: footage of a fire by the tents (CC0), painted into soft flat tones and cut out — only the fire, its light and the camp's shapes are drawn, the theme's background stays
       const v = campfireVideo();
-      if (!(v.readyState >= 2 && v.videoWidth)) break;
-      const k = Math.max(w / v.videoWidth, h / v.videoHeight);
-      const dw = v.videoWidth * k, dh = v.videoHeight * k, dx = (w - dw) * 0.4, dy = h - dh; // keep the fire (left of centre, low) in view
+      const ready = v.readyState >= 2 && v.videoWidth, vw = ready ? v.videoWidth : 960, vh = ready ? v.videoHeight : 540;
+      const k = Math.max(w / vw, h / vh);
+      const dw = vw * k, dh = vh * k, dx = (w - dw) * 0.4, dy = h - dh; // keep the fire (left of centre, low) in view
+      if (window.CAMPSITE_PAINT) ctx.drawImage(nightBack(bg, `site${vw}x${vh}`, w, h, () => window.CAMPSITE_PAINT(w, h, dx, dy, dw, dh, dx + dw * 0.3, dy + dh * 0.57, SITE_NIGHT)), 0, 0, w, h); // the campsite at night
+      if (!ready) break;
       ctx.drawImage(v, dx, dy, dw, dh);
       // sparks leaping up from the fire
       const L = isLight(), fx = dx + dw * 0.3, fy = dy + dh * 0.57;
@@ -3193,8 +3399,11 @@ function balloonSprite(col) {
  * 40 s loops whose end is crossfaded into their start, so they repeat without a seam). Changing the
  * background crossfades to its sound; 뇌우 adds a distant thunder roll after each flash.
  */
-// every background has its own loop (ambient/<background>.ogg); 뇌우 plays the rain and adds thunder on top
-const BG_AMBIENT = new Proxy({}, { get: (_t, k) => (k === 'thunder' ? 'rain' : k === 'none' ? '' : k) });
+// every background has its own loop (ambient/<background>.ogg); 뇌우 plays the rain and adds thunder on top. The backgrounds
+// that become something else by day (별밤 → 맑은 하늘 and the rest) play a day loop in light mode (ambient/<background>-day.ogg)
+// where the night one would not fit: crickets under a blue sky. Switching the mode switches the loop (applySettings).
+const AMB_DAY = new Set(['stars', 'shooting', 'fireflies', 'lanterns', 'nightfire']);
+const BG_AMBIENT = new Proxy({}, { get: (_t, k) => (k === 'thunder' ? 'rain' : k === 'none' ? '' : isLight() && AMB_DAY.has(k) ? `${k}-day` : k) });
 const AMB = { ctx: null, master: null, cur: '', voice: null, buffers: new Map(), want: '' };
 const ambVolume = () => Math.max(0, Math.min(1, Number(S.settings.bgMusicVolume ?? 0.25)));
 function ambContext() {
@@ -5656,7 +5865,7 @@ const PV_BG_STILL = {
   thunder: (bg) => { bg.storm.next = bg.t + 1; return 15; }, // a bolt, the clouds lit
 };
 /* a background kept in its own module (scenes/) can bring its own: window.BG_PV_STILL[kind] */
-const pvStillHook = (kind) => (window.BG_PV_STILL && window.BG_PV_STILL[kind]) || PV_BG_STILL[kind];
+const pvStillHook = (kind) => (isLight() && window.BG_DAY && window.BG_DAY[kind] ? window.BG_DAY_STILL && window.BG_DAY_STILL[kind] : (window.BG_PV_STILL && window.BG_PV_STILL[kind]) || PV_BG_STILL[kind]);
 function previewBg(kind, el) {
   if (kind === 'none') { el.innerHTML = '<span class="pv-none">—</span>'; return () => {}; }
   const canvas = h('canvas', 'pv-canvas bg-pv');
@@ -5700,7 +5909,8 @@ function previewBg(kind, el) {
  */
 function setupPicker(root, opts) {
   const btn = root.querySelector('.pk-btn');
-  const label = () => (opts.items.find((i) => i[0] === S.settings[opts.key]) || opts.items[0]);
+  const items = () => (typeof opts.items === 'function' ? opts.items() : opts.items); // (a list that follows the mode: drawn when it opens)
+  const label = () => (items().find((i) => i[0] === S.settings[opts.key]) || items()[0]);
   let pop = null;
   let cleanups = [];
   let btnClean = () => {};
@@ -5737,8 +5947,8 @@ function setupPicker(root, opts) {
     if (pop) return close();
     pop = h('div', 'pk-pop');
     pop.dataset.for = opts.key;
-    pop.innerHTML = opts.items.map(([v, name, desc]) => `
-      <button type="button" class="pk-item${S.settings[opts.key] === v ? ' sel' : ''}" data-v="${v}">
+    pop.innerHTML = items().map(([v, name, desc, tip]) => `
+      <button type="button" class="pk-item${S.settings[opts.key] === v ? ' sel' : ''}" data-v="${v}"${tip ? ` title="${esc(tip)}"` : ''}>
         <span class="pk-item-pv"></span>
         <span class="pk-item-text"><b>${esc(name)}</b><span>${esc(desc)}</span></span>
         ${S.settings[opts.key] === v ? icon('arrowRight', 'pk-check') : ''}
@@ -11250,7 +11460,7 @@ function openSettings() {
   const summaries = {
     cursor: () => `${nameOf(CURSOR_KINDS, cur('cursorStyle'))} · ${{ theme: '테마 색', accent: '강조 색', white: '흰색' }[cur('cursorColor')] || '테마 색'}`,
     typing: () => `${tr('효과')} ${nameOf(FX_KINDS, cur('typingFx') || 'none')} · ${tr('소리')} ${nameOf(SOUND_KINDS, SOUND_ALIASES[cur('typingSound')] || cur('typingSound') || 'none')}`,
-    bg: () => [nameOf(BG_KINDS, cur('bgAnim') || 'none'), cur('bgImage') ? '이미지' : '', cur('crt') ? 'CRT' : ''].filter(Boolean).join(' · '),
+    bg: () => [bgKindName(cur('bgAnim') || 'none'), cur('bgImage') ? '이미지' : '', cur('crt') ? 'CRT' : ''].filter(Boolean).join(' · '),
     agent: () => `${tr('게이지')} ${cur('usageGauge') !== false ? nameOf(USAGE_STYLES, cur('usageStyle') || 'glass') : tr('끔')} · ${nameOf(PROMPT_STYLES, cur('promptStyle') || 'default')} · ${tr('테두리')} ${cur('workGlow') ? nameOf(WG_KINDS, cur('workGlowStyle')) : tr('끔')} · ${tr('말풍선')} ${nameOf(BUBBLE_STYLES, cur('choiceBubble') || 'classic')}`,
     progress: () => [nameOf(PROGRESS_BARS, cur('progressBar') || 'plain'), nameOf(ROOM_STYLES, cur('roomStyle') || 'default'), (cur('agentOutfit') || 'none') !== 'none' ? nameOf(AGENT_OUTFITS, cur('agentOutfit')) : ''].filter(Boolean).join(' · '),
     done: () => `${cur('celebrate') ? nameOf(CELEB_KINDS, cur('celebrateStyle') || 'party') : '축하 끔'} · ${cur('doneText') ? `${tr('텍스트')} ${nameOf(DONE_TEXT_STYLES, cur('doneTextStyle') || 'pop')}` : '텍스트 끔'}`,
@@ -11334,7 +11544,7 @@ function openSettings() {
   showThumb();
   setupPicker(body.querySelector('[data-picker="cursorStyle"]'), { key: 'cursorStyle', items: CURSOR_KINDS, preview: previewCursor, onPick: () => applySettings() });
   setupPicker(body.querySelector('[data-picker="typingFx"]'), { key: 'typingFx', items: FX_KINDS, preview: previewFx, onPick: (v) => { depToggle('typingFx', v); applySettings(); } });
-  setupPicker(body.querySelector('[data-picker="bgAnim"]'), { key: 'bgAnim', items: BG_KINDS, preview: previewBg, onPick: (v) => { depToggle('bgAnim', v); applySettings(); } });
+  setupPicker(body.querySelector('[data-picker="bgAnim"]'), { key: 'bgAnim', items: bgKinds, preview: previewBg, onPick: (v) => { depToggle('bgAnim', v); applySettings(); } });
   setupPicker(body.querySelector('[data-picker="promptStyle"]'), { key: 'promptStyle', items: PROMPT_STYLES, preview: previewPrompt, onPick: () => applySettings() });
   setupPicker(body.querySelector('[data-picker="choiceBubble"]'), { key: 'choiceBubble', items: BUBBLE_STYLES, preview: previewBubble, onPick: () => { renderSessions(); renderProjects(); } });
   setupPicker(body.querySelector('[data-picker="usageRing"]'), { key: 'usageRing', items: USAGE_RINGS, preview: previewUsageRing, onPick: () => refreshGauges() });

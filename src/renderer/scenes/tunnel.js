@@ -35,7 +35,7 @@
     const h = size / 2, R = h * 0.88, cw = Math.max(0.7, size / 480), hw = size / 55, ext = hw * 3;
     const f = K.fbm(seed, 16, 4, 4), n = 2048, mod = new Float32Array(n);
     for (let i = 0; i < n; i++) mod[i] = 0.07 + 0.93 * sm(0.36, 0.74, f((i / n) * 16, 1.5)) ** 1.4; // knots of light with dim stretches and gaps between
-    const core = L ? mix(col, INK, 0.3) : mix(col, WHITE, 0.55), halo = L ? mix(col, INK, 0.05) : col;
+    const core = L ? mix(col, INK, 0.3) : mix(col, WHITE, 0.55), halo = col;
     for (let py = 0; py < size; py++) {
       const dy = py + 0.5 - h;
       if (Math.abs(dy) > R + ext) continue;
@@ -43,7 +43,7 @@
         const dx = px + 0.5 - h, r = Math.sqrt(dx * dx + dy * dy), e = r - R;
         if (e > ext || e < -ext) continue;
         const m = mod[((Math.atan2(dy, dx) / TAU + 0.5) * n) & (n - 1)];
-        const a1 = Math.exp(-((e / cw) ** 2)), a2 = (L ? 0.16 : 0.3) * Math.exp(-((e / hw) ** 2)), a = Math.min(1, (a1 + a2) * m);
+        const a1 = Math.exp(-((e / cw) ** 2)), a2 = (L ? 0.36 : 0.3) * Math.exp(-((e / hw) ** 2)), a = Math.min(1, (a1 + a2) * m);
         if (a < 0.004) continue;
         const k = (py * size + px) * 4, wc = a1 / (a1 + a2 + 1e-6);
         d[k] = halo[0] + (core[0] - halo[0]) * wc; d[k + 1] = halo[1] + (core[1] - halo[1]) * wc; d[k + 2] = halo[2] + (core[2] - halo[2]) * wc; d[k + 3] = a * 255;
@@ -89,7 +89,7 @@
   }
 
   function init(w, h, L, pv, cols, key, old, t) {
-    const size = pv ? 160 : 640, deep = (c) => mix(c, INK, 0.3);
+    const size = pv ? 160 : 640, deep = (c) => mix(c, INK, 0.12); // (on a light page: the accent itself, a little deeper)
     const st = {
       key, L, pv, cx: w / 2, cy: h / 2, F0: (pv ? 0.45 : 0.38) * Math.hypot(w, h), unit: Math.hypot(w, h) / 1650, cols,
       ring: [], band: [], ready: false,
@@ -99,7 +99,7 @@
         : radial(256, [[0, rgba(mix(cols[0], WHITE, 0.92), 1)], [0.07, rgba(mix(cols[0], WHITE, 0.8), 0.9)], [0.17, rgba(mix(cols[0], WHITE, 0.55), 0.55)], [0.3, rgba(mix(cols[0], WHITE, 0.25), 0.24)], [0.52, rgba(cols[1], 0.08)], [1, rgba(cols[1], 0)]]), // a soft white light, tinted, filling the far opening
       fill: L ? null : radial(128, [[0, rgba(mix(cols[0], WHITE, 0.75), 0.55)], [0.35, rgba(mix(cols[0], WHITE, 0.45), 0.3)], [0.7, rgba(cols[0], 0.08)], [1, rgba(cols[0], 0)]]), // the light filling the far tube
       tint: radial(128, L
-        ? [[0, rgba(mix(cols[0], WHITE, 0.6), 0.3)], [0.4, rgba(mix(cols[0], WHITE, 0.7), 0.1)], [1, rgba(mix(cols[0], WHITE, 0.7), 0)]]
+        ? [[0, rgba(mix(cols[0], WHITE, 0.8), 0.22)], [0.22, rgba(mix(cols[0], WHITE, 0.35), 0.34)], [0.5, rgba(mix(cols[1], WHITE, 0.3), 0.14)], [1, rgba(mix(cols[1], WHITE, 0.3), 0)]]
         : [[0, rgba(cols[1], 0.09)], [0.5, rgba(cols[0], 0.035)], [1, rgba(cols[0], 0)]]),
       // the motion carries over a rebuild (a resize or a theme change must not jump)
       s: old ? old.s : 200 + Math.random() * 400, roll: old ? old.roll : Math.random() * TAU, v: old ? old.v : 0.05,
@@ -152,6 +152,14 @@
     const [gx, gy] = centre(22), gr = Math.min(w, h) * (pv ? 0.42 : 0.3) * (1 + (L ? 0.35 : 0.45) * rush); // the light sits in the opening, where the last rings close in
     const T = Math.max(w, h) * (pv ? 0.9 : 0.75);
     if (!L) { ctx.globalAlpha = fd; ctx.drawImage(tx.tint, gx - T, gy - T, T * 2, T * 2); }
+    else { // on a light page the void about the tube is tinted, deeper toward the edges (the far light clears it away below)
+      if (!st.void) {
+        const dv = mix(cols[0], INK, 0.3), g = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.hypot(w, h) * 0.6);
+        g.addColorStop(0, rgba(dv, 0.2)); g.addColorStop(0.45, rgba(dv, 0.4)); g.addColorStop(1, rgba(mix(dv, INK, 0.25), 0.62));
+        st.void = g;
+      }
+      ctx.globalAlpha = fd; ctx.fillStyle = st.void; ctx.fillRect(0, 0, w, h);
+    }
 
     // pulses of light coming down the tube
     if (t >= st.nextPulse) { st.pulses.push({ u: s + ZF + 2, v: 0.3 + Math.random() * 0.15 }); st.nextPulse = t + (pv ? 70 : 240 + Math.random() * 420); }
@@ -162,12 +170,12 @@
     const k0 = Math.ceil((s + ZN) / GAP), k1 = Math.floor((s + ZF) / GAP);
     for (let k = k1; k >= k0; k--) {
       const u = k * GAP, z = u - s, [x, y, sc] = centre(z), lu = lit(u);
-      const a = fd * sm(ZN, 1.0, z) * (1 - sm(11, ZF, z)) * (L ? 0.95 : 0.55) * (0.8 + 0.4 * sm(1.5, 9, z)) * (1 + 1.8 * lu);
+      const a = fd * sm(ZN, 1.0, z) * (1 - sm(11, ZF, z)) * (L ? 1.2 : 0.55) * (0.8 + 0.4 * sm(1.5, 9, z)) * (1 + 1.8 * lu);
       if (a <= 0.004) continue;
       const sq = 1 + 0.06 * Math.sin(0.23 * u + t * 0.006), ang = twist(z, u) + ((k * 2.39) % TAU);
       const ci = ((k % 3) + 3) % 3, ca = Math.cos(ang), sa = Math.sin(ang);
       const place = (tex, rr) => { const R = (radius(u) * sc) / rr, hs = tex.width / 2; ctx.setTransform((dpr * ca * sq * R) / hs, (dpr * sa * sq * R) / hs, (-dpr * sa * R) / (sq * hs), (dpr * ca * R) / (sq * hs), dpr * x, dpr * y); ctx.drawImage(tex, -hs, -hs); };
-      const ab = fd * sm(0.8, 2.2, z) * (1 - sm(9, 22, z)) * (L ? 0.06 : 0.16) * (1 + 1.2 * lu); // (on a light page only a trace: it would read as haze)
+      const ab = fd * sm(0.8, 2.2, z) * (1 - sm(9, 22, z)) * (L ? 0.11 : 0.16) * (1 + 1.2 * lu); // (fainter on a light page: it would read as haze)
       if (ab > 0.004) { ctx.globalAlpha = Math.min(1, ab); place(tx.band[ci], 0.7); }
       ctx.globalAlpha = Math.min(1, a); place(tx.ring[ci], 0.88);
     }
@@ -178,14 +186,14 @@
     const M = pv ? 10 : 20, NZ = pv ? 20 : 44, ZL = 0.5, q = Math.pow(ZF / ZL, 1 / NZ);
     let prev = null;
     ctx.lineCap = 'round';
-    const lc = [L ? mix(cols[1], INK, 0.3) : mix(cols[1], WHITE, 0.25), L ? mix(cols[0], INK, 0.3) : mix(cols[0], WHITE, 0.4)];
+    const lc = [L ? mix(cols[1], INK, 0.18) : mix(cols[1], WHITE, 0.25), L ? mix(cols[0], INK, 0.18) : mix(cols[0], WHITE, 0.4)];
     for (let j = 0; j <= NZ; j++) {
       const z = ZL * Math.pow(q, j), u = s + z, [x, y, sc] = centre(z), rr = radius(u) * sc, tw = twist(z, u) + 0.25 * Math.sin(0.2 * u);
       const pts = new Float32Array(M * 2);
       for (let m = 0; m < M; m++) { const an = tw + (m / M) * TAU; pts[m * 2] = x + Math.cos(an) * rr; pts[m * 2 + 1] = y + Math.sin(an) * rr; }
       if (prev) {
         const zm = z / Math.sqrt(q), um = s + zm, flow = 0.45 + 0.55 * Math.max(0, Math.sin(0.9 * um)) ** 3;
-        const a = fd * sm(ZL, 1.3, zm) * (1 - sm(6, 22, zm)) * (L ? 0.4 : 0.26) * flow * (1 + 1.2 * lit(um));
+        const a = fd * sm(ZL, 1.3, zm) * (1 - sm(6, 22, zm)) * (L ? 0.62 : 0.26) * flow * (1 + 1.2 * lit(um));
         if (a > 0.004) {
           ctx.lineWidth = Math.max(0.5, Math.min(2.2, (pv ? 0.5 : 1.4) / zm));
           for (let set = 0; set < 2; set++) {
@@ -207,7 +215,7 @@
       p.z -= st.v + p.vs;
       if (p.z < ZN * 0.8) { st.streaks.splice(i, 1); continue; }
       const len = 0.3 + (st.v + p.vs) * 15, z2 = p.z + len;
-      const a = fd * p.al * sm(ZN * 0.8, 1.4, p.z) * (1 - sm(14, ZF - 4, p.z)) * (L ? 0.8 : 0.75);
+      const a = fd * p.al * sm(ZN * 0.8, 1.4, p.z) * (1 - sm(14, ZF - 4, p.z)) * (L ? 1 : 0.75);
       if (a <= 0.004) continue;
       const [hx0, hy0, hk] = centre(p.z), [tx0, ty0, tk] = centre(z2), ah = twist(p.z, s + p.z) + p.th, at = twist(z2, s + z2) + p.th;
       const hr = radius(s + p.z) * hk * p.r, tr = radius(s + z2) * tk * p.r;

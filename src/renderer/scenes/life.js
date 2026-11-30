@@ -17,11 +17,19 @@
   const NB = 16;      // colour steps from newborn to settled
   const RATE = 0.07;  // how quickly a cell's settledness follows whether it is alive (per generation)
   const GHOST = 9;    // generations a dead cell's ghost takes to fade
-  const WHITE = [255, 255, 255], BLACK = [0, 0, 0];
+  const WHITE = [255, 255, 255];
   const mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
   const rgba = (c, a) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${Math.max(0, Math.min(1, a)).toFixed(3)})`;
   const bucket = (s) => { const b = (s * NB) | 0; return b < 0 ? 0 : b >= NB ? NB - 1 : b; };
   const ahead = (s) => s + (1 - s) * RATE; // settledness a step on, if the cell lives
+  /** On a light page: the same hue as a vivid ink (saturation at least s0, lightness l), not a greyed mix toward black. */
+  const deep = (c, l, s0 = 0.8) => {
+    const r = c[0] / 255, g = c[1] / 255, b = c[2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+    const hh = !d ? 0 : mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    const s = d ? Math.max(s0, d / (1 - Math.abs(mx + mn - 1))) : 0, q = (1 - Math.abs(2 * l - 1)) * Math.min(1, s), x = q * (1 - Math.abs((hh % 2) - 1)), m = l - q / 2;
+    const [R, G, B] = hh < 1 ? [q, x, 0] : hh < 2 ? [x, q, 0] : hh < 3 ? [0, q, x] : hh < 4 ? [0, x, q] : hh < 5 ? [x, 0, q] : [q, 0, x];
+    return [(R + m) * 255, (G + m) * 255, (B + m) * 255];
+  };
   const ghostA = (tau) => (tau < 1 || tau > GHOST + 1 ? 0 : ((GHOST + 1 - tau) / GHOST) ** 2); // 1 just after death … 0
 
   /* ---------- patterns ---------- */
@@ -229,7 +237,7 @@
     const key = `life|${L ? 'L' : 'D'}${pv ? 'p' : ''}|${a0}|${a1}|${a2}`;
     if (K.cache.has(key)) return K.cache.get(key);
     const ramp = L
-      ? [[0, mix(a2, BLACK, 0.12)], [0.18, mix(a2, BLACK, 0.24)], [0.45, mix(a1, BLACK, 0.28)], [0.75, mix(a0, BLACK, 0.3)], [1, mix(a0, [44, 50, 72], 0.55)]]
+      ? [[0, deep(a2, 0.52)], [0.18, deep(a2, 0.45)], [0.45, deep(a1, 0.42)], [0.75, deep(a0, 0.4)], [1, deep(a0, 0.3, 0.5)]] // vivid inks, settling to a deep quiet hue
       : [[0, mix(a2, WHITE, 0.55)], [0.18, mix(a2, WHITE, 0.1)], [0.45, a1], [0.75, a0], [1, mix(a0, [44, 56, 120], 0.42)]];
     const col = (s) => {
       for (let k = 1; k < ramp.length; k++) if (s <= ramp[k][0]) { const [s0, c0] = ramp[k - 1], [s1, c1] = ramp[k]; return mix(c0, c1, (s - s0) / (s1 - s0)); }
@@ -237,14 +245,14 @@
     };
     const DOT = L ? [[0, 1], [0.24, 0.95], [0.33, 0.55], [0.42, 0.14], [0.62, 0.035], [1, 0]] : [[0, 1], [0.16, 0.92], [0.28, 0.55], [0.42, 0.21], [0.7, 0.07], [1, 0]];
     const GH = L ? [[0, 0.55], [0.3, 0.32], [0.56, 0.07], [1, 0]] : [[0, 0.6], [0.3, 0.34], [0.6, 0.08], [1, 0]];
-    const base = (L ? 0.58 : 0.42) * (pv ? 1.35 : 1);
+    const base = (L ? 0.92 : 0.42) * (pv ? (L ? 1.08 : 1.35) : 1);
     const sp = { dot: [], ghost: [], bloom: null };
     for (let b = 0; b < NB; b++) {
-      const s = (b + 0.5) / NB, c = col(s), al = base * (1 - 0.5 * s); // settled cells are quieter as well as cooler
+      const s = (b + 0.5) / NB, c = col(s), al = base * (1 - (L ? 0.38 : 0.5) * s); // settled cells are quieter as well as cooler
       sp.dot.push(radial(64, c, al, DOT));
-      sp.ghost.push(radial(48, L ? mix(c, [120, 130, 160], 0.25) : mix(c, a0, 0.3), base * 0.64, GH));
+      sp.ghost.push(radial(48, L ? c : mix(c, a0, 0.3), base * 0.64, GH)); // (light: the ghost keeps its hue, no grey fringe)
     }
-    sp.bloom = radial(64, L ? col(0.1) : mix(col(0), WHITE, 0.4), L ? 0.28 : 0.42, [[0, 0.75], [0.2, 0.38], [0.5, 0.09], [1, 0]]);
+    sp.bloom = radial(64, L ? col(0.1) : mix(col(0), WHITE, 0.4), L ? 0.4 : 0.42, [[0, 0.75], [0.2, 0.38], [0.5, 0.09], [1, 0]]);
     K.cache.set(key, sp);
     return sp;
   }
@@ -252,7 +260,7 @@
   function lattice(st, W, H, L, dpr) {
     const [c, x] = K.layer(W, H, dpr), r = Math.max(0.5, st.cs * 0.05);
     x.fillStyle = L ? 'rgb(48,58,90)' : 'rgb(190,200,235)';
-    for (let i = 0; i < st.N; i++) { x.globalAlpha = (L ? 0.055 : 0.045) * st.vig[i]; x.fillRect(st.px[i] - r, st.py[i] - r, r * 2, r * 2); }
+    for (let i = 0; i < st.N; i++) { x.globalAlpha = (L ? 0.09 : 0.045) * st.vig[i]; x.fillRect(st.px[i] - r, st.py[i] - r, r * 2, r * 2); }
     return c;
   }
 

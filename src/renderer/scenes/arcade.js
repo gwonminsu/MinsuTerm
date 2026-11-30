@@ -4,8 +4,9 @@
  * the far wall. Every screen runs its own attract mode (pixel patterns rolling under scanlines) in slowly cycling
  * colours and throws its light on the carpet in front of it and on the cabinets beside it. The carpet's
  * glow-in-the-dark print shows faintly, dust hangs in the light, and now and then one screen celebrates a new high
- * score. Once in a long while the sign stutters and buzzes back on. On a light page the lights are up: the
- * cabinets are inked in slate, the screens and the sign are laid on in deeper colours, nothing is added as light.
+ * score. Once in a long while the sign stutters and buzzes back on. The hall round them (tiled ceiling, painted walls
+ * with a neon stripe, the carpet) is only just there in their glow. On a light page the lights are up: the ceiling
+ * panels on, the cabinets inked in deep violet, the screens, their glow and the sign laid on in deeper colours.
  *
  * The room is a pinhole view down the aisle (x across, y up, z away, metres). Cabinets, their art and the carpet
  * are painted once; the screens are holes in the cabinet layer, drawn per frame underneath it, so nearer cabinets
@@ -19,7 +20,7 @@
   const TAU = Math.PI * 2, RND = Math.random;
   const EYE = 1.5, A = 1.25, D = 0.86, Z0 = 1.9, PITCH = 0.8, CW = 0.74, N = 8, ZB = Z0 + (N - 1) * PITCH + CW + 0.34;
   const NEON = [[255, 70, 196], [70, 214, 255], [172, 112, 255], [255, 168, 64], [104, 250, 160], [255, 92, 120]];
-  const NEON_L = [[196, 34, 138], [12, 130, 184], [116, 62, 206], [190, 104, 10], [18, 140, 82], [196, 40, 66]];
+  const NEON_L = [[228, 28, 150], [0, 154, 216], [130, 62, 236], [230, 122, 0], [0, 164, 92], [228, 34, 70]];
   const mix = (a, b, k) => [Math.round(a[0] + (b[0] - a[0]) * k), Math.round(a[1] + (b[1] - a[1]) * k), Math.round(a[2] + (b[2] - a[2]) * k)];
   const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
   const rgb = (c) => `rgb(${c[0]},${c[1]},${c[2]})`;
@@ -36,7 +37,7 @@
   // the cabinets' faces: [dark page, light page]
   const TONE = {
     D: { base: '#06050b', kick: '#08070e', coin: '#0e0c17', edge: '#181421', panel: '#1b1728', bezel: '#0c0a14', mq: '#120f1b', capTop: '#0c0a13', capBot: '#040308', glass: '#020205', trim: [70, 60, 96] },
-    L: { base: '#353a4a', kick: '#2c3040', coin: '#474d61', edge: '#5b6278', panel: '#687088', bezel: '#3b4053', mq: '#4c5267', capTop: '#3c4153', capBot: '#2a2e3b', glass: '#22252f', trim: [120, 128, 150] },
+    L: { base: '#2a1f5e', kick: '#221852', coin: '#382c70', edge: '#4a3d8a', panel: '#56489a', bezel: '#2c215e', mq: '#3b2f72', capTop: '#33286a', capBot: '#1e1548', glass: '#100a26', trim: [150, 128, 210] },
   };
 
   /* ---------- the screens' pictures: pixel patterns, two texels a row (the second dimmed: scanlines) ---------- */
@@ -125,7 +126,7 @@
     const key = `arcMq|${n}|${L ? 'L' : 'D'}`;
     if (K.cache.has(key)) return K.cache.get(key);
     const MW = 64, MH = 16, cv = K.mk(MW, MH), x = cv.getContext('2d'), R = K.rng(311 + n * 17), pal = L ? NEON_L : NEON;
-    const dim = (c, m) => (L ? mix(c, [96, 100, 116], 0.25) : mix(c, [0, 0, 0], m));
+    const dim = (c, m) => (L ? mix(c, [60, 50, 110], 0.08) : mix(c, [0, 0, 0], m));
     const col = (c, m = 0.42) => rgb(dim(c, m));
     if (n === 0) {
       const g = x.createLinearGradient(0, 0, 0, MH); g.addColorStop(0, col([60, 20, 90], 0.3)); g.addColorStop(0.55, col(pal[0])); g.addColorStop(1, col(pal[3]));
@@ -172,11 +173,11 @@
     const mkc = () => { const c = K.mk(w * q, h * q), x = c.getContext('2d'); x.scale(q, q); x.lineCap = 'round'; x.lineJoin = 'round'; return [c, x]; };
     const [wc, wx] = mkc(), [icn, ix] = mkc();
     const pink = L ? NEON_L[0] : NEON[0], cyan = L ? NEON_L[1] : NEON[1], vio = L ? NEON_L[2] : NEON[2];
-    const aura = L ? [[0.42, 0.018], [0.27, 0.03], [0.16, 0.05]] : [[0.62, 0.028], [0.38, 0.05], [0.2, 0.11], [0.11, 0.3]];
+    const aura = L ? [[0.62, 0.05], [0.38, 0.1], [0.2, 0.2], [0.11, 0.42]] : [[0.62, 0.028], [0.38, 0.05], [0.2, 0.11], [0.11, 0.3]];
     const tube = (x, col, path) => { // path(x) traces the tube's centre line
       for (const [k, a] of aura) { x.strokeStyle = rgba(col, a); x.lineWidth = fs * k; path(x); x.stroke(); }
       x.strokeStyle = rgba(L ? col : mix(col, WHITE, 0.1), L ? 0.9 : 0.85); x.lineWidth = fs * 0.075; path(x); x.stroke();
-      x.strokeStyle = L ? 'rgba(255,255,255,0.45)' : rgba(mix(col, WHITE, 0.72), 0.95); x.lineWidth = fs * 0.03; path(x); x.stroke();
+      x.strokeStyle = L ? rgba(mix(col, WHITE, 0.6), 0.9) : rgba(mix(col, WHITE, 0.72), 0.95); x.lineWidth = fs * 0.03; path(x); x.stroke();
     };
     // the joystick: a base, the stick, the ball, one button
     const bx = pad + ic / 2, by = pad + fs * 1.22;
@@ -188,12 +189,61 @@
     const tx = pad + ic + gap, ty = pad + fs * 0.62;
     wx.font = `400 ${fs}px ${font}`; wx.textBaseline = 'middle';
     for (const [k, a] of aura) { wx.strokeStyle = rgba(pink, a); wx.lineWidth = fs * k; wx.strokeText(word, tx, ty); }
-    wx.fillStyle = L ? rgba(pink, 0.92) : rgba(mix(pink, WHITE, 0.62), 0.95); wx.fillText(word, tx, ty);
-    wx.strokeStyle = rgba(pink, L ? 0.7 : 0.75); wx.lineWidth = fs * 0.03; wx.strokeText(word, tx, ty);
+    wx.fillStyle = L ? rgba(mix(pink, WHITE, 0.3), 1) : rgba(mix(pink, WHITE, 0.62), 0.95); wx.fillText(word, tx, ty);
+    wx.strokeStyle = rgba(pink, L ? 1 : 0.75); wx.lineWidth = fs * 0.03; wx.strokeText(word, tx, ty);
     tube(wx, vio, (x) => { x.beginPath(); x.moveTo(tx + fs * 0.05, pad + fs * 1.3); x.lineTo(tx + ww - fs * 0.25, pad + fs * 1.3); x.lineTo(tx + ww - fs * 0.42, pad + fs * 1.16); });
     const sp = { word: wc, icon: icn, w, h };
     K.cache.set(key, sp);
     return sp;
+  }
+
+  /** The hall's surfaces: [dark page, light page]. */
+  const HALL = {
+    D: { ceil: ['#0e0c18', '#08070f'], grid: 'rgba(120,100,180,0.07)', wall: ['#19132c', '#0e0b1c'], fwall: ['#130e26', '#0d0a1b'], edge: 'rgba(0,0,0,0.45)', floor: ['#0b0916', '#110d21'], stripe: 0.3 },
+    L: { ceil: ['#e6e0f2', '#aea2d0'], grid: 'rgba(92,76,150,0.28)', wall: ['#9583cc', '#6a57a6'], fwall: ['#5d4898', '#4a3784'], edge: 'rgba(52,36,104,0.45)', floor: ['#33246a', '#463582'], stripe: 0.55 },
+  };
+  /**
+   * The hall itself: a ceiling of tiles with a row of light panels over the aisle, the side walls above the cabinets
+   * with a neon stripe along them, the far wall the sign hangs on, the carpeted floor. On a light page the room is
+   * lit and the panels are on; on a dark one it is only just there in the glow of the screens and the neon.
+   */
+  function hall(W, H, P, q, pv, L) {
+    const [cv, c] = K.layer(W, H, q), T = HALL[L ? 'L' : 'D'], neon = (L ? NEON_L : NEON)[0];
+    const WX = A + D + 0.3, CE = 3.2, ZN = 0.3, lw = (v) => Math.max(pv ? 0.4 : 0.6, v);
+    const path = (pts) => { c.beginPath(); pts.forEach(([x, y, z], i) => { const [sx, sy] = P(x, y, z); if (i) c.lineTo(sx, sy); else c.moveTo(sx, sy); }); c.closePath(); };
+    const line = (a, b) => { const [x0, y0] = P(...a), [x1, y1] = P(...b); c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); };
+    const lin = (x0, y0, x1, y1, stops) => { const g = c.createLinearGradient(x0, y0, x1, y1); stops.forEach((col, i) => g.addColorStop(i, col)); return g; };
+    const soft = (z) => `blur(${Math.max(1, (P(0, 0, z)[1] - P(0, 0.3, z)[1])).toFixed(1)}px)`; // a blur of about 30 cm at depth z
+    // the ceiling: tiles, darker toward the far end
+    const [, yc0] = P(0, CE, 1.2), [, yc1] = P(0, CE, ZB);
+    path([[-WX, CE, ZN], [WX, CE, ZN], [WX, CE, ZB], [-WX, CE, ZB]]); c.fillStyle = lin(0, yc0, 0, yc1, T.ceil); c.fill();
+    c.strokeStyle = T.grid; c.lineWidth = lw(0.8);
+    for (let x = -WX + 0.6; x < WX; x += 0.6) line([x, CE, ZN], [x, CE, ZB]);
+    for (let z = 0.9; z < ZB; z += 0.6) line([-WX, CE, z], [WX, CE, z]);
+    // the side walls and the far wall, painted; a neon stripe along the side walls
+    const sw = P(0, 0, 2)[1] - P(0, 0.05, 2)[1];
+    for (const s of [-1, 1]) {
+      const [xn] = P(s * WX, 2, 1.2), [xf] = P(s * WX, 2, ZB);
+      path([[s * WX, 0, ZN], [s * WX, CE, ZN], [s * WX, CE, ZB], [s * WX, 0, ZB]]); c.fillStyle = lin(xn, 0, xf, 0, T.wall); c.fill();
+      if (!L) { c.filter = soft(2); c.strokeStyle = rgba(neon, 0.16); c.lineWidth = lw(sw * 5); line([s * WX, 2.3, ZN], [s * WX, 2.3, ZB]); c.filter = 'none'; } // its glow on the wall
+      c.strokeStyle = rgba(neon, T.stripe); c.lineWidth = lw(sw); line([s * WX, 2.3, ZN], [s * WX, 2.3, ZB]);
+      c.strokeStyle = T.edge; c.lineWidth = lw(1); line([s * WX, CE, ZN], [s * WX, CE, ZB]); line([s * WX, 0, ZN], [s * WX, 0, ZB]);
+    }
+    const [, yw0] = P(0, CE, ZB), [, yw1] = P(0, 0, ZB);
+    path([[-WX, 0, ZB], [WX, 0, ZB], [WX, CE, ZB], [-WX, CE, ZB]]); c.fillStyle = lin(0, yw0, 0, yw1, T.fwall); c.fill();
+    c.strokeStyle = T.edge; c.lineWidth = lw(1);
+    for (const s of [-1, 1]) line([s * WX, 0, ZB], [s * WX, CE, ZB]);
+    line([-WX, CE, ZB], [WX, CE, ZB]);
+    // the floor: the carpet's pile, the print lies over it
+    const [, yf0] = P(0, 0, 1.2), [, yf1] = P(0, 0, ZB);
+    path([[-WX, 0, ZN], [WX, 0, ZN], [WX, 0, ZB], [-WX, 0, ZB]]); c.fillStyle = lin(0, yf0, 0, yf1, T.floor); c.fill();
+    // the light panels: on a light page lit, a soft spill round each on the tiles; on a dark one off
+    for (let z = 1.3; z < ZB - 1.2; z += 1.8) {
+      if (L) { c.filter = soft(z); path([[-0.55, CE, z - 0.25], [0.55, CE, z - 0.25], [0.55, CE, z + 1.45], [-0.55, CE, z + 1.45]]); c.fillStyle = 'rgba(255,252,240,0.6)'; c.fill(); c.filter = 'none'; }
+      path([[-0.3, CE, z], [0.3, CE, z], [0.3, CE, z + 1.2], [-0.3, CE, z + 1.2]]); c.fillStyle = L ? '#fffef8' : '#15121f'; c.fill();
+      c.strokeStyle = L ? 'rgba(120,104,170,0.5)' : 'rgba(150,130,210,0.12)'; c.lineWidth = lw(0.6); c.stroke();
+    }
+    return cv;
   }
 
   /* ---------- the still scenery ---------- */
@@ -219,14 +269,14 @@
     cc.lineCap = 'round'; cc.lineJoin = 'round';
     if (L) { // with the lights up the carpet itself shows: a dusky violet pile under its print
       const [ax, ay] = P(-A - 0.4, 0, ZB), [bx] = P(A + 0.4, 0, ZB), [cx2, cy2] = P(A + 0.4, 0, zNear), [dx] = P(-A - 0.4, 0, zNear);
-      const g = cc.createLinearGradient(0, ay, 0, cy2); g.addColorStop(0, 'rgba(92,84,128,0.1)'); g.addColorStop(1, 'rgba(92,84,128,0.2)');
+      const g = cc.createLinearGradient(0, ay, 0, cy2); g.addColorStop(0, 'rgba(58,32,128,0.5)'); g.addColorStop(1, 'rgba(58,32,128,0.72)');
       cc.fillStyle = g; poly(cc, [[ax, ay], [bx, ay], [cx2, cy2], [dx, cy2]]); cc.fill();
     }
     for (let m = 0; m < nM; m++) {
       const z = zNear + R() * (ZB - zNear), x = (R() * 2 - 1) * (A + 0.02), [px, py] = P(x, 0, z), sx = f / z, kind = (R() * 6) | 0, rot = R() * TAU, sz = 0.75 + R() * 0.35;
       const fade = 1 - 0.65 * ((z - zNear) / (ZB - zNear)), c = pal[(R() * 6) | 0];
       cc.save(); cc.translate(px, py); cc.scale(sx * sz, (sx * sz * EYE) / z); cc.rotate(rot);
-      cc.strokeStyle = cc.fillStyle = rgba(c, ((L ? 0.42 : 0.5) * fade).toFixed(3));
+      cc.strokeStyle = cc.fillStyle = rgba(c, ((L ? 0.75 : 0.5) * fade).toFixed(3));
       const lw0 = Math.max(0.007, (pv ? 0.5 : 0.7) / sx);
       cc.beginPath();
       if (kind === 0) cc.arc(0, 0, 0.06 + R() * 0.03, 0, TAU);
@@ -245,7 +295,7 @@
     }
     { // where the carpet meets the far wall
       const [x0, y0] = P(-A - 0.2, 0, ZB), [x1] = P(A + 0.2, 0, ZB);
-      const g = cc.createLinearGradient(x0, 0, x1, 0); g.addColorStop(0, rgba(pal[0], 0)); g.addColorStop(0.5, rgba(pal[0], L ? 0.22 : 0.3)); g.addColorStop(1, rgba(pal[0], 0));
+      const g = cc.createLinearGradient(x0, 0, x1, 0); g.addColorStop(0, rgba(pal[0], 0)); g.addColorStop(0.5, rgba(pal[0], L ? 0.5 : 0.3)); g.addColorStop(1, rgba(pal[0], 0));
       cc.fillStyle = g; cc.fillRect(x0, y0 - lw(f / ZB * 0.012), x1 - x0, lw(f / ZB * 0.012));
     }
 
@@ -264,19 +314,19 @@
       // the light of its own screen on the panel and the bezel
       const [gx, gy] = at(0.17, 1.2, mid);
       c.save(); poly(c, strip(5)); c.clip();
-      K.glow(c, gx, gy, sc0 * 0.75, [[0, L ? 'rgba(220,230,255,0.16)' : 'rgba(120,150,255,0.13)'], [1, 'rgba(120,150,255,0)']]);
+      K.glow(c, gx, gy, sc0 * 0.75, [[0, L ? 'rgba(150,170,255,0.3)' : 'rgba(120,150,255,0.13)'], [1, 'rgba(120,150,255,0)']]);
       c.restore();
       // coin door: an outline and two lit slots
       const cd = (u, y) => at(0, y, s > 0 ? z1 - u * CW : z0 + u * CW);
-      c.strokeStyle = L ? '#5e6479' : '#1d1828'; c.lineWidth = lw(sc0 * 0.008);
+      c.strokeStyle = L ? '#5a5288' : '#1d1828'; c.lineWidth = lw(sc0 * 0.008);
       poly(c, [cd(0.3, 0.68), cd(0.7, 0.68), cd(0.7, 0.3), cd(0.3, 0.3)]); c.stroke();
-      c.fillStyle = L ? '#c04a3a' : '#a33a2a';
+      c.fillStyle = L ? '#f04a2a' : '#a33a2a';
       for (const u0 of [0.38, 0.56]) { poly(c, [cd(u0, 0.6), cd(u0 + 0.06, 0.6), cd(u0 + 0.06, 0.56), cd(u0, 0.56)]); c.fill(); }
       // control panel: a joystick and three buttons, if they are large enough to see
       if (sc0 * 0.02 > 0.6) {
         const pz = (u) => (s > 0 ? z1 - u * CW : z0 + u * CW), pt = (u, tt, up) => at(-0.22 + 0.26 * tt, 0.91 + 0.08 * tt + up, pz(u));
         const [jx, jy] = pt(0.3, 0.45, 0), [kx, ky] = pt(0.3, 0.45, 0.07);
-        c.strokeStyle = L ? '#262a36' : '#030206'; c.lineWidth = lw(sc0 * 0.012); c.beginPath(); c.moveTo(jx, jy); c.lineTo(kx, ky); c.stroke();
+        c.strokeStyle = L ? '#1a1630' : '#030206'; c.lineWidth = lw(sc0 * 0.012); c.beginPath(); c.moveTo(jx, jy); c.lineTo(kx, ky); c.stroke();
         c.fillStyle = rgb(L ? pal[5] : mix(pal[5], [0, 0, 0], 0.45)); c.beginPath(); c.ellipse(kx, ky, sc0 * 0.022, sc0 * 0.018, 0, 0, TAU); c.fill();
         for (const [u, ci] of [[0.55, 1], [0.66, 3], [0.77, 4]]) { const [bx2, by2] = pt(u, 0.5, 0.005); c.fillStyle = rgb(L ? pal[ci] : mix(pal[ci], [0, 0, 0], 0.5)); c.beginPath(); c.ellipse(bx2, by2, sc0 * 0.016, sc0 * 0.008, 0, 0, TAU); c.fill(); }
       }
@@ -294,9 +344,9 @@
       c.fillStyle = g; c.fill(cap);
       c.save(); c.clip(cap);
       const sa = pal[(i + (s > 0 ? 3 : 0)) % 6];
-      for (const [o, wd, m] of [[0, 0.12, L ? 0.55 : 0.8], [0.19, 0.035, L ? 0.45 : 0.74]]) {
+      for (const [o, wd, m] of [[0, 0.12, L ? 0.3 : 0.8], [0.19, 0.035, L ? 0.2 : 0.74]]) {
         poly(c, [[-0.3, 0.22 + o], [D + 0.3, 1.02 + o], [D + 0.3, 1.02 + o + wd], [-0.3, 0.22 + o + wd]].map(([d, y]) => at(d, y, z0)));
-        c.fillStyle = rgb(mix(sa, L ? [70, 76, 92] : [6, 5, 12], m)); c.fill();
+        c.fillStyle = rgb(mix(sa, L ? [42, 31, 94] : [6, 5, 12], m)); c.fill();
       }
       c.restore();
       c.beginPath();
@@ -337,7 +387,7 @@
     const fs = Math.max(pv ? 4 : 9, (f / ZB) * 0.5), sign = signSprite(fs, L, q), [sgx, sgy] = P(0, 2.55, ZB);
     const lights = screens.map((sc) => [sc.x, sc.y + sc.h * 0.8, Math.max(sc.w, sc.h) * 1.7]);
     lights.push([sgx, sgy, sign.w * 0.75]);
-    return { carpet, cab, screens, sign, sgx, sgy, lights, hy, f, cx, lang: lang() };
+    return { room: hall(W, H, P, q, pv, L), carpet, cab, screens, sign, sgx, sgy, lights, hy, f, cx, lang: lang() };
   }
 
   /* ---------- the display ---------- */
@@ -411,43 +461,44 @@
     }
     if (hs && ++hs.age >= hs.life) st.hs = null;
 
+    ctx.drawImage(S.room, 0, 0, W, H); // the hall itself
     // 1. the far wall: the sign's light on it, then the sign (the joystick stutters now and then; the word rarely)
     if (!st.sig && !pv && --st.sigWait <= 0) { st.sig = { i: 0, part: RND() < 0.75 ? 0 : 1 }; st.sigWait = 900 + RND() * 1800; }
     let aIcon = 1, aWord = 1;
     if (st.sig) { const v = FLICK[st.sig.i]; if (st.sig.part === 0) aIcon = v; else aWord = 0.55 + 0.45 * v; if (++st.sig.i >= FLICK.length) st.sig = null; }
     const buzz = 0.985 + 0.015 * Math.sin(t * 2.3), sp = S.sign, sAll = (aWord * 0.75 + aIcon * 0.25) * buzz;
     ctx.globalCompositeOperation = add;
-    ctx.globalAlpha = (L ? 0.05 : 0.11) * sAll; ctx.drawImage(glowSpr(0, L), S.sgx - sp.w * 0.95, S.sgy - sp.w * 0.5, sp.w * 1.9, sp.w * 1.0);
-    ctx.globalAlpha = (L ? 0.82 : 0.78) * aWord * buzz; ctx.drawImage(sp.word, S.sgx - sp.w / 2, S.sgy - sp.h / 2, sp.w, sp.h);
-    ctx.globalAlpha = (L ? 0.82 : 0.78) * aIcon * buzz; ctx.drawImage(sp.icon, S.sgx - sp.w / 2, S.sgy - sp.h / 2, sp.w, sp.h);
+    ctx.globalAlpha = (L ? 0.3 : 0.11) * sAll; ctx.drawImage(glowSpr(0, L), S.sgx - sp.w * 0.95, S.sgy - sp.w * 0.5, sp.w * 1.9, sp.w * 1.0);
+    ctx.globalAlpha = (L ? 1 : 0.78) * aWord * buzz; ctx.drawImage(sp.word, S.sgx - sp.w / 2, S.sgy - sp.h / 2, sp.w, sp.h);
+    ctx.globalAlpha = (L ? 1 : 0.78) * aIcon * buzz; ctx.drawImage(sp.icon, S.sgx - sp.w / 2, S.sgy - sp.h / 2, sp.w, sp.h);
 
     // 2. the carpet, and the screens' light lying on it
-    ctx.globalAlpha = L ? 0.55 : 0.5; ctx.drawImage(S.carpet, 0, 0, W, H);
-    for (let j = 0; j < S.screens.length; j++) { const e = st.scr[j], [x, y, rx, ry] = S.screens[j].spill; glowAt(e, x, y, rx * (1 + 0.25 * e.hsE), ry * (1 + 0.25 * e.hsE), (L ? 0.07 : 0.16) * e.b); }
+    ctx.globalAlpha = L ? 0.85 : 0.5; ctx.drawImage(S.carpet, 0, 0, W, H);
+    for (let j = 0; j < S.screens.length; j++) { const e = st.scr[j], [x, y, rx, ry] = S.screens[j].spill; glowAt(e, x, y, rx * (1 + 0.25 * e.hsE), ry * (1 + 0.25 * e.hsE), (L ? 0.42 : 0.16) * e.b); }
     ctx.globalCompositeOperation = 'source-over';
 
     // 3. the screens, under the cabinets (each shows through its hole in the cabinet layer)
     for (let j = 0; j < S.screens.length; j++) {
       const sc = S.screens[j], e = st.scr[j];
-      ctx.globalAlpha = 1; ctx.fillStyle = L ? '#2a2e3a' : '#04050d'; ctx.fill(sc.path);
+      ctx.globalAlpha = 1; ctx.fillStyle = L ? '#100e24' : '#04050d'; ctx.fill(sc.path);
       const pat = e.pat === 'hiscore' || e.hsE > 0 ? ((t >> 3) & 1 ? 'hiscoreB' : 'hiscore') : e.pat, tex = texture(pat), sy = SPEED[pat] ? (Math.floor(e.row) % LR) * 2 : 0;
       // slices drawn opaque and overlapping (drawing a pixel twice changes nothing: no seams), then dimmed
       for (const sl of sc.slices) { ctx.setTransform(dpr * sl[0], dpr * sl[1], dpr * sl[2], dpr * sl[3], dpr * sl[4], dpr * (sl[5] - oy)); ctx.drawImage(tex, sl[6] * TW, sy, Math.min(sl[7] * 1.25, 1 - sl[6]) * TW, WIN * 2, 0, 0, Math.min(1.25, (1 - sl[6]) / sl[7]), 1); }
       ctx.setTransform(dpr, 0, 0, dpr, 0, -dpr * oy);
-      const dim = 1 - Math.min(1, e.b * (L ? 0.62 : 0.86));
+      const dim = 1 - Math.min(1, e.b * (L ? 0.92 : 0.86));
       if (dim > 0.01) { ctx.globalAlpha = dim; ctx.fill(sc.path); }
       const [i0, i1, kk] = colOf(e);
-      ctx.globalCompositeOperation = add; ctx.globalAlpha = (L ? 0.1 : 0.2) * e.b; ctx.fillStyle = rgb(mix(pal[i0], pal[i1], kk)); ctx.fill(sc.path);
+      ctx.globalCompositeOperation = add; ctx.globalAlpha = (L ? 0.3 : 0.2) * e.b; ctx.fillStyle = rgb(mix(pal[i0], pal[i1], kk)); ctx.fill(sc.path);
       ctx.globalCompositeOperation = 'source-over';
     }
     ctx.globalAlpha = 1;
 
     // 4. the cabinets: they hide the light and the screens behind them
-    K.put(ctx, S.cab, W, H, L ? 0.5 : 0.9);
+    if (L) ctx.drawImage(S.cab, 0, 0, W, H); else K.put(ctx, S.cab, W, H, 0.9); // (over the lit hall laid on whole: no pale fringe)
 
     // 5. each screen's glow on its bezel and the cabinets beside it
     ctx.globalCompositeOperation = add;
-    for (let j = 0; j < S.screens.length; j++) { const sc = S.screens[j], e = st.scr[j], r = Math.max(sc.w, sc.h); glowAt(e, sc.x, sc.y, r * 1.15, r * 0.95, (L ? 0.05 : 0.13) * e.b); }
+    for (let j = 0; j < S.screens.length; j++) { const sc = S.screens[j], e = st.scr[j], r = Math.max(sc.w, sc.h); glowAt(e, sc.x, sc.y, r * 1.15, r * 0.95, (L ? 0.32 : 0.13) * e.b); }
 
     // 6. a high score: sparks of colour leap off the screen
     if (hs && hs.age < hs.life * 0.75 && hs.age % 3 === 0 && st.sparks.length < 28) {
@@ -458,7 +509,7 @@
       const p = st.sparks[i];
       p.age++; p.x += p.vx; p.y += p.vy; p.vy += 0.02;
       if (p.age >= p.life) { st.sparks.splice(i, 1); continue; }
-      ctx.globalAlpha = (L ? 0.5 : 0.55) * (1 - p.age / p.life); ctx.fillStyle = rgb(pal[p.c]); ctx.fillRect(p.x - p.s / 2, p.y - p.s / 2, p.s, p.s);
+      ctx.globalAlpha = (L ? 0.9 : 0.55) * (1 - p.age / p.life); ctx.fillStyle = rgb(pal[p.c]); ctx.fillRect(p.x - p.s / 2, p.y - p.s / 2, p.s, p.s);
     }
 
     // 7. dust hanging in the light: seen only where a screen or the sign lights it

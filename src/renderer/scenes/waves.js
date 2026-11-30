@@ -47,8 +47,13 @@
     ctx.save(); ctx.translate(0, -V.oy);
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
 
+    if (L) { // a light page is no night sky: the sky over the sea, palest at the horizon
+      const sg = ctx.createLinearGradient(0, V.oy, 0, baseY(0) + u * 0.01);
+      sg.addColorStop(0, 'rgba(150,196,236,0.85)'); sg.addColorStop(1, 'rgba(226,240,250,0.9)');
+      ctx.fillStyle = sg; ctx.fillRect(0, V.oy, W, baseY(0) + u * 0.01 - V.oy);
+    }
     // the light low beyond the horizon; the water in front hides its lower half
-    K.glow(ctx, gx, baseY(0) - u * 0.004, u * 0.3, L ? [[0, rgba(a2, 0.15)], [1, rgba(a2, 0)]] : [[0, rgba(mix(a2, WHITE, 0.3), 0.2)], [0.5, rgba(a2, 0.06)], [1, rgba(a2, 0)]], 1.7, 0.36);
+    K.glow(ctx, gx, baseY(0) - u * 0.004, u * 0.3, L ? [[0, 'rgba(255,232,186,0.6)'], [1, 'rgba(255,232,186,0)']] : [[0, rgba(mix(a2, WHITE, 0.3), 0.2)], [0.5, rgba(a2, 0.06)], [1, rgba(a2, 0)]], 1.7, 0.36);
 
     // the surface of every swell, sampled once
     const step = Math.max(2, W / 170), xs = [], Y = [], LF = [];
@@ -60,7 +65,7 @@
     });
 
     SWELLS.forEach((S, i) => {
-      const col = mix(a0, a1, i / (SWELLS.length - 1)), ys = Y[i], lf = LF[i], nx = Y[i + 1];
+      const col = L ? mix([96, 160, 206], [30, 92, 150], i / (SWELLS.length - 1)) : mix(a0, a1, i / (SWELLS.length - 1)), ys = Y[i], lf = LF[i], nx = Y[i + 1];
       const body = new Path2D();
       let top = 1e9;
       body.moveTo(xs[0], H + 4);
@@ -71,13 +76,13 @@
       ctx.globalCompositeOperation = 'destination-out'; ctx.fillStyle = '#000'; ctx.fill(body);
       ctx.globalCompositeOperation = 'source-over';
       const g = ctx.createLinearGradient(0, top, 0, Math.max(top + 1, bottom));
-      const a = S.a * (L ? 1.15 : 1);
+      const a = S.a * (L ? 4.2 : 1); // (a light page: water, not the page, must show through at the default 60 % strength)
       g.addColorStop(0, rgba(col, a)); g.addColorStop(0.45, rgba(col, a * 0.55)); g.addColorStop(1, rgba(col, a * 0.24));
       ctx.fillStyle = g; ctx.fill(body);
 
       // broken ripple lines lying between this crest and the next
       const k = TAU / (S.len * u);
-      ctx.lineWidth = lw * 0.8; ctx.strokeStyle = L ? rgba(mix(col, BLACK, 0.1), 0.2) : rgba(mix(col, WHITE, 0.4), 0.15);
+      ctx.lineWidth = lw * 0.8; ctx.strokeStyle = L ? rgba(mix(col, WHITE, 0.45), 0.5) : rgba(mix(col, WHITE, 0.4), 0.15);
       ctx.beginPath();
       for (let r = 0; r < 2; r++) {
         const f = r ? 0.64 : 0.3;
@@ -101,7 +106,7 @@
       tones.forEach((p, b) => {
         const q = Math.pow(b / (TONES - 1), 1.4);
         ctx.lineWidth = lw * (1 + 0.55 * q);
-        ctx.strokeStyle = L ? rgba(mix(col, BLACK, 0.1 + 0.1 * q), 0.2 + 0.32 * q) : rgba(mix(col, WHITE, 0.4 + 0.28 * q), 0.2 + 0.36 * q);
+        ctx.strokeStyle = L ? rgba(mix(col, WHITE, 0.55 + 0.35 * q), 0.45 + 0.5 * q) : rgba(mix(col, WHITE, 0.4 + 0.28 * q), 0.2 + 0.36 * q); // (by day the crests catch the sun: foam-pale)
         ctx.stroke(p);
       });
       ctx.lineCap = 'round';

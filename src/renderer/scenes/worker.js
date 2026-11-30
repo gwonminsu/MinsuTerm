@@ -17,6 +17,7 @@
  * - a plain shell: he reads the paper, sweeps up, has a coffee, whistles.
  * The room is painted once per size at two lamp levels and cross-faded; the figure is a small rig (two-bone IK limbs)
  * posed by eased keyframes on the plane z = 0, which the camera shows without distortion. Light mode is drawn here.
+ * The model stands on a workbench in the workshop (out of focus round it): by day in window light, by night in lamp light.
  */
 (function () {
   (window.BG_OWN_LIGHT = window.BG_OWN_LIGHT || new Set()).add('worker');
@@ -1808,6 +1809,54 @@
     { const a = P3(x0, -5.5, -8), b = P3(x1, -5.5, -8); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); }
     c.stroke();
   }
+  /**
+   * The model does not float in the theme: it stands on the workbench it was built on, in the workshop, both out of
+   * focus as they are round a miniature seen close up: the bench top under it running back to the wall, the plastered
+   * wall behind. On a light page it is day, a window's light falling on the wall from the left; on a dark one it is
+   * night, the bench lit round the model by a lamp and the wall only just there. Laid under the model.
+   */
+  const BENCHTOP = {
+    L: { wall: ['#e6d0aa', '#d2b486'], bench: ['#cf9d62', '#a96f3c'], grain: 'rgba(120,74,36,0.22)', foot: 'rgba(90,60,30,0.3)', shadow: 'rgba(70,44,22,0.4)' },
+    D: { wall: ['#16120e', '#211a13'], bench: ['#33251a', '#22180f'], grain: 'rgba(0,0,0,0.3)', foot: 'rgba(0,0,0,0.35)', shadow: 'rgba(0,0,0,0.55)' },
+  };
+  function backdrop(c, V, w, h, q, L) {
+    const T = BENCHTOP[L ? 'L' : 'D'], s = 0.2, b = mk(w * q * s, h * q * s), x = b.getContext('2d');
+    x.scale((b.width / w), (b.height / h));
+    const X = (xx) => V.ox + xx * V.k, Y = (y) => V.oy + y * V.k, Pt = (xx, y, z) => { const p = P3(xx, y, z); return [X(p[0]), Y(p[1])]; };
+    const TOP = 9, yb = Pt(0, TOP, 1500)[1]; // the bench top (the model's base stands on it), and where it meets the wall
+    // the wall: plaster, a little darker toward the bench
+    let g = x.createLinearGradient(0, 0, 0, yb); g.addColorStop(0, T.wall[0]); g.addColorStop(1, T.wall[1]);
+    x.fillStyle = g; x.fillRect(0, 0, w, yb + 1);
+    if (L) { // the window's light on it: a slanting bright patch crossed by the shadows of its bars
+      const wx0 = w * 0.06, wx1 = w * 0.44, wy0 = yb * 0.08, wy1 = yb * 0.78, sk = (wx1 - wx0) * 0.22;
+      x.fillStyle = 'rgba(255,247,226,0.8)';
+      x.beginPath(); x.moveTo(wx0 + sk, wy0); x.lineTo(wx1 + sk, wy0); x.lineTo(wx1, wy1); x.lineTo(wx0, wy1); x.closePath(); x.fill();
+      x.strokeStyle = 'rgba(206,176,130,0.9)'; x.lineWidth = Math.max(2, (wx1 - wx0) * 0.035);
+      x.beginPath(); x.moveTo((wx0 + wx1) / 2 + sk, wy0); x.lineTo((wx0 + wx1) / 2, wy1); x.moveTo(wx0 + sk / 2, (wy0 + wy1) / 2); x.lineTo(wx1 + sk / 2, (wy0 + wy1) / 2); x.stroke();
+    }
+    // the bench top: oiled wood, grain running toward the wall, the wall's shade along its back
+    g = x.createLinearGradient(0, yb, 0, h); g.addColorStop(0, T.bench[0]); g.addColorStop(1, T.bench[1]);
+    x.fillStyle = g; x.fillRect(0, yb, w, h - yb + 1);
+    x.strokeStyle = T.grain; x.lineWidth = Math.max(1, V.k * 1.5);
+    x.beginPath();
+    for (let xx = -2400; xx < 2400; xx += 70) { const a = Pt(xx, TOP, 1500), z = Pt(xx + 25, TOP, -90); x.moveTo(a[0], a[1]); x.lineTo(z[0], z[1]); }
+    x.stroke();
+    g = x.createLinearGradient(0, yb, 0, yb + (h - yb) * 0.25); g.addColorStop(0, T.foot); g.addColorStop(1, 'rgba(0,0,0,0)');
+    x.fillStyle = g; x.fillRect(0, yb, w, (h - yb) * 0.25);
+    const a = Pt(ROOM.x0 - ROOM.t, TOP, ROOM.z0), z = Pt(ROOM.x1, TOP, ROOM.z0), r = Math.max(4, 14 * V.k), mx = (a[0] + z[0]) / 2;
+    if (!L) { // by night: a lamp over the bench, its warm pool round the model, a little of it up the wall
+      g = x.createRadialGradient(mx, a[1] - r * 6, 0, mx, a[1] - r * 6, (z[0] - a[0]) * 1.1);
+      g.addColorStop(0, 'rgba(255,184,110,0.2)'); g.addColorStop(0.5, 'rgba(255,170,96,0.08)'); g.addColorStop(1, 'rgba(255,170,96,0)');
+      x.fillStyle = g; x.fillRect(0, 0, w, h);
+    }
+    // the model's soft shadow on the bench, along its base
+    x.fillStyle = T.shadow; x.beginPath(); x.ellipse(mx, a[1] + r * 0.2, (z[0] - a[0]) / 2 + r, r, 0, 0, TAU); x.fill();
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'destination-over';
+    c.filter = `blur(${Math.max(1, Math.round(3 * q))}px)`; c.imageSmoothingQuality = 'high';
+    c.drawImage(b, 0, 0, c.canvas.width, c.canvas.height);
+    c.restore();
+  }
+
   /** The whole diorama at one lamp level. */
   function paintRoom(V, w, h, dpr, L, lamp) {
     const [cv, c] = SceneKit.layer(w, h, dpr);
@@ -1843,6 +1892,7 @@
     gh.addColorStop(0, 'rgba(0,0,0,0)'); gh.addColorStop(ah(-228), 'rgba(0,0,0,0.12)'); gh.addColorStop(ah(-186), 'rgba(0,0,0,0.6)'); gh.addColorStop(ah(-140), 'rgba(0,0,0,1)'); gh.addColorStop(ah(180), 'rgba(0,0,0,1)'); gh.addColorStop(ah(222), 'rgba(0,0,0,0.4)'); gh.addColorStop(1, 'rgba(0,0,0,0)');
     c.fillStyle = gh; c.fillRect(0, 0, cv.width, cv.height);
     c.restore();
+    backdrop(c, V, w, h, q, L);
     return cv;
   }
 

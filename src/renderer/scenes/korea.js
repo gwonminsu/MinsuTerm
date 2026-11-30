@@ -2,7 +2,8 @@
 /*
  * 한국의 밤: an ink landscape by moonlight. Ridges fading into mist, a pavilion and pines on a cliff over the
  * water, the corner of a tiled eave with a silk lantern and a wind chime, cranes crossing the moon, a boat,
- * reeds, petals on the wind. In light mode it is an ink painting on the page, with a red sun.
+ * reeds, petals on the wind. In light mode it is an ink painting on the page: the moon left pale, the sky washed
+ * in ink around it.
  */
 (function () {
   const K = window.SceneKit;
@@ -51,14 +52,14 @@
     c.fillStyle = crown; c.beginPath(); c.arc(-s * 0.99, -s * 0.108, s * 0.03, 0, 7); c.fill();
   }
 
-  /** The moon (or, in light mode, a red sun) as a sprite. */
+  /** The moon as a sprite (on a light page a warm pale disc, for the ink wash around it to bring out). */
   function orb(L) {
     const key = `kOrb${L ? 'L' : 'D'}`;
     if (K.cache.has(key)) return K.cache.get(key);
     const c = K.mk(256, 256), x = c.getContext('2d'), g = x.createRadialGradient(128, 128, 0, 128, 128, 126);
-    if (L) { g.addColorStop(0, 'rgba(226,84,60,1)'); g.addColorStop(0.9, 'rgba(206,60,44,1)'); g.addColorStop(1, 'rgba(206,60,44,0)'); } else { g.addColorStop(0, 'rgba(255,250,232,1)'); g.addColorStop(0.86, 'rgba(250,238,206,1)'); g.addColorStop(0.97, 'rgba(244,226,186,0.9)'); g.addColorStop(1, 'rgba(244,226,186,0)'); }
+    if (L) { g.addColorStop(0, 'rgba(250,236,184,1)'); g.addColorStop(0.86, 'rgba(242,218,150,1)'); g.addColorStop(0.97, 'rgba(226,196,124,0.95)'); g.addColorStop(1, 'rgba(226,196,124,0)'); } else { g.addColorStop(0, 'rgba(255,250,232,1)'); g.addColorStop(0.86, 'rgba(250,238,206,1)'); g.addColorStop(0.97, 'rgba(244,226,186,0.9)'); g.addColorStop(1, 'rgba(244,226,186,0)'); }
     x.fillStyle = g; x.fillRect(0, 0, 256, 256);
-    if (!L) { x.globalCompositeOperation = 'source-atop'; x.globalAlpha = 0.16; x.drawImage(K.tint(K.noiseTex('kMoon', 128, 128, { px: 4, py: 4, oct: 4, lo: 0.42, hi: 0.7, seed: 31 }), '#8c7c6a'), 0, 0, 256, 256); }
+    { x.globalCompositeOperation = 'source-atop'; x.globalAlpha = L ? 0.2 : 0.16; x.drawImage(K.tint(K.noiseTex('kMoon', 128, 128, { px: 4, py: 4, oct: 4, lo: 0.42, hi: 0.7, seed: 31 }), '#8c7c6a'), 0, 0, 256, 256); }
     K.cache.set(key, c);
     return c;
   }
@@ -96,10 +97,10 @@
       c.restore();
       return { X, Y, N };
     };
-    if (L) { ridge(b, inkRGB, 0.17, 0.01, wy, u * 0.34); ridge(b, inkRGB, 0.27, 0.03, wy + u * 0.006, u * 0.22); } else { ridge(b, '132,152,196', 0.24, 0.03, wy, u * 0.34); ridge(b, '92,112,158', 0.3, 0.05, wy + u * 0.006, u * 0.22); }
+    if (L) { ridge(b, '58,68,86', 0.34, 0.02, wy, u * 0.34); ridge(b, inkRGB, 0.52, 0.05, wy + u * 0.006, u * 0.22); } else { ridge(b, '132,152,196', 0.24, 0.03, wy, u * 0.34); ridge(b, '92,112,158', 0.3, 0.05, wy + u * 0.006, u * 0.22); }
     // the near shore: low dark hills, small pines standing on them
-    const sh = ridge(hl, inkRGB, L ? 0.42 : 0.74, L ? 0.16 : 0.42, wy + u * 0.012, u * 0.12, { env: (k) => 0.55 + 0.45 * Math.sin(k * 5.2 + 1) ** 2 });
-    hl.strokeStyle = `rgba(${inkRGB},${L ? 0.5 : 0.8})`; hl.lineCap = 'round';
+    const sh = ridge(hl, inkRGB, 0.74, L ? 0.3 : 0.42, wy + u * 0.012, u * 0.12, { env: (k) => 0.55 + 0.45 * Math.sin(k * 5.2 + 1) ** 2 });
+    hl.strokeStyle = `rgba(${inkRGB},0.8)`; hl.lineCap = 'round';
     for (let i = 3; i < sh.N - 2; i++) {
       if (R() > 0.2) continue;
       const x = sh.X(i), y = sh.Y(i), th = u * (0.012 + R() * 0.014);
@@ -183,20 +184,20 @@
 
     // the sky: stars, the moon with its halo (a red sun on a light page)
     if (!L) for (const s of st.stars) { s.ph += 0.025; ctx.fillStyle = `rgba(226,232,255,${0.1 + 0.2 * Math.sin(s.ph) ** 2})`; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 7); ctx.fill(); }
-    K.glow(ctx, mx, my, u * (L ? 0.5 : 0.9), L ? [[0, 'rgba(222,84,56,0.14)'], [1, 'rgba(222,84,56,0)']] : [[0, 'rgba(176,196,240,0.2)'], [0.4, 'rgba(160,182,232,0.08)'], [1, 'rgba(160,182,232,0)']]);
-    ctx.globalAlpha = L ? 0.6 : 0.86; ctx.drawImage(orb(L), mx - mr * 1.02, my - mr * 1.02, mr * 2.04, mr * 2.04); ctx.globalAlpha = 1;
+    K.glow(ctx, mx, my, u * (L ? 0.5 : 0.9), L ? [[0, 'rgba(58,68,86,0.5)'], [0.3, 'rgba(58,68,86,0.28)'], [1, 'rgba(58,68,86,0)']] : [[0, 'rgba(176,196,240,0.2)'], [0.4, 'rgba(160,182,232,0.08)'], [1, 'rgba(160,182,232,0)']]);
+    ctx.globalAlpha = L ? 1 : 0.86; ctx.drawImage(orb(L), mx - mr * 1.02, my - mr * 1.02, mr * 2.04, mr * 2.04); ctx.globalAlpha = 1;
     if (!L) { ctx.strokeStyle = 'rgba(214,224,255,0.035)'; for (const lw of [0.018, 0.009]) { ctx.lineWidth = u * lw; ctx.beginPath(); ctx.arc(mx, my, mr * 2.3, 0, 7); ctx.stroke(); } }
 
     ctx.drawImage(S.back, 0, 0, W, H); // washes: they lie over the sky's glow
-    K.mist(ctx, mistT, W, wy - u * 0.17, u * 0.2, u * 1.7, t * 0.16, L ? 0.75 : 0.13);
+    K.mist(ctx, mistT, W, wy - u * 0.17, u * 0.2, u * 1.7, t * 0.16, L ? 0.62 : 0.13);
     K.put(ctx, S.hills, W, H, 1);
 
     // the water: the light lying on it, ripples, a boat
     const wh = H - wy;
     for (let i = 0; i < 15; i++) {
       const k = (i + 0.5) / 15, y = wy + u * 0.014 + wh * k * 0.96, ww = mr * (0.5 + 2.6 * k) * (0.7 + 0.3 * Math.sin(t * 0.06 + i * 2.1));
-      const a = (L ? 0.3 : 0.34) * (1 - k * 0.55) * (0.55 + 0.45 * Math.sin(t * 0.09 + i * 1.7));
-      ctx.strokeStyle = L ? `rgba(206,64,46,${a})` : `rgba(255,240,206,${a})`; ctx.lineWidth = Math.max(1, u * 0.0022 * (1 + k));
+      const a = (L ? 0.5 : 0.34) * (1 - k * 0.55) * (0.55 + 0.45 * Math.sin(t * 0.09 + i * 1.7));
+      ctx.strokeStyle = L ? `rgba(196,150,58,${a})` : `rgba(255,240,206,${a})`; ctx.lineWidth = Math.max(1, u * 0.0022 * (1 + k));
       const x = mx + Math.sin(t * 0.03 + i * 1.3) * ww * 0.14;
       ctx.beginPath(); ctx.moveTo(x - ww, y); ctx.lineTo(x + ww, y); ctx.stroke();
     }
@@ -204,19 +205,19 @@
     for (let i = 0; i < 26; i++) {
       const k = (i * 0.618) % 1, y = wy + u * 0.02 + wh * k, len = u * (0.02 + 0.05 * ((i * 7) % 5) / 5) * (0.5 + k);
       const x = ((i * 137.5 + t * 0.06 * (1 + (i % 3))) % (W + 200)) - 100;
-      ctx.strokeStyle = L ? `rgba(43,48,56,${0.1 + 0.08 * k})` : `rgba(186,202,232,${0.07 + 0.07 * k})`;
+      ctx.strokeStyle = L ? `rgba(43,48,56,${0.2 + 0.14 * k})` : `rgba(186,202,232,${0.07 + 0.07 * k})`;
       ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + len, y); ctx.stroke();
     }
     const bx = W * (0.5 + 0.13 * Math.sin(t * 0.0011)), by = wy + u * 0.07 + Math.sin(t * 0.04) * u * 0.0012, bs = u * 0.036;
-    ctx.fillStyle = inkA(L ? 0.5 : 0.85); ctx.strokeStyle = inkA(L ? 0.5 : 0.85);
+    ctx.fillStyle = inkA(L ? 0.82 : 0.85); ctx.strokeStyle = inkA(L ? 0.82 : 0.85);
     ctx.beginPath(); ctx.moveTo(bx - bs, by - bs * 0.1); ctx.quadraticCurveTo(bx, by + bs * 0.42, bx + bs, by - bs * 0.1); ctx.quadraticCurveTo(bx, by + bs * 0.1, bx - bs, by - bs * 0.1); ctx.fill();
     ctx.beginPath(); ctx.moveTo(bx - bs * 0.2, by + bs * 0.05); ctx.lineTo(bx - bs * 0.1, by - bs * 0.36); ctx.lineTo(bx + bs * 0.06, by + bs * 0.05); ctx.closePath(); ctx.fill(); // the boatman
     ctx.beginPath(); ctx.moveTo(bx - bs * 0.32, by - bs * 0.34); ctx.lineTo(bx - bs * 0.1, by - bs * 0.52); ctx.lineTo(bx + bs * 0.12, by - bs * 0.34); ctx.closePath(); ctx.fill(); // his hat
     ctx.lineWidth = Math.max(0.8, u * 0.0016); ctx.beginPath(); ctx.moveTo(bx + bs * 0.1, by - bs * 0.62); ctx.lineTo(bx + bs * 0.62, by + bs * 0.3); ctx.stroke(); // the pole
-    K.mist(ctx, mistT, W, wy - u * 0.035, u * 0.12, u * 1.3, -t * 0.24 + 300, L ? 0.6 : 0.12);
+    K.mist(ctx, mistT, W, wy - u * 0.035, u * 0.12, u * 1.3, -t * 0.24 + 300, L ? 0.5 : 0.12);
 
     // the cliff and the pavilion, a lamp burning inside it
-    K.put(ctx, S.mid, W, H, L ? 0.5 : 0.88);
+    K.put(ctx, S.mid, W, H, L ? 0.8 : 0.88);
     if (!L) { ctx.globalAlpha = 0.26; ctx.drawImage(S.rim, 0, 0, W, H); ctx.globalAlpha = 1; }
     const la = 0.75 + 0.25 * Math.sin(t * 0.09) * Math.sin(t * 0.023);
     K.glow(ctx, S.px, S.py - u * 0.05, u * 0.07, [[0, `rgba(255,${L ? 150 : 196},${L ? 60 : 110},${(L ? 0.55 : 0.5) * la})`], [0.35, `rgba(255,170,80,${0.16 * la})`], [1, 'rgba(255,160,70,0)']]);
@@ -226,7 +227,7 @@
       p.ph += 0.035; p.x -= p.v * (u / 700) * (1 + 0.4 * Math.sin(p.ph * 0.6)); p.y += (0.22 + 0.2 * Math.sin(p.ph)) * (u / 700);
       if (p.x < -10 || p.y > H + 10) { p.x = W + 10 + Math.random() * W * 0.2 - (p.y > H + 10 ? Math.random() * W : 0); p.y = p.y > H + 10 ? -10 : Math.random() * H * 0.8; }
       ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.ph);
-      ctx.fillStyle = L ? 'rgba(214,96,120,0.5)' : 'rgba(255,196,208,0.5)';
+      ctx.fillStyle = L ? 'rgba(226,86,120,0.78)' : 'rgba(255,196,208,0.5)';
       ctx.beginPath(); ctx.ellipse(0, 0, p.r, p.r * 0.55 * Math.abs(Math.cos(p.ph * 0.7)) + p.r * 0.2, 0, 0, 7); ctx.fill();
       ctx.restore();
     }
@@ -236,15 +237,15 @@
       c.x -= c.v; c.ph += 0.11; c.y += Math.sin(c.ph * 0.23) * 0.12;
       if (c.x < -u * 0.1) { c.x = W + u * (0.1 + Math.random() * 0.5); c.y = H * (0.12 + Math.random() * 0.26); }
       ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(-0.05);
-      crane(ctx, c.s, Math.sin(c.ph), L ? 'rgba(43,48,56,0.5)' : 'rgba(236,240,250,0.8)', L ? 'rgba(30,34,40,0.62)' : 'rgba(150,162,190,0.75)', L ? 'rgba(206,56,44,0.9)' : 'rgba(240,84,70,0.95)');
+      crane(ctx, c.s, Math.sin(c.ph), L ? 'rgba(84,94,110,0.62)' : 'rgba(236,240,250,0.8)', L ? 'rgba(24,28,34,0.88)' : 'rgba(150,162,190,0.75)', L ? 'rgba(220,40,36,1)' : 'rgba(240,84,70,0.95)');
       ctx.restore();
     }
 
     // the eave, its wind chime, and the silk lantern hanging from it
-    K.put(ctx, S.near, W, H, L ? 0.52 : 0.92);
+    K.put(ctx, S.near, W, H, L ? 0.74 : 0.92);
     const sw = Math.sin(t * 0.021) * 0.07 + Math.sin(t * 0.05 + 1) * 0.025, ls = u * 0.05;
     ctx.save(); ctx.translate(S.chime[0], S.chime[1]); ctx.rotate(sw * 1.5);
-    ctx.strokeStyle = inkA(L ? 0.55 : 0.9); ctx.fillStyle = inkA(L ? 0.55 : 0.9); ctx.lineWidth = Math.max(0.8, u * 0.0014);
+    ctx.strokeStyle = inkA(L ? 0.82 : 0.9); ctx.fillStyle = inkA(L ? 0.82 : 0.9); ctx.lineWidth = Math.max(0.8, u * 0.0014);
     ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, u * 0.022); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(-u * 0.004, u * 0.022); ctx.lineTo(u * 0.004, u * 0.022); ctx.lineTo(u * 0.009, u * 0.04); ctx.lineTo(-u * 0.009, u * 0.04); ctx.closePath(); ctx.fill(); // the bell
     ctx.translate(0, u * 0.04); ctx.rotate(sw * 2.4);
@@ -254,7 +255,7 @@
     ctx.restore();
 
     ctx.save(); ctx.translate(S.lantern[0], S.lantern[1]); ctx.rotate(sw);
-    ctx.strokeStyle = inkA(L ? 0.55 : 0.9); ctx.lineWidth = Math.max(0.8, u * 0.0016);
+    ctx.strokeStyle = inkA(L ? 0.82 : 0.9); ctx.lineWidth = Math.max(0.8, u * 0.0016);
     ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, ls * 0.5); ctx.stroke();
     const top = ls * 0.5, bw = ls * 0.34, bh = ls * 1.05, lg = 0.8 + 0.2 * Math.sin(t * 0.11) * Math.sin(t * 0.031);
     K.glow(ctx, 0, top + bh * 0.5, ls * 1.9, [[0, `rgba(255,186,110,${(L ? 0.22 : 0.26) * lg})`], [1, 'rgba(255,170,90,0)']]);
@@ -265,20 +266,20 @@
     body.bezierCurveTo(bw * 1.25, top + bh * 0.72, bw * 1.25, top + bh * 0.3, bw * 0.62, top + ls * 0.07);
     body.closePath();
     ctx.save(); ctx.clip(body);
-    ctx.fillStyle = L ? 'rgba(200,52,52,0.8)' : 'rgba(216,62,62,0.88)'; ctx.fillRect(-bw * 1.3, top, bw * 2.6, bh * 0.53);
-    ctx.fillStyle = L ? 'rgba(44,84,176,0.8)' : 'rgba(62,104,200,0.88)'; ctx.fillRect(-bw * 1.3, top + bh * 0.53, bw * 2.6, bh * 0.6);
+    ctx.fillStyle = L ? 'rgba(218,38,44,0.95)' : 'rgba(216,62,62,0.88)'; ctx.fillRect(-bw * 1.3, top, bw * 2.6, bh * 0.53);
+    ctx.fillStyle = L ? 'rgba(28,74,190,0.95)' : 'rgba(62,104,200,0.88)'; ctx.fillRect(-bw * 1.3, top + bh * 0.53, bw * 2.6, bh * 0.6);
     K.glow(ctx, 0, top + bh * 0.52, bw * 1.5, [[0, `rgba(255,232,170,${0.6 * lg})`], [1, 'rgba(255,220,150,0)']]);
     ctx.restore();
-    ctx.strokeStyle = inkA(L ? 0.4 : 0.5); ctx.lineWidth = Math.max(0.6, u * 0.001);
+    ctx.strokeStyle = inkA(L ? 0.6 : 0.5); ctx.lineWidth = Math.max(0.6, u * 0.001);
     for (const k of [-0.45, 0, 0.45]) { ctx.beginPath(); ctx.moveTo(bw * 0.62 * k * 1.1, top + ls * 0.07); ctx.bezierCurveTo(bw * 1.25 * k * 1.5, top + bh * 0.3, bw * 1.25 * k * 1.5, top + bh * 0.72, bw * 0.62 * k * 1.1, top + bh); ctx.stroke(); }
-    ctx.fillStyle = inkA(L ? 0.6 : 0.92);
+    ctx.fillStyle = inkA(L ? 0.86 : 0.92);
     ctx.fillRect(-bw * 0.72, top, bw * 1.44, ls * 0.08); ctx.fillRect(-bw * 0.72, top + bh - ls * 0.01, bw * 1.44, ls * 0.07);
-    ctx.strokeStyle = L ? 'rgba(200,52,52,0.8)' : 'rgba(226,80,80,0.85)'; ctx.lineWidth = Math.max(0.8, u * 0.0018);
+    ctx.strokeStyle = L ? 'rgba(218,38,44,0.95)' : 'rgba(226,80,80,0.85)'; ctx.lineWidth = Math.max(0.8, u * 0.0018);
     for (const k of [-0.5, 0, 0.5]) { ctx.beginPath(); ctx.moveTo(bw * k * 0.5, top + bh + ls * 0.06); ctx.quadraticCurveTo(bw * k, top + bh + ls * 0.3, bw * k * 0.9 - sw * ls * 2, top + bh + ls * 0.52); ctx.stroke(); } // the tassel
     ctx.restore();
 
     // reeds in the near corner, leaning with the wind
-    ctx.strokeStyle = inkA(L ? 0.46 : 0.86); ctx.fillStyle = inkA(L ? 0.46 : 0.86);
+    ctx.strokeStyle = inkA(L ? 0.74 : 0.86); ctx.fillStyle = inkA(L ? 0.74 : 0.86);
     for (let i = 0; i < (V.pv ? 6 : 15); i++) {
       const x0 = W - u * 0.3 * ((i * 0.618 + 0.11) % 1) + u * 0.03, hh = u * (0.11 + 0.15 * ((i * 0.37) % 1)), lean = u * (0.02 + 0.03 * ((i * 0.53) % 1)) + Math.sin(t * 0.03 + i * 0.9) * u * 0.012 + sw * u * 0.1;
       const x1 = x0 - lean, y1 = H - hh;

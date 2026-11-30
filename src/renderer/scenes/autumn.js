@@ -712,7 +712,7 @@
 
     // 2. the ground, and the leaves lying on the path (a gust slides them along)
     const G = S.ground;
-    K.stamp(ctx, G.c, G.x0, G.y0, G.w, G.h, L ? 0.55 : 0.78);
+    K.stamp(ctx, G.c, G.x0, G.y0, G.w, G.h, L ? 0.9 : 0.78); // (light: near opaque, or the page shows through and the reds turn pink)
     for (let i = st.fallen.length - 1; i >= 0; i--) {
       const f = st.fallen[i];
       f.age++;
@@ -727,25 +727,25 @@
 
     // 3. down the lane: the far trees in the haze, their leaves, mist lying across the lane
     const F = S.far;
-    K.stamp(ctx, F.c, F.x0, F.y0, F.w, F.h, L ? 0.38 : 0.62);
+    K.stamp(ctx, F.c, F.x0, F.y0, F.w, F.h, L ? 0.72 : 0.62);
     pass(st.far, false);
     const fog = K.tint(K.noiseTex('fog6', 512, 128, { px: 6, py: 2, oct: 4, lo: 0.3, hi: 0.78, env: 'band', seed: 5 }), L ? '#ffffff' : '#f0c49c');
-    K.mist(ctx, fog, W, S.hy - u * 0.05, u * 0.1, u * 1.5, t * 0.05 * k7, L ? 0.5 : 0.075);
+    K.mist(ctx, fog, W, S.hy - u * 0.05, u * 0.1, u * 1.5, t * 0.05 * k7, L ? 0.32 : 0.075);
 
     // 4. the middle trees and the leaves among them
     const Mi = S.mid;
-    K.stamp(ctx, Mi.c, Mi.x0, Mi.y0, Mi.w, Mi.h, L ? 0.44 : 0.54);
+    K.stamp(ctx, Mi.c, Mi.x0, Mi.y0, Mi.w, Mi.h, L ? 0.86 : 0.54);
     pass(st.mid, true);
 
     // 5. the sun's haze, lying over the trees down the lane
     const gl = glowTex(), gr = u * 0.42;
     ctx.globalCompositeOperation = L ? 'destination-out' : 'lighter';
-    ctx.globalAlpha = L ? 0.3 : 0.12; ctx.drawImage(L ? gl : K.tint(gl, '#ffbe82'), S.sun[0] - gr * 1.3, S.sun[1] - gr, gr * 2.6, gr * 2);
+    ctx.globalAlpha = L ? 0.14 : 0.12; ctx.drawImage(L ? gl : K.tint(gl, '#ffbe82'), S.sun[0] - gr * 1.3, S.sun[1] - gr, gr * 2.6, gr * 2);
     ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
 
     // 6. the trees beside us
     const N = S.near;
-    K.stamp(ctx, N.c, N.x0, N.y0, N.w, N.h, L ? 0.5 : 0.58);
+    K.stamp(ctx, N.c, N.x0, N.y0, N.w, N.h, L ? 0.95 : 0.58);
 
     // 7. shafts of light coming and going through the canopy, in the air between us and the trees
     ctx.globalCompositeOperation = L ? 'destination-out' : 'lighter';

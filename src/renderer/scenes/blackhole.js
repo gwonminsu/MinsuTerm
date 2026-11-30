@@ -7,7 +7,7 @@
  * of the shadow; a thinner second image wraps under it, a thin photon ring rims it, and the stars behind are pulled
  * into arcs as they drift past. Every half minute or so a clump of gas falls in: it is drawn out into a streak as it
  * spirals down (its far part showing on the band over the top too) and flares at the inner edge.
- * Hot-plasma colours (not the accents). On a light page it is drawn in deeper tones over the page, not inverted.
+ * Hot-plasma colours (not the accents). On a light page it is drawn in saturated hot colours over the page, not inverted.
  *
  * How: each ring of the disk is a white noise texture, turned every frame and squashed into the image it makes
  * (the near half, the far half, the band over the top, the second image) in its own buffer; a colour map made once (temperature, Doppler
@@ -51,7 +51,7 @@
 
   /** Plasma colour by temperature (1 = the inner edge; more where it comes toward us, less where it goes away). */
   const RAMP_D = [[0, [70, 14, 10]], [0.22, [150, 38, 20]], [0.38, [215, 82, 34]], [0.55, [250, 135, 60]], [0.72, [255, 185, 110]], [0.88, [255, 212, 148]], [1.02, [255, 228, 182]], [1.25, [255, 240, 214]], [1.6, [248, 244, 240]]];
-  const RAMP_L = [[0, [96, 24, 30]], [0.3, [140, 30, 24]], [0.5, [172, 48, 14]], [0.7, [192, 74, 8]], [0.9, [200, 102, 8]], [1.1, [190, 122, 22]], [1.6, [150, 118, 70]]];
+  const RAMP_L = [[0, [120, 14, 46]], [0.3, [176, 20, 36]], [0.5, [214, 46, 16]], [0.7, [238, 88, 6]], [0.9, [246, 128, 4]], [1.1, [242, 160, 10]], [1.6, [230, 176, 40]]]; // on a light page: saturated hot colour, crimson outside to gold inside
   function ramp(T, L) {
     const R = L ? RAMP_L : RAMP_D;
     if (T <= R[0][0]) return R[0][1];
@@ -143,7 +143,7 @@
         }
         const g = dop(r, cph);
         const rad = sm(RIN - 0.05, RIN + 0.12, r) * Math.pow(RIN / r, 1.1) * (1 - sm(ROUT - 1.5, ROUT + 0.7, r));
-        const a = Math.min(1, rad * Math.pow(g, 2) * (L ? 2.6 : 1.75) * gain / Math.max(0.45, cov)); // on a light page it is drawn as deep colour over the page: it needs more body
+        const a = Math.min(1, rad * Math.pow(g, 2) * (L ? 4.2 : 1.75) * gain / Math.max(0.45, cov)); // on a light page it is drawn as deep colour over the page: it needs more body
         if (a <= 0.002) continue;
         const col = ramp(0.86 * Math.pow(RIN / r, 0.6) * Math.pow(g, 0.8), L), k = (py * cw + px) * 4;
         d[k] = col[0]; d[k + 1] = col[1]; d[k + 2] = col[2]; d[k + 3] = Math.round(a * 255);
@@ -165,14 +165,14 @@
       const side = (1 - 0.5 * (X / rho)) / 1.5, a = Math.min(1, (core + halo) * side);
       if (a < 0.003) continue;
       const m = core / (core + halo + 1e-6), k = (py * D + px) * 4;
-      const col = L ? [178 + 77 * m, 98 + 142 * m, 30 + 176 * m] : [255, 168 + 76 * m, 92 + 120 * m];
+      const col = L ? [232 + 23 * m, 110 + 112 * m, 10 + 110 * m] : [255, 168 + 76 * m, 92 + 120 * m];
       d[k] = col[0]; d[k + 1] = col[1]; d[k + 2] = col[2]; d[k + 3] = Math.round(a * 255 * (L ? 0.9 : 1));
     }
     x.putImageData(img, 0, 0);
     return { c, r: D / 2 / sp };
   }
 
-  const STARC = ['236,238,255', '206,220,255', '255,228,196', '40,38,56'];
+  const STARC = ['236,238,255', '206,220,255', '255,228,196', '246,246,255']; // the last: the stars on a light page
   function stars(W, H, pv) {
     const n = pv ? 24 : Math.round(W * H * 0.00016);
     return Array.from({ length: n }, () => {
@@ -204,7 +204,10 @@
       // a warm haze about the disk (lit more on the side coming toward us)
       const gw = 7, gh = 4, gq = Math.max(0.5, q * 0.5), g = K.mk(2 * gw * S * gq, 2 * gh * S * gq), gx = g.getContext('2d');
       gx.scale(gq * S, gq * S); gx.translate(gw, gh);
-      if (L) K.glow(gx, -0.5, -0.3, 5.5, [[0, 'rgba(176,84,30,0.05)'], [0.5, 'rgba(160,70,30,0.018)'], [1, 'rgba(160,70,30,0)']], 1, 0.5);
+      if (L) {
+        K.glow(gx, -0.5, -0.3, 6, [[0, 'rgba(240,110,30,0.16)'], [0.45, 'rgba(226,80,40,0.06)'], [1, 'rgba(226,80,40,0)']], 1, 0.5);
+        K.glow(gx, -0.4, -0.35, 2.7, [[0, 'rgba(250,150,30,0.2)'], [0.5, 'rgba(240,110,30,0.07)'], [1, 'rgba(240,110,30,0)']], 1, 0.78);
+      }
       else {
         K.glow(gx, -0.5, -0.2, 6.5, [[0, 'rgba(255,150,80,0.085)'], [0.4, 'rgba(240,110,60,0.032)'], [1, 'rgba(240,110,60,0)']], 1, 0.5);
         K.glow(gx, -0.4, -0.35, 2.7, [[0, 'rgba(255,205,150,0.12)'], [0.5, 'rgba(255,150,80,0.045)'], [1, 'rgba(255,150,80,0)']], 1, 0.78);
@@ -216,15 +219,15 @@
     st.erase = radial('bhErase', 128, [[0, 'rgba(0,0,0,0.93)'], [0.8, 'rgba(0,0,0,0.93)'], [0.87, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,0)']]); // drawn 2.3 S across: the edge at 1.0
     st.shade = L ? radial('bhShadeL2', 128, [[0, 'rgba(60,30,14,0.1)'], [0.52, 'rgba(60,30,14,0.08)'], [0.75, 'rgba(70,36,16,0.03)'], [1, 'rgba(70,36,16,0)']]) : null; // drawn 3.8 S across: a faint shading about the hole
     st.ink = radial(`bhInk${LD}`, 128, L
-      ? [[0, 'rgba(8,5,4,0.98)'], [0.45, 'rgba(12,7,5,0.96)'], [0.7, 'rgba(26,14,9,0.88)'], [0.8, 'rgba(46,25,13,0.76)'], [0.855, 'rgba(64,34,16,0.6)'], [0.875, 'rgba(64,34,16,0.16)'], [0.895, 'rgba(64,34,16,0)'], [1, 'rgba(64,34,16,0)']]
+      ? [[0, 'rgba(10,6,8,0.98)'], [0.8, 'rgba(12,7,8,0.98)'], [0.84, 'rgba(30,14,10,0.94)'], [0.865, 'rgba(56,24,12,0.5)'], [0.885, 'rgba(56,24,12,0)'], [1, 'rgba(56,24,12,0)']] // an even deep shadow out to a crisp edge (a soft one reads as a grey ball)
       : [[0, 'rgba(1,1,3,0.88)'], [0.8, 'rgba(1,1,3,0.88)'], [0.87, 'rgba(1,1,3,0)'], [1, 'rgba(1,1,3,0)']]);
     st.dot = radial(`bhDot${LD}`, 32, L
-      ? [[0, 'rgba(150,64,10,0.95)'], [0.3, 'rgba(168,72,18,0.5)'], [0.65, 'rgba(168,72,18,0.1)'], [1, 'rgba(168,72,18,0)']]
+      ? [[0, 'rgba(226,84,4,1)'], [0.3, 'rgba(240,110,14,0.6)'], [0.65, 'rgba(240,110,14,0.14)'], [1, 'rgba(240,110,14,0)']]
       : [[0, 'rgba(255,250,240,1)'], [0.22, 'rgba(255,218,165,0.75)'], [0.55, 'rgba(255,140,64,0.16)'], [1, 'rgba(255,120,50,0)']]);
     st.flare = radial(`bhFlare${LD}`, 96, L
-      ? [[0, 'rgba(160,74,12,0.7)'], [0.25, 'rgba(176,84,20,0.3)'], [0.6, 'rgba(176,84,20,0.06)'], [1, 'rgba(176,84,20,0)']]
+      ? [[0, 'rgba(244,120,10,0.85)'], [0.25, 'rgba(240,96,24,0.4)'], [0.6, 'rgba(230,80,30,0.09)'], [1, 'rgba(230,80,30,0)']]
       : [[0, 'rgba(255,252,244,1)'], [0.1, 'rgba(255,230,190,0.75)'], [0.3, 'rgba(255,165,85,0.26)'], [0.65, 'rgba(225,95,45,0.06)'], [1, 'rgba(225,95,45,0)']]);
-    st.star = L ? [radial('bhStarL', 16, [[0, 'rgba(40,38,56,0.9)'], [0.4, 'rgba(40,38,56,0.35)'], [1, 'rgba(40,38,56,0)']])]
+    st.star = L ? [radial('bhStarL2', 16, [[0, 'rgba(250,250,255,1)'], [0.3, 'rgba(238,240,255,0.6)'], [0.6, 'rgba(220,226,255,0.14)'], [1, 'rgba(220,226,255,0)']])]
       : STARC.slice(0, 3).map((c, i) => radial(`bhStar${i}`, 16, [[0, `rgba(${c},1)`], [0.3, `rgba(${c},0.55)`], [0.6, `rgba(${c},0.12)`], [1, `rgba(${c},0)`]]));
     return st;
   }
@@ -326,6 +329,14 @@
     const breath = 0.92 + 0.08 * Math.sin(t * 0.0071) * Math.sin(t * 0.0023 + 1); // the disk's light swells and settles, slowly
 
     ctx.save();
+    if (L) { // on a light page space is a tinted void, not the white page: deep indigo, warmer about the hole
+      if (!st.void) {
+        const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.hypot(w, h) * 0.75);
+        g.addColorStop(0, 'rgba(126,64,152,0.42)'); g.addColorStop(0.3, 'rgba(66,52,170,0.56)'); g.addColorStop(1, 'rgba(32,36,136,0.7)');
+        st.void = g;
+      }
+      ctx.globalAlpha = st.fade; ctx.fillStyle = st.void; ctx.fillRect(0, 0, w, h); ctx.globalAlpha = 1;
+    }
     // the stars behind, bent around the hole: each shows twice (outside and, faintly, inside the Einstein ring)
     const thE = 1.75 * S, v = pv ? 0.04 : 0.05;
     ctx.globalCompositeOperation = add;
@@ -333,7 +344,7 @@
       s.x -= v * (0.6 + 0.8 * s.z);
       if (s.x < -12) { s.x += w + 24; s.y = Math.random() * h; }
       const dx = s.x - cx, dy = s.y - cy, b = Math.max(0.5, Math.hypot(dx, dy)), ux = dx / b, uy = dy / b, rt = Math.sqrt(b * b + 4 * thE * thE);
-      const al = fd * (L ? 0.12 + 0.36 * s.m : 0.22 + 0.7 * s.m) * (0.82 + 0.18 * Math.sin(s.ph + t * 0.045 * (0.4 + s.z)));
+      const al = fd * (L ? 0.3 + 0.7 * s.m : 0.22 + 0.7 * s.m) * (0.82 + 0.18 * Math.sin(s.ph + t * 0.045 * (0.4 + s.z)));
       const spr = st.star[L ? 0 : s.c];
       for (let img = 0; img < 2; img++) {
         const th = img ? (rt - b) / 2 : (b + rt) / 2; // distance of the image from the hole

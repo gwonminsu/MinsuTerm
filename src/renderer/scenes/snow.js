@@ -9,7 +9,7 @@
   const K = window.SceneKit;
   (window.BG_OWN_LIGHT = window.BG_OWN_LIGHT || new Set()).add('snow');
   const TAU = Math.PI * 2;
-  const COL = (L) => (L ? '92,118,162' : '236,242,255');
+  const COL = (L) => (L ? '70,98,150' : '236,242,255');
 
   /** A soft flake: a firm core melting into its edge. */
   function dotSprite(L) {
@@ -88,7 +88,7 @@
       if (f.y > H + m) { f.y = -m; f.x = Math.random() * (W + m * 2) - m; }
       if (f.x > W + m) f.x -= W + m * 2; else if (f.x < -m) f.x += W + m * 2;
     };
-    const k = L ? 1.2 : 1; // a pale page needs a little more ink
+    const k = L ? 1.75 : 1; // a pale page needs more ink (it reads at the default 60 % strength)
 
     ctx.fillStyle = `rgb(${COL(L)})`;
     for (const f of st.far) {
@@ -126,6 +126,6 @@
     // spindrift along the bottom edge, going the way the wind goes
     st.drift = (st.drift || 0) + wind * 1.4 + 0.25 * s;
     const haze = K.tint(K.noiseTex('fog6', 512, 128, { px: 6, py: 2, oct: 4, lo: 0.3, hi: 0.78, env: 'band', seed: 5 }), L ? '#5c76a2' : '#ecf2ff');
-    K.band(ctx, haze, W, H - u * 0.06, u * 0.1, u * 1.5, -st.drift, (L ? 0.1 : 0.12) * (1 + Math.min(1, Math.abs(gust)) * 0.5));
+    K.band(ctx, haze, W, H - u * 0.06, u * 0.1, u * 1.5, -st.drift, (L ? 0.17 : 0.12) * (1 + Math.min(1, Math.abs(gust)) * 0.5));
   };
 })();

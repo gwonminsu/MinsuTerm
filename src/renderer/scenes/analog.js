@@ -35,8 +35,8 @@
   /** Text in the display's font, its colours a little out of register. */
   function osd(c, text, x, y, px, right, L, a, bleed = 0.34) {
     const pass = (dx, style) => { c.fillStyle = style; c.beginPath(); osdPath(c, text, x + dx, y, px, right); c.fill(); };
-    pass(-px * bleed, `rgba(255,70,96,${a * (L ? 0.36 : 0.5)})`); pass(px * bleed, `rgba(40,200,240,${a * (L ? 0.36 : 0.5)})`);
-    pass(0, L ? `rgba(46,49,56,${a})` : `rgba(230,238,232,${a})`);
+    pass(-px * bleed, L ? `rgba(255,30,90,${a * 0.8})` : `rgba(255,70,96,${a * 0.5})`); pass(px * bleed, L ? `rgba(0,170,230,${a * 0.8})` : `rgba(40,200,240,${a * 0.5})`);
+    pass(0, L ? `rgba(26,34,48,${a})` : `rgba(230,238,232,${a})`);
   }
   const two = (n) => String(n).padStart(2, '0');
 
@@ -75,11 +75,17 @@
 
   function build(bg, V) {
     const { W, H, u } = V, L = K.light(), R = K.rng(1996);
-    const rgb = L ? '46,49,56' : '6,7,9', ink = `rgb(${rgb})`;
+    const rgb = L ? '84,92,104' : '6,7,9', ink = `rgb(${rgb})`; // (light: daytime tape: the blacks lifted and faded)
     // The picture is kept at two thirds of screen resolution: tape is soft, whatever it is shown on.
     const lay = (s) => { const c = K.mk(W * s, H * s), x = c.getContext('2d'); x.scale(c.width / W, c.height / H); x.lineCap = 'round'; x.lineJoin = 'round'; x.fillStyle = ink; x.strokeStyle = ink; return [c, x]; };
     const [far, f] = lay(0.66), [mid, m] = lay(0.66);
     const gy = H * 0.76;
+    let sky = null;
+    if (L) { // (light: the same street on a bright afternoon: the sky burnt out toward the horizon, faded asphalt under it)
+      const [c, x] = lay(0.66), g = x.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, '#aebfc4'); g.addColorStop(0.45, '#d4dbd6'); g.addColorStop(0.73, '#efebdd'); g.addColorStop(0.78, '#a6a299'); g.addColorStop(1, '#928f88');
+      x.fillStyle = g; x.fillRect(0, 0, W, H); sky = c;
+    }
 
     // far: the trees and roofs of the next street, a relay mast on the horizon
     K.fillRidge(f, K.ridge(R, 128, 0.72), -10, W + 10, gy + 2, u * 0.062, H + 2);
@@ -159,7 +165,7 @@
 
     // colour bleeding off every edge: the mid picture again, red and cyan, at a third of the resolution
     const ghost = (col) => { const c = K.mk(W * 0.33, H * 0.33), x = c.getContext('2d'); x.drawImage(mid, 0, 0, c.width, c.height); x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, c.width, c.height); return c; };
-    const gR = ghost(L ? '#e23c5c' : '#ff3c64'), gC = ghost(L ? '#1e96c8' : '#28c8f0');
+    const gR = ghost(L ? '#ff2058' : '#ff3c64'), gC = ghost(L ? '#00a6e0' : '#28c8f0');
 
     // the last place it stands: right in front of the lens, out of focus
     const cs = u * 0.56, close = K.mk(cs * 0.5, cs * 0.5), cx = close.getContext('2d'), ck = close.width / cs;
@@ -170,11 +176,11 @@
 
     const rim = K.mk(close.width, close.height), rx = rim.getContext('2d'); // what the lamp behind it catches: the top edges
     rx.drawImage(close, 0, 0); rx.globalCompositeOperation = 'destination-out'; rx.drawImage(close, 0, close.height * 0.018);
-    rx.globalCompositeOperation = 'source-in'; rx.fillStyle = L ? '#c89632' : '#eeeab0'; rx.fillRect(0, 0, rim.width, rim.height);
+    rx.globalCompositeOperation = 'source-in'; rx.fillStyle = L ? '#eef2f2' : '#eeeab0'; rx.fillRect(0, 0, rim.width, rim.height);
 
     const cw = Math.min(W * 0.44, H * 0.54 * (4 / 3)), chh = cw * 0.75;
     return {
-      far, mid, gR, gC, close, rim, cs, closeAt: [lx + u * 0.03 - cs * 0.47, gy - u * 0.1 - cs * 0.33], gy, hx, win, lamp: [lx, ly], porch: [hx - u * 0.05, gy - u * 0.098], beacon: [tx, tt - u * 0.035],
+      sky, far, mid, gR, gC, close, rim, cs, closeAt: [lx + u * 0.03 - cs * 0.47, gy - u * 0.1 - cs * 0.33], gy, hx, win, lamp: [lx, ly], porch: [hx - u * 0.05, gy - u * 0.098], beacon: [tx, tt - u * 0.035],
       card: { x: (W - cw) / 2, y: H * 0.47 - chh / 2, w: cw, h: chh },
       // where it stands, each time nearer: down the street, on the pavement, under the lamp, in the yard
       spots: [[W * 0.118, gy + u * 0.004, u * 0.036, 0.1], [W * 0.205, gy + u * 0.03, u * 0.078, -0.12], [lx + u * 0.035, gy + u * 0.052, u * 0.135, 0.16], [hx - u * 0.228, gy + u * 0.024, u * 0.152, -0.2]],
@@ -217,7 +223,8 @@
     const S = K.scene(bg, V, () => build(bg, V));
     let st = bg.st;
     if (!st || st.kind !== 'analog' || st.key !== S.key) st = bg.st = { kind: 'analog', key: S.key, t0: t, stage: -1, win: false, card: 0, rec: 0, gl: null, next: 240 + Math.random() * 300, clock: 0, force: '', ox: 0, oy: 0, scan: null };
-    const { gy } = S, rgb = L ? '46,49,56' : '6,7,9', inkA = (a) => `rgba(${rgb},${a})`, pale = (a) => (L ? `rgba(46,49,56,${a})` : `rgba(226,234,230,${a})`);
+    const put2 = (img, a) => { if (!L) { K.put(ctx, img, W, H, a); return; } ctx.globalAlpha = a; ctx.drawImage(img, 0, 0, W, H); ctx.globalAlpha = 1; }; // (light: laid straight over the footage's sky, no hole cut first)
+    const { gy } = S, rgb = L ? '40,46,58' : '6,7,9', inkA = (a) => `rgba(${rgb},${a})`, pale = (a) => (L ? `rgba(46,49,56,${a})` : `rgba(226,234,230,${a})`);
 
     // the tracking slips now and then; half-way through, something is different
     if (!V.pv) {
@@ -233,35 +240,38 @@
     const la = sag * (0.94 + 0.06 * Math.sin(t * 0.13) * Math.sin(t * 0.031)); // the lamp, never quite steady
     const picture = (y0, y1) => {
       const hit = (cy, r) => cy + r > y0 && cy - r < y1;
+      if (L) ctx.drawImage(S.sky, 0, 0, W, H);
       if (!L) K.glow(ctx, W * 0.5, gy, W * 0.75, [[0, 'rgba(150,172,178,0.1)'], [1, 'rgba(150,172,178,0)']], 1, (H * 0.42) / (W * 0.75));
-      K.put(ctx, S.far, W, H, L ? 0.13 : 0.36);
-      if (hit(S.beacon[1], u * 0.02)) K.glow(ctx, S.beacon[0], S.beacon[1], u * 0.016, [[0, `rgba(255,60,50,${(L ? 0.7 : 0.75) * (0.5 + 0.5 * Math.sin(t * 0.085))})`], [1, 'rgba(255,60,50,0)']]);
-      ctx.globalAlpha = L ? 0.13 : 0.2; // colour out of register on both sides of every edge
+      put2(S.far, L ? 0.62 : 0.36);
+      if (hit(S.beacon[1], u * 0.02)) K.glow(ctx, S.beacon[0], S.beacon[1], u * 0.016, [[0, `rgba(255,60,50,${(L ? 0.45 : 0.75) * (0.5 + 0.5 * Math.sin(t * 0.085))})`], [1, 'rgba(255,60,50,0)']]);
+      ctx.globalAlpha = L ? 0.42 : 0.2; // colour out of register on both sides of every edge
       ctx.drawImage(S.gR, u * 0.0055, 0, W, H); ctx.drawImage(S.gC, -u * 0.0045, 0, W, H);
       ctx.globalAlpha = 1;
-      K.put(ctx, S.mid, W, H, L ? 0.3 : 0.74);
+      put2(S.mid, L ? 1 : 0.74);
 
       // the lit window upstairs, and whoever stands in it
       const wn = S.win;
       if (hit(wn.y, wn.w * 2.4)) {
         const wa = (0.88 + 0.07 * Math.sin(t * 0.021)) * (0.5 + 0.5 * sag);
-        ctx.fillStyle = `rgba(255,92,60,${0.22 * wa})`; ctx.fillRect(wn.x - wn.w / 2 + u * 0.007, wn.y - wn.h / 2, wn.w, wn.h); // its warmth smears to the right
-        ctx.fillStyle = L ? `rgba(222,150,64,${0.78 * wa})` : `rgba(255,214,146,${0.84 * wa})`; ctx.fillRect(wn.x - wn.w / 2, wn.y - wn.h / 2, wn.w, wn.h);
+        if (!L) { ctx.fillStyle = `rgba(255,92,60,${0.22 * wa})`; ctx.fillRect(wn.x - wn.w / 2 + u * 0.007, wn.y - wn.h / 2, wn.w, wn.h); } // its warmth smears to the right
+        ctx.fillStyle = L ? 'rgba(206,218,224,0.96)' : `rgba(255,214,146,${0.84 * wa})`; ctx.fillRect(wn.x - wn.w / 2, wn.y - wn.h / 2, wn.w, wn.h); // (light: by day the glass gives back the sky)
         if (st.win) {
           ctx.save(); ctx.beginPath(); ctx.rect(wn.x - wn.w / 2, wn.y - wn.h / 2, wn.w, wn.h); ctx.clip();
-          ctx.fillStyle = inkA(L ? 0.62 : 0.9); ctx.beginPath();
+          ctx.fillStyle = inkA(L ? 0.92 : 0.9); ctx.beginPath();
           ctx.ellipse(wn.x + wn.w * 0.06, wn.y - wn.h * 0.02, wn.w * 0.15, wn.h * 0.18, 0.12, 0, TAU);
           poly(ctx, [[wn.x - wn.w * 0.3, wn.y + wn.h * 0.52], [wn.x - wn.w * 0.24, wn.y + wn.h * 0.24], [wn.x - wn.w * 0.02, wn.y + wn.h * 0.15], [wn.x + wn.w * 0.14, wn.y + wn.h * 0.15], [wn.x + wn.w * 0.36, wn.y + wn.h * 0.24], [wn.x + wn.w * 0.42, wn.y + wn.h * 0.52]]);
           ctx.fill(); ctx.restore();
         }
-        ctx.fillStyle = inkA(L ? 0.5 : 0.8); ctx.fillRect(wn.x - u * 0.0018, wn.y - wn.h / 2, u * 0.0036, wn.h); ctx.fillRect(wn.x - wn.w / 2, wn.y - u * 0.0018, wn.w, u * 0.0036);
-        K.glow(ctx, wn.x, wn.y, wn.w * 2.4, [[0, `rgba(255,196,120,${(L ? 0.1 : 0.15) * wa})`], [1, 'rgba(255,196,120,0)']]);
+        ctx.fillStyle = inkA(L ? 0.85 : 0.8); ctx.fillRect(wn.x - u * 0.0018, wn.y - wn.h / 2, u * 0.0036, wn.h); ctx.fillRect(wn.x - wn.w / 2, wn.y - u * 0.0018, wn.w, u * 0.0036);
+        if (!L) K.glow(ctx, wn.x, wn.y, wn.w * 2.4, [[0, `rgba(255,196,120,${0.15 * wa})`], [1, 'rgba(255,196,120,0)']]);
       }
-      if (hit(S.porch[1], u * 0.06)) K.glow(ctx, S.porch[0], S.porch[1], u * 0.055, [[0, `rgba(255,214,150,${(L ? 0.5 : 0.55) * sag})`], [0.16, `rgba(255,190,120,${(L ? 0.2 : 0.2) * sag})`], [1, 'rgba(255,190,120,0)']]);
+      if (!L && hit(S.porch[1], u * 0.06)) K.glow(ctx, S.porch[0], S.porch[1], u * 0.055, [[0, `rgba(255,214,150,${0.55 * sag})`], [0.16, `rgba(255,190,120,${0.2 * sag})`], [1, 'rgba(255,190,120,0)']]); // (light: the porch light is off by day)
 
       // the street lamp: its head, the beam in the damp air, the pool on the pavement
       const [lx, ly] = S.lamp, py = gy + u * 0.052, lc = L ? '228,184,90' : '238,234,176';
-      if (hit((ly + py) / 2, (py - ly) / 2 + u * 0.05)) {
+      if (L) { // (light: off by day: only its glass under the hood)
+        if (hit(ly, u * 0.02)) { ctx.fillStyle = 'rgba(222,228,230,0.95)'; ctx.beginPath(); ctx.ellipse(lx, ly + u * 0.001, u * 0.017, u * 0.0045, 0, 0, TAU); ctx.fill(); }
+      } else if (hit((ly + py) / 2, (py - ly) / 2 + u * 0.05)) {
         const lg = ctx.createLinearGradient(0, ly, 0, py);
         lg.addColorStop(0, `rgba(${lc},${0.034 * la})`); lg.addColorStop(1, `rgba(${lc},${0.012 * la})`);
         ctx.fillStyle = lg;
@@ -276,27 +286,26 @@
         const [fx, fy, fh, tilt] = S.spots[st.stage];
         if (hit(fy - fh / 2, fh)) {
           const body = (dx) => { ctx.beginPath(); const at = figurePath(ctx, fx + dx, fy, fh, tilt); ctx.fill(); return at; };
-          ctx.fillStyle = `rgba(255,60,100,${L ? 0.2 : 0.3})`; body(fh * 0.035);
-          ctx.fillStyle = `rgba(40,200,240,${L ? 0.16 : 0.24})`; body(-fh * 0.03);
+          ctx.fillStyle = L ? 'rgba(255,30,90,0.5)' : 'rgba(255,60,100,0.3)'; body(fh * 0.035);
+          ctx.fillStyle = L ? 'rgba(0,166,224,0.45)' : 'rgba(40,200,240,0.24)'; body(-fh * 0.03);
           ctx.save(); ctx.globalCompositeOperation = 'destination-out'; ctx.fillStyle = '#000'; body(0); ctx.restore(); // it hides what is behind it
-          ctx.fillStyle = inkA(L ? 0.52 : 0.88); const [ex, ey] = body(0);
+          ctx.fillStyle = inkA(L ? 1 : 0.88); const [ex, ey] = body(0);
           if (st.stage > 0) { // two points where the eyes are
             const er = Math.max(0.7, fh * 0.011);
-            if (L) { ctx.save(); ctx.globalCompositeOperation = 'destination-out'; ctx.fillStyle = 'rgba(0,0,0,0.9)'; } else ctx.fillStyle = 'rgba(236,240,222,0.8)';
+            ctx.fillStyle = L ? 'rgba(242,244,240,0.92)' : 'rgba(236,240,222,0.8)';
             ctx.beginPath(); ctx.arc(ex - fh * 0.02, ey, er, 0, TAU); ctx.arc(ex + fh * 0.02, ey, er, 0, TAU); ctx.fill();
-            if (L) ctx.restore();
           }
         }
       } else if (st.stage === 4 && hit(S.closeAt[1] + S.cs / 2, S.cs / 2)) { // right in front of the lens, between it and the lamp
-        K.stamp(ctx, S.close, S.closeAt[0], S.closeAt[1], S.cs, S.cs, L ? 0.34 : 0.8);
-        ctx.globalAlpha = (L ? 0.32 : 0.3) * la; ctx.drawImage(S.rim, S.closeAt[0], S.closeAt[1], S.cs, S.cs); ctx.globalAlpha = 1;
+        if (L) { ctx.globalAlpha = 0.9; ctx.drawImage(S.close, S.closeAt[0], S.closeAt[1], S.cs, S.cs); } else K.stamp(ctx, S.close, S.closeAt[0], S.closeAt[1], S.cs, S.cs, 0.8);
+        ctx.globalAlpha = L ? 0.5 : 0.3 * la; // (light: the bright sky behind it catches its top edges) ctx.drawImage(S.rim, S.closeAt[0], S.closeAt[1], S.cs, S.cs); ctx.globalAlpha = 1;
       }
 
       // the recording's own clock, burnt into the picture
       if (!V.pv && hit(H - u * 0.07, u * 0.07)) {
-        const tm = 11220 + secs, px = Math.max(1, u * 0.0036), mg = u * 0.04;
-        osd(ctx, `${two(Math.floor(tm / 3600) % 24)}:${two(Math.floor(tm / 60) % 60)}:${two(tm % 60)}`, W - mg, H - mg - px * 18.5, px, true, L, L ? 0.42 : 0.4, 0.5);
-        osd(ctx, '1996.10.13', W - mg, H - mg - px * 8.05, px, true, L, L ? 0.42 : 0.4, 0.5);
+        const tm = (L ? 51420 : 11220) + secs, px = Math.max(1, u * 0.0036), mg = u * 0.04;
+        osd(ctx, `${two(Math.floor(tm / 3600) % 24)}:${two(Math.floor(tm / 60) % 60)}:${two(tm % 60)}`, W - mg, H - mg - px * 18.5, px, true, L, L ? 0.66 : 0.4, 0.5);
+        osd(ctx, '1996.10.13', W - mg, H - mg - px * 8.05, px, true, L, L ? 0.66 : 0.4, 0.5);
       }
 
       // the stand-by card that comes up instead of the picture, and who is on it
@@ -306,13 +315,14 @@
         ctx.beginPath(); ctx.roundRect(c.x, c.y, c.w, c.h, u * 0.012); ctx.clip();
         ctx.globalCompositeOperation = 'destination-out'; ctx.fillStyle = '#000'; ctx.fillRect(c.x, c.y, c.w, c.h);
         ctx.globalCompositeOperation = 'source-over';
-        [[236, 236, 236], [232, 226, 70], [70, 226, 232], [70, 222, 90], [226, 80, 226], [228, 76, 70], [70, 80, 226]].forEach(([r, gg, b], i) => { ctx.fillStyle = `rgba(${r},${gg},${b},${L ? 0.17 : 0.11})`; ctx.fillRect(c.x + i * bwid, c.y, bwid + 0.5, bh); });
+        if (L) { ctx.fillStyle = '#ced2d8'; ctx.fillRect(c.x, c.y, c.w, c.h); } // (light: the card's own grey, not a hole in the footage)
+        [[236, 236, 236], [232, 226, 70], [70, 226, 232], [70, 222, 90], [226, 80, 226], [228, 76, 70], [70, 80, 226]].forEach(([r, gg, b], i) => { ctx.fillStyle = L ? `rgba(${Math.max(0, r - 20)},${Math.max(0, gg - 20)},${Math.max(0, b - 20)},0.8)` : `rgba(${r},${gg},${b},0.11)`; ctx.fillRect(c.x + i * bwid, c.y, bwid + 0.5, bh); });
         for (let i = 0; i < 7; i++) { ctx.fillStyle = pale(0.02 + 0.02 * ((i * 3) % 7)); ctx.fillRect(c.x + i * bwid, c.y + bh, bwid + 0.5, c.h - bh); }
         ctx.globalCompositeOperation = 'destination-out'; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(ccx, ccy, cr, 0, TAU); ctx.fill();
         ctx.globalCompositeOperation = 'source-over';
-        ctx.fillStyle = pale(L ? 0.05 : 0.07); ctx.beginPath(); ctx.arc(ccx, ccy, cr, 0, TAU); ctx.fill();
+        ctx.fillStyle = pale(L ? 0.1 : 0.07); ctx.beginPath(); ctx.arc(ccx, ccy, cr, 0, TAU); ctx.fill();
         ctx.save(); ctx.beginPath(); ctx.arc(ccx, ccy, cr, 0, TAU); ctx.clip();
-        ctx.fillStyle = inkA(L ? 0.5 : 0.86); ctx.beginPath();
+        ctx.fillStyle = inkA(L ? 0.88 : 0.86); ctx.beginPath();
         ctx.ellipse(ccx + cr * 0.03, ccy - cr * 0.1, cr * 0.25, cr * 0.33, 0.14, 0, TAU);
         poly(ctx, [[ccx - cr * 0.08, ccy + cr * 0.14], [ccx + cr * 0.14, ccy + cr * 0.14], [ccx + cr * 0.17, ccy + cr * 0.36], [ccx - cr * 0.13, ccy + cr * 0.36]]);
         poly(ctx, [[ccx - cr * 1.1, ccy + cr * 1.1], [ccx - cr * 0.84, ccy + cr * 0.52], [ccx - cr * 0.3, ccy + cr * 0.33], [ccx + cr * 0.3, ccy + cr * 0.33], [ccx + cr * 0.84, ccy + cr * 0.52], [ccx + cr * 1.1, ccy + cr * 1.1]]);
@@ -320,10 +330,10 @@
         if (L) { ctx.globalCompositeOperation = 'destination-out'; ctx.fillStyle = 'rgba(0,0,0,0.9)'; } else ctx.fillStyle = 'rgba(236,240,222,0.8)';
         ctx.beginPath(); ctx.arc(ccx - cr * 0.07, ccy - cr * 0.12, cr * 0.035, 0, TAU); ctx.arc(ccx + cr * 0.14, ccy - cr * 0.1, cr * 0.035, 0, TAU); ctx.fill();
         ctx.restore();
-        ctx.strokeStyle = pale(0.36); ctx.lineWidth = Math.max(1, u * 0.002);
+        ctx.strokeStyle = pale(L ? 0.6 : 0.36); ctx.lineWidth = Math.max(1, u * 0.002);
         ctx.beginPath(); ctx.arc(ccx, ccy, cr, 0, TAU); ctx.moveTo(c.x, ccy); ctx.lineTo(ccx - cr, ccy); ctx.moveTo(ccx + cr, ccy); ctx.lineTo(c.x + c.w, ccy); ctx.stroke();
         ctx.lineWidth = Math.max(1.5, u * 0.004); ctx.beginPath(); ctx.roundRect(c.x, c.y, c.w, c.h, u * 0.012); ctx.stroke();
-        osd(ctx, '03', c.x + c.w - u * 0.02, c.y + c.h - u * 0.012 - Math.max(1, u * 0.004) * 8.05, Math.max(1, u * 0.004), true, L, 0.5);
+        osd(ctx, '03', c.x + c.w - u * 0.02, c.y + c.h - u * 0.012 - Math.max(1, u * 0.004) * 8.05, Math.max(1, u * 0.004), true, L, L ? 0.75 : 0.5);
         ctx.restore();
       }
     };
@@ -352,29 +362,29 @@
         ctx.restore();
       }
       // noise riding the band, the bottom edge and the tear
-      ctx.fillStyle = pale(L ? 0.1 : 0.13);
+      ctx.fillStyle = pale(L ? 0.24 : 0.13);
       for (let i = 0; i < 7; i++) ctx.fillRect(Math.random() * W, by + Math.random() * bh, u * (0.02 + Math.random() * 0.12), 1);
       for (let i = 0; i < 4; i++) ctx.fillRect(Math.random() * W, H - Math.random() * hs, u * (0.03 + Math.random() * 0.2), 1);
-      if (g) { ctx.fillStyle = pale((L ? 0.12 : 0.16) * env); for (let i = 0; i < 12; i++) ctx.fillRect(Math.random() * W, g.y0 + Math.random() * (g.y1 - g.y0), u * (0.03 + Math.random() * 0.22), 1 + (i % 2)); }
-      ctx.fillStyle = pale(L ? 0.012 : 0.022); ctx.fillRect(0, by, W, bh);
+      if (g) { ctx.fillStyle = pale((L ? 0.28 : 0.16) * env); for (let i = 0; i < 12; i++) ctx.fillRect(Math.random() * W, g.y0 + Math.random() * (g.y1 - g.y0), u * (0.03 + Math.random() * 0.22), 1 + (i % 2)); }
+      ctx.fillStyle = pale(L ? 0.045 : 0.022); ctx.fillRect(0, by, W, bh);
     }
     ctx.restore();
 
     // over the picture: scanlines, grain, the odd drop-out
     if (!st.scan) { const c = K.mk(1, 3), x = c.getContext('2d'); x.fillStyle = L ? 'rgb(46,49,56)' : 'rgb(214,226,222)'; x.fillRect(0, 0, 1, 1); st.scan = ctx.createPattern(c, 'repeat'); }
-    ctx.globalAlpha = L ? 0.034 : 0.026; ctx.fillStyle = st.scan; ctx.fillRect(0, 0, w, h); ctx.globalAlpha = 1;
+    ctx.globalAlpha = L ? 0.075 : 0.026; ctx.fillStyle = st.scan; ctx.fillRect(0, 0, w, h); ctx.globalAlpha = 1;
     if (t % 2 === 0) { st.ox = Math.random() * 192; st.oy = Math.random() * 192; }
-    K.tile(ctx, grain(L), 0, 0, w, h, 192, 192, st.ox, st.oy, V.pv ? 0.05 : L ? 0.07 : 0.085);
+    K.tile(ctx, grain(L), 0, 0, w, h, 192, 192, st.ox, st.oy, V.pv ? (L ? 0.09 : 0.05) : L ? 0.15 : 0.085);
     if (!V.pv) {
-      ctx.fillStyle = pale(L ? 0.1 : 0.16);
+      ctx.fillStyle = pale(L ? 0.24 : 0.16);
       for (let i = 0, n = 2 + ((Math.random() * 3) | 0); i < n; i++) ctx.fillRect(Math.random() * w, Math.random() * h, u * (0.01 + Math.random() * Math.random() * 0.12), 1);
     }
 
     // the player's own display, clean over everything: PLAY and the counter; for a while after it was here, REC
-    const px = Math.max(1, Math.round(Math.min(w, h) * 0.0042 * 2) / 2), mg = Math.min(w, h) * 0.045, a = L ? 0.34 : 0.36;
+    const px = Math.max(1, Math.round(Math.min(w, h) * 0.0042 * 2) / 2), mg = Math.min(w, h) * 0.045, a = L ? 0.62 : 0.36;
     if (st.rec > 0) {
       osd(ctx, 'REC  ', w - mg, mg, px, true, L, a);
-      ctx.fillStyle = `rgba(255,56,48,${(L ? 0.75 : 0.8) * (0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 0.105)))})`; ctx.beginPath(); osdPath(ctx, '*', w - mg, mg, px, true); ctx.fill();
+      ctx.fillStyle = `rgba(${L ? '236,30,30' : '255,56,48'},${(L ? 0.95 : 0.8) * (0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 0.105)))})`; ctx.beginPath(); osdPath(ctx, '*', w - mg, mg, px, true); ctx.fill();
     } else osd(ctx, 'PLAY >', w - mg, mg, px, true, L, a);
     if (!V.pv) { const ct = 817 + secs; osd(ctx, `SP ${Math.floor(ct / 3600)}:${two(Math.floor(ct / 60) % 60)}:${two(ct % 60)}`, w - mg, mg + px * 10.5, px, true, L, a); }
   };

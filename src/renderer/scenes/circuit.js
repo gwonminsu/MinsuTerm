@@ -9,6 +9,28 @@
   (window.BG_OWN_LIGHT = window.BG_OWN_LIGHT || new Set()).add('circuit');
   const TAU = Math.PI * 2;
   const DIRS = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
+  /** On a light page: the same hue as a vivid ink (saturation at least s0, lightness l). */
+  const deep = (c, l, s0 = 0.8) => {
+    const r = c[0] / 255, g = c[1] / 255, b = c[2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+    const hh = !d ? 0 : mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    const s = d ? Math.max(s0, d / (1 - Math.abs(mx + mn - 1))) : 0, q = (1 - Math.abs(2 * l - 1)) * Math.min(1, s), x = q * (1 - Math.abs((hh % 2) - 1)), m = l - q / 2;
+    const [R, G, B] = hh < 1 ? [q, x, 0] : hh < 2 ? [x, q, 0] : hh < 3 ? [0, q, x] : hh < 4 ? [0, x, q] : hh < 5 ? [x, 0, q] : [q, 0, x];
+    return [Math.round((R + m) * 255), Math.round((G + m) * 255), Math.round((B + m) * 255)];
+  };
+  // by day the board itself is seen: green solder mask, copper traces, gold vias and pads, tin legs, black chips with their print
+  const LC = { trace: 'rgba(204,128,52,', cu: 'rgba(232,184,84,', tin: 'rgba(212,216,224,', body: 'rgba(30,33,40,', print: 'rgba(222,228,236,' };
+  /**
+   * The bare board under everything: green mask over glass fibre, a little uneven, lit from the upper left. On a light
+   * page a bright green board; on a dark one the same board in the dark, a deep green-black.
+   */
+  function boardFill(c, W, H, L) {
+    const g = c.createLinearGradient(0, 0, W, H);
+    if (L) { g.addColorStop(0, '#3c9862'); g.addColorStop(0.55, '#2c8150'); g.addColorStop(1, '#236c43'); } else { g.addColorStop(0, '#11281d'); g.addColorStop(0.55, '#0c1f16'); g.addColorStop(1, '#08160f'); }
+    c.fillStyle = g; c.fillRect(0, 0, W, H);
+    const tex = K.noiseTex('circuitBoard', 192, 192, { px: 6, py: 6, oct: 4, lo: 0.3, hi: 0.72, seed: 41 });
+    K.tile(c, tex, 0, 0, W, H, 192, 192, 0, 0, L ? 0.05 : 0.025); // the weave showing through the mask, faintly
+    K.tile(c, K.tint(tex, L ? '#0c2a18' : '#000000'), 0, 0, W, H, 192, 192, 96, 61, L ? 0.09 : 0.18);
+  }
 
   function build(W, H, s, L, dpr, pv) {
     const R = K.rng(8086), g = pv ? 6 : Math.max(9, Math.round(26 * s)); // a finer grid in the picker preview, so it shows a board and not one chip
@@ -101,33 +123,34 @@
     // the board, drawn once
     const [layer, c] = K.layer(W, H, dpr);
     const ink = (a) => (L ? `rgba(58,78,124,${a})` : `rgba(150,170,214,${a})`);
+    boardFill(c, W, H, L);
     c.lineCap = 'round'; c.lineJoin = 'round';
-    c.strokeStyle = ink(L ? 0.22 : 0.17); c.lineWidth = Math.max(0.8, 1.4 * s);
+    c.strokeStyle = L ? `${LC.trace}0.92)` : ink(0.17); c.lineWidth = Math.max(0.8, 1.4 * s);
     for (const tr of traces) { c.beginPath(); tr.pts.forEach(([x, y], k) => c[k ? 'lineTo' : 'moveTo'](x, y)); c.stroke(); }
     const pr = Math.max(1.1, 2.6 * s);
     for (const [x, y] of vias) { // a ring round a drilled hole
-      c.strokeStyle = ink(L ? 0.36 : 0.3); c.lineWidth = Math.max(0.7, 1.3 * s);
+      c.strokeStyle = L ? `${LC.cu}1)` : ink(0.3); c.lineWidth = Math.max(0.7, 1.3 * s);
       c.beginPath(); c.arc(x, y, pr, 0, TAU); c.stroke();
     }
-    c.fillStyle = ink(L ? 0.3 : 0.22);
+    c.fillStyle = L ? `${LC.cu}1)` : ink(0.22);
     for (const [x, y] of pads) c.fillRect(x - pr, y - pr, pr * 2, pr * 2);
     for (const [x0, y0, x1, y1] of parts) {
-      c.fillStyle = ink(L ? 0.3 : 0.22);
+      c.fillStyle = L ? `${LC.tin}1)` : ink(0.22);
       for (const [x, y] of [[x0, y0], [x1, y1]]) c.fillRect(x - pr * 1.1, y - pr * 1.1, pr * 2.2, pr * 2.2);
-      c.fillStyle = ink(L ? 0.16 : 0.11);
+      c.fillStyle = L ? `${LC.body}0.95)` : ink(0.11);
       const vx = x1 - x0, vy = y1 - y0;
       c.fillRect(Math.min(x0, x1) + Math.abs(vx) * 0.3 - (vx ? 0 : pr * 1.2), Math.min(y0, y1) + Math.abs(vy) * 0.3 - (vy ? 0 : pr * 1.2), vx ? Math.abs(vx) * 0.4 : pr * 2.4, vy ? Math.abs(vy) * 0.4 : pr * 2.4);
     }
     for (const chip of chips) {
       const x0 = X(chip.i0) - g * 0.42, y0 = Y(chip.j0) - g * 0.42, cw = chip.cw * g + g * 0.84, ch = chip.ch * g + g * 0.84;
       chip.box = [x0, y0, cw, ch];
-      c.strokeStyle = ink(L ? 0.3 : 0.22); c.lineWidth = Math.max(1, 2.2 * s); c.lineCap = 'butt';
+      c.strokeStyle = L ? `${LC.tin}1)` : ink(0.22); c.lineWidth = Math.max(1, 2.2 * s); c.lineCap = 'butt';
       for (const [i, j, d] of chip.pins) { c.beginPath(); c.moveTo(X(i), Y(j)); c.lineTo(X(i) - DIRS[d][0] * g * 0.6, Y(j) - DIRS[d][1] * g * 0.6); c.stroke(); } // legs
-      c.fillStyle = ink(L ? 0.07 : 0.06); c.strokeStyle = ink(L ? 0.36 : 0.28); c.lineWidth = Math.max(0.8, 1.3 * s);
+      c.fillStyle = L ? `${LC.body}0.96)` : ink(0.06); c.strokeStyle = L ? 'rgba(14,16,20,0.9)' : ink(0.28); c.lineWidth = Math.max(0.8, 1.3 * s);
       c.beginPath(); c.roundRect(x0, y0, cw, ch, g * 0.16); c.fill(); c.stroke();
-      c.fillStyle = ink(L ? 0.3 : 0.22);
+      c.fillStyle = L ? `${LC.print}0.55)` : ink(0.22);
       c.beginPath(); c.arc(x0 + g * 0.42, y0 + g * 0.42, Math.max(0.9, g * 0.11), 0, TAU); c.fill(); // pin 1
-      c.strokeStyle = ink(L ? 0.16 : 0.1); c.lineWidth = Math.max(0.6, s);
+      c.strokeStyle = L ? `${LC.print}0.6)` : ink(0.1); c.lineWidth = Math.max(0.6, s);
       for (let k = 1; k <= 2; k++) { c.beginPath(); c.moveTo(x0 + cw * 0.3, y0 + ch * (0.36 + k * 0.14)); c.lineTo(x0 + cw * 0.74, y0 + ch * (0.36 + k * 0.14)); c.stroke(); } // the part number, as two faint lines
     }
     return { layer, traces: traces.filter((tr) => tr.len >= g * 3), all: traces, chips, g };
@@ -150,7 +173,8 @@
     const key = `${W}x${H}@${dpr}${L ? 'L' : 'D'}`;
     let st = bg.st;
     if (!st || st.kind !== 'circuit' || st.key !== key) st = bg.st = Object.assign(build(W, H, s, L, dpr, V.pv), { kind: 'circuit', key, pulses: [], rings: [], due: [] });
-    const cols = typeof fxColors === 'function' ? fxColors() : [[124, 92, 255], [255, 122, 198], [255, 170, 90]];
+    let cols = typeof fxColors === 'function' ? fxColors() : [[124, 92, 255], [255, 122, 198], [255, 170, 90]];
+    if (L) { const ck = cols.join('|'); if (st.ck !== ck) { st.ck = ck; st.lc = cols.map((c) => deep(c, 0.64, 0.95)); } cols = st.lc; } // bright accents: on the green board a signal is light again
     const maxP = V.pv ? 2 : Math.max(3, Math.min(9, Math.round((W * H) / 110000)));
     const send = (ti, outward) => { const tr = st.all[ti]; if (!tr || tr.len < st.g * 2) return; st.pulses.push({ tr, pos: outward ? 0 : tr.len, dir: outward ? 1 : -1, v: (2.1 + Math.random() * 1.5) * s, c: cols[Math.random() < 0.6 ? 2 : 0], age: 0 }); };
 
@@ -163,7 +187,7 @@
     }
     for (let i = st.due.length - 1; i >= 0; i--) if (--st.due[i][0] <= 0) { if (st.pulses.length < maxP + 2) send(st.due[i][1], true); st.due.splice(i, 1); }
 
-    const tl = 62 * s, lw = Math.max(1, 1.7 * s);
+    const tl = 62 * s, lw = L ? Math.max(1.3, 2.2 * s) : Math.max(1, 1.7 * s); // (light: a touch bolder than the trace it runs on)
     ctx.lineCap = 'round'; ctx.lineWidth = lw;
     for (let i = st.pulses.length - 1; i >= 0; i--) {
       const p = st.pulses[i], tr = p.tr;
@@ -173,13 +197,13 @@
         const d0 = p.pos - p.dir * (tl * k) / 8, d1 = p.pos - p.dir * (tl * (k + 1)) / 8;
         if ((p.dir > 0 && d0 < 0) || (p.dir < 0 && d0 > tr.len)) break;
         const a = along(tr, d0), b = along(tr, d1);
-        ctx.strokeStyle = `rgba(${c},${(L ? 0.75 : 0.6) * fade * (1 - k / 8) ** 2})`;
+        ctx.strokeStyle = `rgba(${c},${(L ? 0.95 : 0.6) * fade * (1 - k / 8) ** 2})`;
         ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
       }
       const [x, y] = along(tr, p.pos);
       if (!p.done) { // the head; once it has arrived only its trail runs in
-        K.glow(ctx, x, y, 6.5 * s, [[0, `rgba(${c},${(L ? 0.6 : 0.55) * fade})`], [1, `rgba(${c},0)`]]);
-        ctx.fillStyle = L ? `rgba(${c},${0.95 * fade})` : `rgba(255,255,255,${0.85 * fade})`;
+        K.glow(ctx, x, y, 6.5 * s, [[0, `rgba(${c},${(L ? 0.75 : 0.55) * fade})`], [1, `rgba(${c},0)`]]);
+        ctx.fillStyle = L ? `rgba(255,252,240,${0.95 * fade})` : `rgba(255,255,255,${0.85 * fade})`;
         ctx.beginPath(); ctx.arc(x, y, Math.max(0.7, 1.3 * s), 0, TAU); ctx.fill();
       }
       if (p.pos < -tl || p.pos > tr.len + tl) { st.pulses.splice(i, 1); continue; }
@@ -194,7 +218,7 @@
     }
     for (const r of st.rings) { // a signal landing on a via
       r.life -= 0.045;
-      ctx.strokeStyle = `rgba(${r.c.join(',')},${Math.max(0, r.life) * (L ? 0.6 : 0.5)})`; ctx.lineWidth = Math.max(0.7, 1.1 * s);
+      ctx.strokeStyle = `rgba(${r.c.join(',')},${Math.max(0, r.life) * (L ? 0.85 : 0.5)})`; ctx.lineWidth = Math.max(0.7, 1.1 * s);
       ctx.beginPath(); ctx.arc(r.x, r.y, (3 + (1 - r.life) * 9) * s, 0, TAU); ctx.stroke();
     }
     st.rings = st.rings.filter((r) => r.life > 0);
@@ -202,7 +226,7 @@
       if (chip.glow <= 0.01) continue;
       chip.glow -= 0.022;
       const [x0, y0, cw, ch] = chip.box, c = chip.c.join(','), a = Math.max(0, chip.glow);
-      ctx.fillStyle = `rgba(${c},${a * (L ? 0.055 : 0.08)})`; ctx.strokeStyle = `rgba(${c},${a * (L ? 0.6 : 0.5)})`; ctx.lineWidth = Math.max(0.8, 1.3 * s);
+      ctx.fillStyle = `rgba(${c},${a * (L ? 0.2 : 0.08)})`; ctx.strokeStyle = `rgba(${c},${a * (L ? 0.95 : 0.5)})`; ctx.lineWidth = Math.max(0.8, 1.3 * s);
       ctx.beginPath(); ctx.roundRect(x0, y0, cw, ch, st.g * 0.16); ctx.fill(); ctx.stroke();
     }
   };

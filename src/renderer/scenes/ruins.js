@@ -26,9 +26,9 @@
     { ink: [6, 6, 9], far: [30, 31, 37], lit: [96, 84, 66], litFar: [60, 60, 62], moss: [16, 26, 15], mossLit: [62, 80, 40],
       leaf: [7, 12, 8], leafLit: [70, 92, 44], root: [12, 10, 9], rootLit: [78, 68, 54], flower: [150, 128, 138],
       sky: [222, 228, 212], sun: [255, 234, 196], dust: [255, 242, 214], water: [7, 10, 14], ripple: [196, 208, 220], jungle: [20, 30, 26] },
-    { ink: [74, 63, 50], far: [176, 168, 154], lit: [178, 158, 124], litFar: [206, 198, 182], moss: [72, 98, 50], mossLit: [126, 148, 82],
-      leaf: [52, 82, 42], leafLit: [118, 150, 70], root: [96, 80, 62], rootLit: [156, 136, 106], flower: [206, 112, 142],
-      sky: [255, 255, 255], sun: [238, 196, 112], dust: [178, 128, 46], water: [112, 146, 150], ripple: [64, 96, 104], jungle: [120, 150, 110] },
+    { ink: [86, 58, 34], far: [190, 158, 118], lit: [206, 160, 98], litFar: [224, 196, 152], moss: [58, 108, 36], mossLit: [118, 160, 56],
+      leaf: [40, 96, 34], leafLit: [108, 160, 50], root: [100, 70, 44], rootLit: [168, 128, 84], flower: [224, 80, 128],
+      sky: [255, 255, 255], sun: [248, 186, 64], dust: [196, 126, 24], water: [58, 140, 150], ripple: [30, 96, 110], jungle: [76, 150, 70] },
   ];
 
   /* The hall, in world units (about 0.85 m): columns every SP from ZN, the far wall at ZF, the roof at YC. */
@@ -336,7 +336,8 @@
     /* the back of the hall: roof, side walls, the far wall and its portal (drawn faint: mostly the page shows) */
     { // the roof: coffers between beams (the holes are broken through it below)
       const Z0 = 2.2, c = bc, ink = inkZ(18), lit = litZ(18);
-      c.fillStyle = rgba(ink, 0.6); poly(c, [pt(-Dw, YC, Z0), pt(Dw, YC, Z0), pt(Dw, YC, ZF), pt(-Dw, YC, ZF)]); c.fill();
+      if (L) { c.fillStyle = rgb(mix(P.lit, P.litFar, 0.5)); poly(c, [pt(-Dw, 0, Z0), pt(Dw, 0, Z0), pt(Dw, 0, ZF), pt(-Dw, 0, ZF)]); c.fill(); } // (light: the hall's own floor under the flagstones, not the page)
+      c.fillStyle = rgba(ink, L ? 0.94 : 0.6); poly(c, [pt(-Dw, YC, Z0), pt(Dw, YC, Z0), pt(Dw, YC, ZF), pt(-Dw, YC, ZF)]); c.fill();
       for (let i = 0; i < NC; i++) { // transverse beams over each pair of columns, coffer frames between
         const Z = ZN + i * SP;
         if (Z < 9) continue;
@@ -358,6 +359,7 @@
       const pts = [];
       for (let k = 0; k < 14; k++) { const a = (k / 14) * TAU, rk = ho.r * (0.7 + R() * 0.55); pts.push(pt(ho.X + Math.cos(a) * rk * 1.2, YC, ho.Z + Math.sin(a) * rk)); }
       bc.save(); bc.globalCompositeOperation = 'destination-out'; bc.fillStyle = '#000'; K.rock(bc, R, pts, Math.max(1, C.s(ho.Z) * 0.08)); bc.restore();
+      if (L) { bc.fillStyle = '#c4def2'; bc.fill(); } // (light: the noon sky through the hole: the path K.rock left)
       const [hx, hy] = pt(ho.X, YC, ho.Z), hr = ho.r * C.s(ho.Z) * 1.6;
       if (!L) { const g = bc.createRadialGradient(hx, hy, 0, hx, hy, hr); g.addColorStop(0, rgba(P.sky, 0.22)); g.addColorStop(1, rgba(P.sky, 0)); bc.fillStyle = g; bc.fillRect(hx - hr, hy - hr, hr * 2, hr * 2); }
       for (let k = 0; k < 7; k++) { const a = R() * TAU, [lx, ly] = pt(ho.X + Math.cos(a) * ho.r * 1.2, YC, ho.Z + Math.sin(a) * ho.r), ls = C.s(ho.Z) * (0.3 + R() * 0.35); bc.drawImage(K.tint(mossSpr((R() * 3) | 0), rgb(P.leaf)), lx - ls / 2, ly - ls * 0.2, ls, ls * 0.4); } // growth round the hole's rim
@@ -367,7 +369,7 @@
       for (const side of [-1, 1]) {
         const X = side * Dw, ink = inkZ(16), lit = litZ(16);
         const g = c.createLinearGradient(C.x(X, 4), 0, C.x(X, ZF), 0);
-        g.addColorStop(0, rgba(ink, 0.32)); g.addColorStop(1, rgba(ink, 0.5));
+        g.addColorStop(0, rgba(ink, L ? 0.9 : 0.32)); g.addColorStop(1, rgba(ink, L ? 0.96 : 0.5));
         c.fillStyle = g; poly(c, [pt(X, 0, 2.6), pt(X, YC, 2.6), pt(X, YC, ZF), pt(X, 0, ZF)]); c.fill();
         c.strokeStyle = rgba(ink, 0.55);
         for (let Yk = 0.55; Yk < YC; Yk += 0.62) { c.lineWidth = lw(u * 0.0012); line(c, pt(X, Yk, 3), pt(X, Yk, ZF)); }
@@ -383,7 +385,7 @@
           const win = new Path2D(), [ax, ay] = pt(X, y0, z0), [bx, by] = pt(X, y0, z1), [tx, ty] = pt(X, y1, z1), [sx2, sy2] = pt(X, y1, z0), [mx, my] = pt(X, y1 + 0.9, Zc);
           win.moveTo(ax, ay); win.lineTo(bx, by); win.lineTo(tx, ty); win.quadraticCurveTo(2 * mx - (tx + sx2) / 2, 2 * my - (ty + sy2) / 2, sx2, sy2); win.closePath();
           c.save(); c.globalCompositeOperation = 'destination-out'; c.fill(win); c.restore();
-          if (!L) { c.fillStyle = rgba(P.sky, 0.07 + R() * 0.05); c.fill(win); }
+          if (!L) { c.fillStyle = rgba(P.sky, 0.07 + R() * 0.05); c.fill(win); } else { c.fillStyle = 'rgba(214,234,248,0.95)'; c.fill(win); } // (light: daylight outside)
           c.strokeStyle = rgba(mix(ink, lit, 0.6), 0.6); c.lineWidth = lw(C.s(Zc) * 0.05); c.stroke(win); // the reveal catches the light
           c.strokeStyle = rgb(P.leaf); c.lineWidth = lw(C.s(Zc) * 0.025);
           for (let k = 0; k < 2; k++) { const [vx0, vy0] = pt(X, y1 + 0.3, z0 + R() * 1.4); c.beginPath(); c.moveTo(vx0, vy0); c.quadraticCurveTo(vx0 + (R() - 0.5) * C.s(Zc) * 0.5, vy0 + C.s(Zc) * 1.2, vx0 + (R() - 0.5) * C.s(Zc) * 0.4, vy0 + C.s(Zc) * (1.4 + R() * 1.2)); c.stroke(); }
@@ -400,7 +402,7 @@
       const portal = new Path2D(), [p0x, p0y] = pt(-pw, 0, ZF), [p1x] = pt(pw, 0, ZF), pty = C.y(pTop, ZF);
       portal.moveTo(p0x, p0y); portal.lineTo(p0x, pty); portal.arc((p0x + p1x) / 2, pty, (p1x - p0x) / 2, Math.PI, 0); portal.lineTo(p1x, p0y); portal.closePath();
       c.save(); c.clip(wall);
-      c.fillStyle = rgba(ink, 0.55); c.fill(wall);
+      c.fillStyle = rgba(ink, L ? 0.95 : 0.55); c.fill(wall);
       c.strokeStyle = rgba(ink, 0.7); c.lineWidth = lw(sF * 0.03);
       for (let Yk = 0.55; Yk < YC; Yk += 0.62) line(c, pt(-Dw, Yk, ZF), pt(Dw, Yk, ZF));
       for (let Yk = 0.55, row = 0; Yk < YC; Yk += 0.62, row++) for (let X = -Dw + (row % 2) * 0.6; X < Dw; X += 1.2) if (R() < 0.85) line(c, pt(X, Yk, ZF), pt(X, Yk + 0.62, ZF));
@@ -411,13 +413,14 @@
       const pwx = p1x - p0x, ptop = pty - pwx / 2, ph = p0y - ptop;
       const pcy = C.y(pTop * 0.85, ZF), gr = pw * sF * 2.2, g = c.createRadialGradient(pcx, pcy, 0, pcx, pcy, gr);
       if (!L) { g.addColorStop(0, rgba(P.sky, 0.28)); g.addColorStop(0.55, rgba(P.sky, 0.16)); g.addColorStop(1, rgba(P.sky, 0.06)); c.fillStyle = g; c.fill(portal); }
+      else { g.addColorStop(0, '#f2f8fc'); g.addColorStop(0.55, '#d8eaf6'); g.addColorStop(1, '#c2dcf0'); c.fillStyle = g; c.fill(portal); } // (light: the noon sky beyond the portal)
       // the jungle outside: a far wall of foliage, hazed; trunks; nearer leaves thick at the threshold
       const jfar = K.noiseTex('ruJungleF', 256, 192, { px: 7, py: 5, oct: 5, lo: 0.44, hi: 0.6, warp: 1.4, env: 'up', seed: 71 });
       const jnear = K.noiseTex('ruJungleN', 256, 192, { px: 5, py: 4, oct: 5, lo: 0.47, hi: 0.6, warp: 1.6, env: 'up', seed: 73 });
-      c.globalAlpha = L ? 0.4 : 0.55; c.drawImage(K.tint(jfar, rgb(L ? mix(P.jungle, [255, 255, 255], 0.35) : mix(P.jungle, P.sky, 0.3))), p0x - pwx * 0.1, ptop + ph * 0.05, pwx * 1.2, ph * 0.9);
-      c.globalAlpha = 1; c.strokeStyle = rgba(P.jungle, L ? 0.55 : 0.8);
+      c.globalAlpha = L ? 0.7 : 0.55; c.drawImage(K.tint(jfar, rgb(L ? mix(P.jungle, [255, 255, 255], 0.35) : mix(P.jungle, P.sky, 0.3))), p0x - pwx * 0.1, ptop + ph * 0.05, pwx * 1.2, ph * 0.9);
+      c.globalAlpha = 1; c.strokeStyle = rgba(P.jungle, L ? 0.8 : 0.8);
       for (const k of [0.16, 0.58, 0.83]) { const x = p0x + pwx * (k + (R() - 0.5) * 0.08), lean = (R() - 0.5) * pwx * 0.12, wd = sF * (0.06 + R() * 0.05), top = ptop + ph * (0.05 + R() * 0.2); for (let j = 0; j < 4; j++) { const y0 = p0y - (p0y - top) * (j / 4), y1 = p0y - (p0y - top) * ((j + 1) / 4); c.lineWidth = lw(wd * (1 - j * 0.22)); c.beginPath(); c.moveTo(x + lean * (j / 4) ** 2, y0); c.lineTo(x + lean * ((j + 1) / 4) ** 2, y1); c.stroke(); } const fy = p0y - (p0y - top) * 0.7; c.lineWidth = lw(wd * 0.4); c.beginPath(); c.moveTo(x + lean * 0.5, fy); c.quadraticCurveTo(x + lean * 0.5 + sF * 0.3, fy - sF * 0.4, x + lean + sF * (0.4 + R() * 0.3), fy - sF * (0.8 + R() * 0.5)); c.stroke(); }
-      c.globalAlpha = L ? 0.6 : 0.9; c.drawImage(K.tint(jnear, rgb(P.jungle)), p0x - pwx * 0.15, ptop + ph * 0.35, pwx * 1.3, ph * 0.7);
+      c.globalAlpha = L ? 0.9 : 0.9; c.drawImage(K.tint(jnear, rgb(P.jungle)), p0x - pwx * 0.15, ptop + ph * 0.35, pwx * 1.3, ph * 0.7);
       c.globalAlpha = 1;
       c.restore();
       c.strokeStyle = rgba(mix(ink, lit, 0.7), 0.75); c.lineWidth = lw(sF * 0.1); c.stroke(portal); // the portal's frame
@@ -437,8 +440,8 @@
         for (let i = 0; i < xs.length - 1; i++) {
           const X = xs[i], Xm = X + step / 2;
           if (inPool(Xm, (Z + z1) / 2)) continue;
-          const near = Math.exp(-((Xm - 0.2) ** 2) / 10), base = L ? 0.07 + R() * 0.12 : 0.12 + R() * 0.16;
-          const col = mix(inkZ(Z), litZ(Z), sheen * near * 0.85);
+          const near = Math.exp(-((Xm - 0.2) ** 2) / 10), base = L ? 0.3 + R() * 0.2 : 0.12 + R() * 0.16;
+          const col = mix(inkZ(Z), litZ(Z), L ? 0.45 + sheen * near * 0.45 : sheen * near * 0.85);
           face(c, [pt(X, 0, Z), pt(X + step, 0, Z), pt(X + step, 0, z1), pt(X, 0, z1)], rgba(col, (base * (1 - 0.35 * fade(Z)) + sheen * near * (L ? 0.14 : 0.22)).toFixed(3)));
           if (s > 25 && R() < 0.1) tuft(c, C.x(X + R() * step, Z), C.y(0, Z), s * 0.12, 4, P.moss);
         }
@@ -504,7 +507,7 @@
     {
       const c = mc, ink = inkZ(8), lit = litZ(8);
       box(c, PX0 - 0.3, PX1 + 0.3, 0, 0.28, PZ1, PZ1 + 0.3, ink, lit, { joints: 0.85 });
-      c.fillStyle = rgba(P.water, L ? 0.42 : 0.82); poly(c, [pt(PX0, PY, PZ0), pt(PX1, PY, PZ0), pt(PX1, PY, PZ1), pt(PX0, PY, PZ1)]); c.fill();
+      c.fillStyle = rgba(P.water, L ? 0.62 : 0.82); poly(c, [pt(PX0, PY, PZ0), pt(PX1, PY, PZ0), pt(PX1, PY, PZ1), pt(PX0, PY, PZ1)]); c.fill();
       box(c, PX0 - 0.3, PX0, 0, 0.28, PZ0, PZ1, ink, lit, { zj: 0.9 });
       box(c, PX1, PX1 + 0.3, 0, 0.28, PZ0, PZ1, ink, lit, { zj: 0.9 });
       box(c, PX0 - 0.3, PX1 + 0.3, 0, 0.28, PZ0 - 0.3, PZ0, mix(ink, P.ink, 0.5), mix(lit, ink, 0.25), { joints: 0.85 });
@@ -724,8 +727,8 @@
       for (let j = 0; j < 2; j++) {
         const w = j ? sh.mix : 1 - sh.mix, tex = texs[sh.v[j]];
         if (L) {
-          ctx.globalCompositeOperation = 'destination-out'; ctx.globalAlpha = Math.min(1, sh.I * w * 0.7); ctx.drawImage(tex, -sh.wb / 2, 0, sh.wb, sh.len);
-          ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = Math.min(1, sh.I * w * 0.42); ctx.drawImage(K.tint(tex, rgb(P.sun)), -sh.wb / 2, 0, sh.wb, sh.len);
+          ctx.globalCompositeOperation = 'destination-out'; ctx.globalAlpha = Math.min(1, sh.I * w * 0.4); ctx.drawImage(tex, -sh.wb / 2, 0, sh.wb, sh.len);
+          ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = Math.min(1, sh.I * w * 0.8); ctx.drawImage(K.tint(tex, 'rgb(255,240,200)'), -sh.wb / 2, 0, sh.wb, sh.len); // (light: a pale warm beam, brighter than the sunlit stone)
         } else {
           ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.min(1, sh.I * w * 0.4); ctx.drawImage(K.tint(tex, rgb(P.sun)), -sh.wb / 2, 0, sh.wb, sh.len);
         }
@@ -741,9 +744,9 @@
     S.shafts.forEach((sh, i) => { // a soft pool of light, and inside it the ragged shape of the hole it came through
       const rx = sh.r * 1.5 * C.s(sh.hz), ry = rx * Math.max(0.24, (C.eye / sh.hz) * 1.8), a = sh.I * (sh.inPool ? 0.3 : 1), rag = K.tint(mossSpr(i % 3), rgb(L ? [255, 255, 255] : P.sun));
       if (L) {
-        ctx.globalCompositeOperation = 'destination-out'; ctx.globalAlpha = Math.min(1, a * 0.3); ctx.drawImage(soft([255, 255, 255]), sh.x2 - rx, sh.y2 - ry, rx * 2, ry * 2);
-        ctx.globalAlpha = Math.min(1, a * 0.45); ctx.drawImage(rag, sh.x2 - rx * 0.75, sh.y2 - ry * 0.75, rx * 1.5, ry * 1.5);
-        ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = Math.min(1, a * 0.3); ctx.drawImage(spr, sh.x2 - rx, sh.y2 - ry, rx * 2, ry * 2);
+        ctx.globalCompositeOperation = 'destination-out'; ctx.globalAlpha = Math.min(1, a * 0.15); ctx.drawImage(soft([255, 255, 255]), sh.x2 - rx, sh.y2 - ry, rx * 2, ry * 2);
+        ctx.globalAlpha = Math.min(1, a * 0.25); ctx.drawImage(rag, sh.x2 - rx * 0.75, sh.y2 - ry * 0.75, rx * 1.5, ry * 1.5);
+        ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = Math.min(1, a * 0.75); ctx.drawImage(spr, sh.x2 - rx, sh.y2 - ry, rx * 2, ry * 2);
       } else {
         ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.min(1, a * 0.2); ctx.drawImage(spr, sh.x2 - rx * 1.2, sh.y2 - ry * 1.2, rx * 2.4, ry * 2.4);
         if (!sh.inPool) { ctx.globalAlpha = Math.min(1, a * 0.16); ctx.drawImage(rag, sh.x2 - rx * 0.75, sh.y2 - ry * 0.75, rx * 1.5, ry * 1.5); }
@@ -760,11 +763,11 @@
     ctx.save(); ctx.translate(0, 2 * yM); ctx.scale(1, -1); // mirrored about the far wall's foot, broken by the ripples, fading toward us
     for (let i = 0; i < n; i++) {
       const yd = pl.top + i * hh, ys0 = 2 * yM - yd - hh - 1, dx = Math.sin(t * 0.045 + i * 1.3) * k7 * (1 + i * 0.5);
-      ctx.globalAlpha = (L ? 0.36 : 0.42) * (1 - 0.6 * (i / n));
+      ctx.globalAlpha = (L ? 0.55 : 0.42) * (1 - 0.6 * (i / n));
       ctx.drawImage(back, 0, Math.max(0, ys0 * lq), back.width, (hh + 2) * lq, dx, Math.max(0, ys0), V.W, hh + 2);
     }
     ctx.restore();
-    ctx.globalAlpha = L ? 0.12 : 0.22; ctx.fillStyle = rgb(P.water); // dark ripple lines across it
+    ctx.globalAlpha = L ? 0.22 : 0.22; ctx.fillStyle = rgb(P.water); // dark ripple lines across it
     for (let y = pl.top + 2, i = 0; y < pl.bot; y += Math.max(2, (pl.bot - pl.top) / (V.pv ? 4 : 14)), i++) ctx.fillRect(0, y + Math.sin(t * 0.03 + i) * 0.8, V.W, Math.max(0.6, (y - pl.top) / (pl.bot - pl.top) * 1.6));
     // the sun on the water
     ctx.globalCompositeOperation = L ? 'source-over' : 'lighter';
@@ -804,16 +807,18 @@
     let st = bg.st;
     if (!st || st.kind !== 'ruins' || st.key !== S.key) st = bg.st = init(V, S, S.key);
     const C = S.C, k7 = u / 700, add = L ? 'source-over' : 'lighter';
+    const lay = (img, a) => { if (!L) { K.put(ctx, img, W, H, a); return; } ctx.globalAlpha = a; ctx.drawImage(img, 0, 0, W, H); ctx.globalAlpha = 1; }; // (light: the hall is solid: laid straight over, no hole cut first)
     ctx.save(); ctx.translate(0, -V.oy);
 
     // 1. the far hall, the deep shafts in it, a haze lying along its floor
-    ctx.globalAlpha = L ? 0.5 : 0.62; ctx.drawImage(S.back, 0, 0, W, H); ctx.globalAlpha = 1; // first on the empty canvas: nothing to hide
+    ctx.globalAlpha = L ? 1 : 0.62; ctx.drawImage(S.back, 0, 0, W, H); ctx.globalAlpha = 1; // first on the empty canvas: nothing to hide
     drawShafts(ctx, S, L, P, true);
     const fog = K.tint(K.noiseTex('fog6', 512, 128, { px: 6, py: 2, oct: 4, lo: 0.3, hi: 0.78, env: 'band', seed: 5 }), L ? '#ffffff' : '#b8b0a0');
-    K.mist(ctx, fog, W, S.floorY(ZF) - u * 0.07, u * 0.13, u * 1.4, t * 0.06 * k7, L ? 0.55 : 0.07);
+    if (L) K.band(ctx, K.tint(fog, '#fff1d4'), W, S.floorY(ZF) - u * 0.07, u * 0.13, u * 1.4, t * 0.06 * k7, 0.5); // (light: a sunny haze laid over the floor, not a hole to the page)
+    else K.mist(ctx, fog, W, S.floorY(ZF) - u * 0.07, u * 0.13, u * 1.4, t * 0.06 * k7, 0.07);
 
     // 2. the colonnades, the floor and the pool
-    K.put(ctx, S.mid, W, H, L ? 0.56 : 0.84);
+    lay(S.mid, L ? 1 : 0.84);
     drawPool(ctx, st, S, L, P, t, V);
     drawPatches(ctx, S, L, P);
     drawShafts(ctx, S, L, P, false);
@@ -842,10 +847,10 @@
     const sway = (v, alpha) => {
       const a = v.amp * breeze * Math.sin(t * v.sp + v.ph) + v.amp * 0.4 * Math.sin(t * v.sp * 2.3 + v.ph * 1.7);
       ctx.save(); ctx.translate(v.x, v.y); ctx.rotate(a);
-      K.stamp(ctx, v.cv, -v.ox, -v.oy, v.w, v.h, alpha);
+      if (L) { ctx.globalAlpha = alpha; ctx.drawImage(v.cv, -v.ox, -v.oy, v.w, v.h); ctx.globalAlpha = 1; } else K.stamp(ctx, v.cv, -v.ox, -v.oy, v.w, v.h, alpha);
       ctx.restore();
     };
-    for (const v of S.vines) if (!v.depth) sway(v, L ? 0.6 : 0.8);
+    for (const v of S.vines) if (!v.depth) sway(v, L ? 0.85 : 0.8);
 
     // 5. a swallow across the hall now and then
     if (!st.bird && --st.birdIn <= 0) {
@@ -860,7 +865,7 @@
       else { f = 0.75; b.vy += 0.008 * k7; if (--b.glide <= 0) b.flap = 10 + RND() * 16; }
       b.vy = Math.max(-0.9 * k7, Math.min(0.9 * k7, b.vy));
       ctx.save(); ctx.translate(b.x, b.y); ctx.scale(b.dir, 1);
-      ctx.fillStyle = L ? rgba(P.ink, 0.72) : rgba(P.ink, 0.9); swallow(ctx, 0, 0, b.s, f);
+      ctx.fillStyle = L ? rgba(P.ink, 0.92) : rgba(P.ink, 0.9); swallow(ctx, 0, 0, b.s, f);
       ctx.restore();
       if (b.x < -u * 0.1 || b.x > W + u * 0.1 || b.y < -u * 0.1) { st.bird = null; st.birdIn = 900 + RND() * 1500; }
     }
@@ -884,7 +889,7 @@
       } else { lf.land++; if (onWater) lf.X += 0.0015; }
       if (lf.Z < 3) continue;
       const s = C.s(lf.Z), x = C.x(lf.X, lf.Z), y = C.y(lf.Y, lf.Z), sz = lf.size * s, fl = lf.land ? 0.3 : Math.cos(lf.ph * 1.6);
-      const al = (lf.land ? Math.max(0, 1 - lf.land / 240) : Math.min(1, (S.YC - lf.Y) / 0.6)) * (L ? 0.75 : 0.85);
+      const al = (lf.land ? Math.max(0, 1 - lf.land / 240) : Math.min(1, (S.YC - lf.Y) / 0.6)) * (L ? 0.95 : 0.85);
       if (al <= 0.01) continue;
       const lit = inBeam(S, x, y);
       ctx.save(); ctx.translate(x, y); ctx.rotate(lf.land ? 0.2 : lf.rot); ctx.scale(1, Math.max(0.15, Math.abs(fl)));
@@ -897,9 +902,10 @@
     ctx.globalAlpha = 1;
 
     // 7. the near hall: the nearest columns, the fallen column, the head, ferns; vines hanging in front of it all
-    K.put(ctx, S.front, W, H, L ? 0.52 : 0.92);
-    for (const v of S.vines) if (v.depth) sway(v, L ? 0.62 : 0.9);
-    K.mist(ctx, fog, W, H - u * 0.12, u * 0.16, u * 1.2, -t * 0.09 * k7 + 300, L ? 0.35 : 0.05);
+    lay(S.front, L ? 1 : 0.92);
+    for (const v of S.vines) if (v.depth) sway(v, L ? 0.92 : 0.9);
+    if (L) K.band(ctx, K.tint(fog, '#fff1d4'), W, H - u * 0.12, u * 0.16, u * 1.2, -t * 0.09 * k7 + 300, 0.3);
+    else K.mist(ctx, fog, W, H - u * 0.12, u * 0.16, u * 1.2, -t * 0.09 * k7 + 300, 0.05);
     ctx.restore();
   };
 })();

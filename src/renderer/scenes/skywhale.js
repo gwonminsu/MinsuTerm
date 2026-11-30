@@ -42,7 +42,7 @@
 
   const CLOUD = {
     D: { shade: [70, 70, 128], mid: [190, 152, 186], lit: [255, 198, 172], hi: [255, 230, 212], haze: [146, 132, 180] },
-    L: { shade: [126, 146, 200], haze: [184, 196, 228] },
+    L: { shade: [100, 124, 190], haze: [168, 184, 224] },
   };
   const LX = 0.42, LY = -0.6, LZ = 0.68, WRAPL = 0.35; // the low sun: up and to the right, a little toward us
   const S_BODY = 0.12; // how lit the mass deep inside a bank is
@@ -647,7 +647,7 @@
     const { W, H, u, pv } = V, L = K.light(), R = K.rng(4421), q = bg.dpr || 1;
     const yh = Math.round(H * 0.6), skyH = Math.round(yh + H * 0.12), [sky, c] = K.layer(W, skyH, q);
     const g = c.createLinearGradient(0, 0, 0, skyH);
-    if (L) { g.addColorStop(0, 'rgba(120,172,234,0.22)'); g.addColorStop(0.5, 'rgba(168,202,240,0.12)'); g.addColorStop(0.8, 'rgba(255,212,196,0.14)'); g.addColorStop(1, 'rgba(255,214,196,0.1)'); }
+    if (L) { g.addColorStop(0, 'rgba(96,156,228,0.62)'); g.addColorStop(0.5, 'rgba(146,190,240,0.42)'); g.addColorStop(0.8, 'rgba(255,206,186,0.34)'); g.addColorStop(1, 'rgba(255,210,190,0.28)'); } // (a light page: the sky must read at 60 %)
     else { g.addColorStop(0, 'rgba(90,96,176,0.03)'); g.addColorStop(0.45, 'rgba(140,116,178,0.035)'); g.addColorStop(0.8, 'rgba(255,156,138,0.07)'); g.addColorStop(1, 'rgba(255,178,140,0.09)'); }
     c.fillStyle = g; c.fillRect(0, 0, W, skyH);
     const sun = [W * 0.8, yh + H * 0.012];

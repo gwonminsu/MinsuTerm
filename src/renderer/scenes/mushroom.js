@@ -6,8 +6,9 @@
  * gills, tufts of tiny bonnets on the log, brackets stacked up the trunk. Each breathes light at its own pace, and
  * now and then a wave of brightening runs through a cluster. Their light pools on the moss, catches the edges of the
  * roots and the wisps of mist; spores rise from them in lazy spirals, a few fireflies blink far off, and once in a
- * while a moth comes to circle a cluster. On a light page it is a misty morning in the same wood: the silhouettes
- * inked, mist and sunbeams wearing the distance away, the mushrooms in their own colours with a sheen on them.
+ * while a moth comes to circle a cluster. On a light page it is a misty morning in the same wood: green light under
+ * the canopy, the silhouettes inked in green, pale mist and sunbeams in the distance, the mushrooms in their own
+ * colours with a sheen on them and a soft halo of their colour round each cluster.
  */
 (function () {
   const K = window.SceneKit;
@@ -19,9 +20,9 @@
   const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${Math.max(0, Math.min(1, a)).toFixed(3)})`;
   /** g: the glow on a dark page and core its white heart; b / d: the body and its deeper shade by daylight. */
   const HUE = {
-    teal: { g: [92, 232, 210], core: [210, 255, 244], b: [52, 160, 148], d: [20, 92, 94] },
-    violet: { g: [172, 136, 255], core: [232, 224, 255], b: [138, 100, 208], d: [72, 44, 138] },
-    gold: { g: [255, 196, 104], core: [255, 240, 204], b: [212, 150, 52], d: [132, 80, 22] },
+    teal: { g: [92, 232, 210], core: [210, 255, 244], b: [16, 182, 164], d: [6, 100, 102] },
+    violet: { g: [172, 136, 255], core: [232, 224, 255], b: [148, 92, 236], d: [80, 38, 164] },
+    gold: { g: [255, 196, 104], core: [255, 240, 204], b: [240, 158, 26], d: [156, 86, 8] },
   };
   const HUES = ['teal', 'violet', 'gold'];
   const FLY = [206, 255, 128], FLY_CORE = [246, 255, 214];
@@ -287,7 +288,7 @@
 
   function build(bg, V) {
     const { W, H, u, pv } = V, L = K.light(), R = K.rng(52031), dpr = bg.dpr || 1, q = Math.min(2, Math.max(1, dpr));
-    const ink = L ? '#25302c' : '#010504';
+    const ink = L ? '#0d5238' : '#010504';
     const lw = (v) => Math.max(pv ? 0.4 : 0.6, v);
     const ms = pv ? 2.6 : 1; // mushrooms are drawn larger in the small picker preview, so they read there
     const fF = pv ? 0.6 : 0.7, fM = pv ? 0.73 : 0.81, fN = pv ? 0.88 : 0.935; // where the far, middle and near ground lies
@@ -646,7 +647,13 @@
     for (const cl of clusters) cl.pool.c = null;
     if (fox) fox.c = null;
     const beams = [0.18, 0.43, 0.7].map((fx, i) => ({ x: W * fx + (R() - 0.5) * u * 0.1, w: u * (0.05 + R() * 0.06), a: 0.22 + R() * 0.1, ph: i * 2.1 }));
-    return { back, mid, near, front, fw, fh, col, fox, amb, clusters, cl: clD, ms: byD, all, emit, beams, fF, fM, fN, moths: clusters.filter((c) => c.depth > 0 && !c.vert && c.ms.length > 1) };
+    let air = null;
+    if (L) { // the air of the wood by day: green light under the canopy, paler where the mist lies, the shade low down
+      const [ac, a] = K.layer(W, H, dpr), g = a.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, '#7fae8c'); g.addColorStop(fF * 0.55, '#aacdb0'); g.addColorStop(fF - 0.04, '#d2e5cc'); g.addColorStop(Math.min(1, fF + 0.08), '#a6c69f'); g.addColorStop(1, '#6f9670');
+      a.fillStyle = g; a.fillRect(0, 0, W, H); air = ac;
+    }
+    return { air, back, mid, near, front, fw, fh, col, fox, amb, clusters, cl: clD, ms: byD, all, emit, beams, fF, fM, fN, moths: clusters.filter((c) => c.depth > 0 && !c.vert && c.ms.length > 1) };
   }
 
   /* ---------- what moves ---------- */
@@ -725,11 +732,11 @@
     /** One depth's light: the pools on the ground, then each mushroom (by day: soft colour round them, then the bodies). */
     const lights = (d) => {
       ctx.globalCompositeOperation = add;
-      for (const cl of S.cl[d]) { const p = cl.pool; ctx.globalAlpha = Math.min(1, cl.lv * (L ? 0.16 : 0.85)); ctx.drawImage(p.src, p.sx, p.sy, p.sw, p.sh, p.x, p.y, p.w, p.h); }
+      for (const cl of S.cl[d]) { const p = cl.pool; ctx.globalAlpha = Math.min(1, cl.lv * (L ? 0.45 : 0.85)); ctx.drawImage(p.src, p.sx, p.sy, p.sw, p.sh, p.x, p.y, p.w, p.h); }
       if (L) {
-        for (const cl of S.cl[d]) { if (cl.vert) continue; const r = cl.r * 0.8; ctx.globalAlpha = Math.min(1, cl.lv * 0.16); ctx.drawImage(cl.ss, cl.cx - r, cl.my - r * 0.7, r * 2, r * 1.4); }
+        for (const cl of S.cl[d]) { if (cl.vert) continue; const r = cl.r * 0.8; ctx.globalAlpha = Math.min(1, cl.lv * 0.45); ctx.drawImage(cl.ss, cl.cx - r, cl.my - r * 0.7, r * 2, r * 1.4); }
         const c = S.col[d];
-        if (c) K.stamp(ctx, c.c, 0, c.y, W, c.h, [0.5, 0.72, 0.86][d]);
+        if (c) { ctx.globalAlpha = [0.85, 0.95, 1][d]; ctx.drawImage(c.c, 0, c.y, W, c.h); ctx.globalAlpha = 1; }
       } else {
         for (const m of S.ms[d]) { ctx.globalAlpha = Math.min(1, m.lv); ctx.drawImage(m.src, m.sx, m.sy, m.sw, m.sh, m.x + m.bx, m.y + m.by, m.bw, m.bh); }
       }
@@ -748,16 +755,19 @@
         const x = s.cx + Math.cos(s.a) * s.rr, y = s.cy + Math.sin(s.a) * s.rr * 0.35;
         const a = Math.min(1, s.age / 50, (s.life - s.age) / 150) * (0.72 + 0.28 * Math.sin(s.age * 0.06 + s.tw));
         if (a <= 0.01) continue;
-        const dd = s.r * (L ? 3.4 : 9);
-        ctx.globalAlpha = a * (L ? 0.24 + 0.26 * s.z : 0.4 + 0.4 * s.z); ctx.drawImage(s.spr, x - dd / 2, y - dd / 2, dd, dd);
+        const dd = s.r * (L ? 4 : 9);
+        ctx.globalAlpha = a * (L ? 0.5 + 0.4 * s.z : 0.4 + 0.4 * s.z); ctx.drawImage(s.spr, x - dd / 2, y - dd / 2, dd, dd);
       }
       list.length = j;
       ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
     };
-    const fog = K.tint(fogTex(), L ? '#ffffff' : '#a6c8c2');
+    const fog = K.tint(fogTex(), L ? '#eef5ea' : '#a6c8c2'), mist = L ? K.band : K.mist; // (by day the mist is laid on, pale over the green)
+    // a depth of the wood: by day laid over the green air at its strength (the haze between), by night set in as ink
+    const lay = (img, a) => { if (S.air) { ctx.globalAlpha = a; ctx.drawImage(img, 0, 0, W, H); ctx.globalAlpha = 1; } else K.put(ctx, img, W, H, a); };
 
     // 2. the far wood: trunks into the mist, small clusters, a few fireflies blinking among the trunks
-    K.put(ctx, S.back, W, H, L ? 0.14 : 0.42);
+    if (S.air) ctx.drawImage(S.air, 0, 0, W, H);
+    lay(S.back, L ? 0.5 : 0.42);
     if (!L) {
       ctx.globalCompositeOperation = 'lighter';
       for (const f of st.ff) {
@@ -772,24 +782,24 @@
       ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
     }
     lights(0);
-    K.mist(ctx, fog, W, H * S.fF - u * 0.13, u * 0.2, u * 1.8, t * 0.12 * k7, L ? 0.6 : 0.12);
+    mist(ctx, fog, W, H * S.fF - u * 0.13, u * 0.2, u * 1.8, t * 0.12 * k7, L ? 0.55 : 0.12);
     spores(0);
 
     // 3. the middle: the log and its tufts, the trunks behind; by day, sunbeams slanting through
-    K.put(ctx, S.mid, W, H, L ? 0.22 : 0.64);
+    lay(S.mid, L ? 0.8 : 0.64);
     if (S.fox) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.2 + 0.06 * Math.sin(t * 0.011); ctx.drawImage(S.fox.src, S.fox.sx, S.fox.sy, S.fox.sw, S.fox.sh, S.fox.x, S.fox.y, S.fox.w, S.fox.h); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; }
     lights(1);
     spores(1);
     if (L && !pv) {
-      if (!st.beam) { const g = ctx.createLinearGradient(-1, 0, 1, 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.5, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); st.beam = g; }
-      ctx.save(); ctx.globalCompositeOperation = 'destination-out'; ctx.fillStyle = st.beam;
+      if (!st.beam) { const g = ctx.createLinearGradient(-1, 0, 1, 0); g.addColorStop(0, 'rgba(255,250,224,0)'); g.addColorStop(0.5, 'rgba(255,250,224,1)'); g.addColorStop(1, 'rgba(255,250,224,0)'); st.beam = g; }
+      ctx.save(); ctx.fillStyle = st.beam;
       for (const bm of S.beams) { ctx.save(); ctx.translate(bm.x, 0); ctx.rotate(-0.32); ctx.scale(bm.w, 1); ctx.globalAlpha = bm.a * (0.75 + 0.25 * Math.sin(t * 0.005 + bm.ph)); ctx.fillRect(-1, -H * 0.1, 2, H * 1.25); ctx.restore(); }
       ctx.restore();
     }
-    K.mist(ctx, fog, W, H * S.fM - u * 0.08, u * 0.15, u * 1.4, -t * 0.17 * k7 + 400, L ? 0.45 : 0.09);
+    mist(ctx, fog, W, H * S.fM - u * 0.08, u * 0.15, u * 1.4, -t * 0.17 * k7 + 400, L ? 0.4 : 0.09);
 
     // 4. near: the great tree, its roots, the mound; a moth now and then; the nearest spores
-    K.put(ctx, S.near, W, H, L ? 0.32 : 0.85);
+    lay(S.near, L ? 0.92 : 0.85);
     lights(2);
     const mo = st.moth;
     if (mo.state === 'away') {
@@ -816,7 +826,7 @@
       if (mo.state === 'out' && (mo.x < -u * 0.06 || mo.x > W + u * 0.06)) { mo.state = 'away'; mo.timer = 1200 + RND() * 2400; }
       else {
         const Hc = HUE[cl.hue], near = Math.max(0, 1 - Math.hypot(mo.x - cl.cx, mo.y - cl.my) / (cl.r * 1.2)) * Math.min(1, cl.lv);
-        moth(ctx, mo.x, mo.y, u * 0.013, t * 1.7 + mo.ph, mo.hd, L ? 'rgba(118,104,92,0.42)' : rgba(mix(Hc.g, WHITE, 0.55), 0.12 + 0.42 * near), L ? 'rgba(68,60,54,0.6)' : 'rgba(10,12,14,0.7)');
+        moth(ctx, mo.x, mo.y, u * 0.013, t * 1.7 + mo.ph, mo.hd, L ? 'rgba(124,104,84,0.62)' : rgba(mix(Hc.g, WHITE, 0.55), 0.12 + 0.42 * near), L ? 'rgba(62,52,42,0.82)' : 'rgba(10,12,14,0.7)');
       }
     }
     spores(2);
@@ -831,7 +841,7 @@
     }
 
     // 5. the fronds in front of it all
-    if (S.front) K.stamp(ctx, S.front, 0, H - S.fh, S.fw, S.fh, L ? 0.38 : 0.9);
+    if (S.front) { if (L) { ctx.globalAlpha = 0.85; ctx.drawImage(S.front, 0, H - S.fh, S.fw, S.fh); ctx.globalAlpha = 1; } else K.stamp(ctx, S.front, 0, H - S.fh, S.fw, S.fh, 0.9); }
     ctx.restore();
   };
 })();
