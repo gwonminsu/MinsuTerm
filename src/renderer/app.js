@@ -8067,10 +8067,23 @@ setInterval(() => {
   const now = Date.now();
   for (const tab of S.tabs) {
     if (tab.status !== 'working') continue;
+    if (tab.agent && now - tab.lastOut < 5000 && screenSaysWorking(tab)) tab.bannerAt = now; // its timer: a turn runs (see enterStartedNothing)
     if (now - tab.lastOut < 1600) { checkTurn(tab, now); continue; }
     quietEnd(tab, now);
   }
 }, 400);
+
+/**
+ * The Enter that put the tab to work never reached the transcript: a command Claude Code runs without recording it
+ * (/mcp closed with Esc in its full-screen mode writes nothing), a menu, an empty prompt line. A prompt is recorded
+ * the moment it is sent and a turn shows its timer, so: the transcript says no turn runs, it was last written before
+ * that Enter, and no timer has been on screen since. (Read as a finished turn it was only noticed once the screen went
+ * quiet, never while the agent kept redrawing, and then it ended as a 완료 / 중단 task.)
+ */
+function enterStartedNothing(tab, state, mtime) {
+  const since = tab.armedAt || tab.workStart;
+  return (state === 'done' || state === 'local') && mtime > 0 && mtime < since && !((tab.bannerAt || 0) >= since);
+}
 
 /*
  * Output went quiet. A long session can be quiet in the middle of a turn (a long tool call, a slow model, an attached
@@ -8083,10 +8096,10 @@ async function quietEnd(tab, now) {
     if (tab.quietBusy || now - (tab.quietAt || 0) < 1500) return;
     tab.quietBusy = true;
     tab.quietAt = now;
-    let state = 'unknown';
-    try { ({ state } = await window.mt.agent.turn(tab.agent, tab.cwd, tab.sessionId)); } catch { /* ignore */ } finally { tab.quietBusy = false; }
+    let state = 'unknown', mtime = 0;
+    try { ({ state, mtime } = await window.mt.agent.turn(tab.agent, tab.cwd, tab.sessionId)); } catch { /* ignore */ } finally { tab.quietBusy = false; }
     if (state === 'working' || tab.status !== 'working') return;
-    if (state === 'local') { endLocalCommand(tab); return; }
+    if (state === 'local' || enterStartedNothing(tab, state, mtime)) { endLocalCommand(tab); return; }
   }
   finishWork(tab, tab.lastOut - tab.workStart);
 }
@@ -8174,6 +8187,7 @@ async function checkTurn(tab, now) {
     if (state === 'done' && mtime >= (tab.armedAt || tab.workStart) && tab.status === 'working') {
       finishWork(tab, Math.max(tab.lastOut, mtime) - tab.workStart);
     } else if (state === 'local' && mtime >= (tab.armedAt || tab.workStart) && tab.status === 'working') endLocalCommand(tab);
+    else if (tab.status === 'working' && Date.now() - (tab.armedAt || tab.workStart) > 4000 && enterStartedNothing(tab, state, mtime)) endLocalCommand(tab);
   } catch { /* ignore */ } finally {
     tab.turnBusy = false;
   }
@@ -9085,11 +9099,32 @@ function sendSlash(cmd) {
   t.term.focus();
 }
 
-async function smartPaste(tab) {
-  const { text, hasImage } = await window.mt.clipRead();
-  if (text) tab.term.paste(text);
-  else if (hasImage && tab.agent && tab.alive) window.mt.pty.write(tab.id, AGENTS[tab.agent].imagePaste);
+/*
+ * Paste into a terminal (Ctrl+V, ⌘V, the menus): the browser's own paste is run and taken here, as only its event
+ * carries files copied in Explorer / Finder. Their paths go in as a drop puts them; else the text; else, for an agent,
+ * the key with which it reads an image from the clipboard itself.
+ */
+let pasteFor = null; // { tab, at }: the paste asked for, until its event comes
+function smartPaste(tab) {
+  pasteFor = { tab, at: Date.now() };
+  tab.term.focus();
+  window.mt.clipPaste();
 }
+document.addEventListener('paste', (e) => {
+  const asked = pasteFor && Date.now() - pasteFor.at < 2000 && S.tabs.includes(pasteFor.tab) ? pasteFor.tab : null;
+  pasteFor = null;
+  // (the browser's own paste in a terminal, Shift+Insert: taken the same way)
+  const box = !asked && e.target instanceof Element ? e.target.closest('.xterm') : null;
+  const tab = asked || (box ? S.tabs.find((t) => t.host.contains(box)) : null);
+  if (!tab) return;
+  e.preventDefault();
+  e.stopPropagation();
+  const paths = pastedPaths(e, tab);
+  const text = e.clipboardData?.getData('text/plain') || '';
+  if (paths.length) tab.term.paste(paths.join(' ') + ' ');
+  else if (text) tab.term.paste(text);
+  else if (tab.agent && tab.alive) window.mt.clipRead().then(({ hasImage }) => { if (hasImage) window.mt.pty.write(tab.id, AGENTS[tab.agent].imagePaste); });
+}, true);
 
 function copySelection(tab) {
   const sel = tab.term.getSelection();
@@ -10677,7 +10712,7 @@ function composerBlocksCaret(field, page) {
 const COMPOSER_VIEW_KEY = 'mt-composer-view'; // the composer's view the user picked last: 블록 (default) or 원문
 /** Paths dropped on the page: into the words under the pointer, or a block of their own at the end. */
 function composerDropPaths(dr, e, paths) {
-  const r = document.caretRangeFromPoint(e.clientX, e.clientY);
+  const r = e && document.caretRangeFromPoint(e.clientX, e.clientY); // (pasted with no caret in the words: no point)
   const n = r && r.startContainer;
   const el = n && (n.nodeType === 1 ? n : n.parentElement)?.closest('.hxd-t');
   const add = paths.join(' ') + ' ';
@@ -10797,6 +10832,17 @@ function openComposer() {
     const paths = droppedPaths(e);
     if (paths.length) { ta.setRangeText(paths.join(' ') + ' ', ta.selectionStart, ta.selectionEnd, 'end'); dr.text = ta.value; }
   });
+  // files copied in Explorer / Finder and pasted: their paths, as a drop puts them — where the caret is (the page's
+  // words, 원문, a code block), else a block of their own
+  body.addEventListener('paste', (e) => {
+    const paths = pastedPaths(e);
+    if (!paths.length) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const el = e.target instanceof Element ? e.target : null;
+    if (el && (el.isContentEditable || el.matches('textarea, input'))) document.execCommand('insertText', false, paths.join(' ') + ' ');
+    else composerDropPaths(dr, null, paths);
+  }, true);
 
   const setView = (v) => {
     if (dr.cardCommit) dr.cardCommit();
@@ -11419,7 +11465,8 @@ function toast(text, { icon: ic = 'info', ms = 3500, onClick } = {}) {
 window.mt.onMenuEdit?.((cmd) => {
   const el = document.activeElement;
   const textBox = el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable) && !el.closest('.xterm');
-  if (textBox) { document.execCommand(cmd); return; }
+  // (a paste is the browser's own, as Ctrl+V's: a document's execCommand('paste') is refused, and files come only with it)
+  if (textBox) { if (cmd === 'paste') window.mt.clipPaste(); else document.execCommand(cmd); return; }
   const t = activeTab();
   if (!t) return;
   if (cmd === 'copy') { if (t.term.hasSelection()) copySelection(t); }
@@ -11564,7 +11611,12 @@ termsEl.addEventListener('contextmenu', (e) => {
 });
 
 /** Paths of the dropped files, quoted for where they go: `tab` is the shell tab they are pasted into (none: an agent's prompt). */
-function droppedPaths(e, tab) {
+function droppedPaths(e, tab) { return filePaths(e.dataTransfer?.files, tab); }
+
+/** The same for files copied in Explorer / Finder and pasted (a paste event's files; an image copied from a page has no path). */
+function pastedPaths(e, tab) { return filePaths(e.clipboardData?.files, tab); }
+
+function filePaths(files, tab) {
   const sh = tab && !tab.agent ? (S.shells.find((s) => s.id === tab.shellId) || {}).type : '';
   const quote = (p) => {
     if (!sh) return /\s/.test(p) ? `"${p}"` : p; // a prompt takes the path as text
@@ -11573,7 +11625,7 @@ function droppedPaths(e, tab) {
     return `'${p.replace(/'/g, sh === 'ps' ? "''" : "'\\''")}'`; // $( ) ` ! still work inside "…": PowerShell and POSIX shells need '…'
   };
   const out = [];
-  for (const f of e.dataTransfer?.files || []) {
+  for (const f of files || []) {
     const p = window.mt.filePath(f);
     if (p) out.push(quote(p));
   }

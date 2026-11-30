@@ -42,7 +42,9 @@
   visibility: visible;
   min-width: 0;
   min-height: 0;
-  background: var(--stage);
+  /* no fill of its own, as a pane shown alone: the stage's background scene / image shows through (a fill of --stage
+     hid it behind every tile, leaving it only in the gaps between them; with nothing behind, it looks the same) */
+  background: transparent;
   border: 1px solid var(--border);
   border-radius: 10px;
   overflow: hidden;

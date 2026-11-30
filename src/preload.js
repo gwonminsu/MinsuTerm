@@ -89,6 +89,7 @@ contextBridge.exposeInMainWorld('mt', {
   pickFolder: () => ipcRenderer.invoke('dialog:folder'),
   clipRead: () => ipcRenderer.invoke('clip:read'),
   clipWrite: (t) => ipcRenderer.send('clip:write', t),
+  clipPaste: () => ipcRenderer.send('clip:paste'),
   openExternal: (u) => ipcRenderer.send('open:external', u),
   openFolder: (d) => ipcRenderer.send('open:folder', d),
   progress: {

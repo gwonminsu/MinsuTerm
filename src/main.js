@@ -1167,37 +1167,61 @@ function turnState(agent, cwd, id) {
   if (agent === 'claude') file = claudeFile(cwd, id);
   else if (agent === 'codex') file = codexFile(id);
   if (!file || !exists(file)) return 'unknown';
+  const decide = (o) => {
+    if (agent === 'claude') {
+      if (o.isSidechain) return '';
+      if (o.type === 'system' && o.subtype === 'turn_duration') return 'done';
+      if (o.type === 'system' && o.subtype === 'local_command') return 'local';
+      // a compaction (Claude Code also compacts on its own while it waits, before the prompt cache runs out) is no turn
+      // of the model: its summary, a user entry, read as a prompt kept the tab working for good
+      if (o.type === 'system' && o.subtype === 'compact_boundary') return 'local';
+      if (o.type === 'assistant') return o.message && o.message.stop_reason === 'end_turn' ? 'done' : 'working';
+      if (o.type === 'user') { // a prompt or tool result waiting for the model — unless it is the note of an Esc
+        if (o.isCompactSummary) return 'local';
+        const m = o.message && o.message.content, txt = typeof m === 'string' ? m : Array.isArray(m) ? m.map((q) => (q && typeof q.text === 'string' ? q.text : '')).join(' ') : '';
+        if (o.isMeta && /^\s*<local-command-caveat>/.test(txt)) return '';
+        if (/^\s*<local-command-(?:stdout|stderr)>/.test(txt)) return 'local';
+        return /^\s*\[Request interrupted by user/.test(txt) ? 'done' : 'working';
+      }
+    } else if (o.type === 'event_msg' && o.payload) {
+      if (o.payload.type === 'task_complete' || o.payload.type === 'turn_aborted') return 'done';
+      if (o.payload.type === 'task_started') return 'working';
+    }
+    return '';
+  };
+  // From the end back, a piece at a time, until an entry tells: Claude Code now ends its transcript with request
+  // records of a few hundred KB each, and a fixed 256 KB tail held none of the conversation (unknown, never done
+  // while the screen kept redrawing). Split on the newline byte, which never occurs inside a UTF-8 character.
+  let fd = null;
   try {
     const size = fs.statSync(file).size;
-    const len = Math.min(size, 256 * 1024);
-    const fd = fs.openSync(file, 'r');
-    const buf = Buffer.alloc(len);
-    fs.readSync(fd, buf, 0, len, size - len);
-    fs.closeSync(fd);
-    const lines = buf.toString('utf8').split('\n').reverse();
-    for (const line of lines) {
-      if (!line || line[0] !== '{') continue;
-      let o;
-      try { o = JSON.parse(line); } catch { continue; }
-      if (agent === 'claude') {
-        if (o.isSidechain) continue;
-        if (o.type === 'system' && o.subtype === 'turn_duration') return 'done';
-        if (o.type === 'system' && o.subtype === 'local_command') return 'local';
-        if (o.type === 'assistant') return o.message && o.message.stop_reason === 'end_turn' ? 'done' : 'working';
-        if (o.type === 'user') { // a prompt or tool result waiting for the model — unless it is the note of an Esc
-          const m = o.message && o.message.content, txt = typeof m === 'string' ? m : Array.isArray(m) ? m.map((q) => (q && typeof q.text === 'string' ? q.text : '')).join(' ') : '';
-          if (o.isMeta && /^\s*<local-command-caveat>/.test(txt)) continue;
-          if (/^\s*<local-command-(?:stdout|stderr)>/.test(txt)) return 'local';
-          return /^\s*\[Request interrupted by user/.test(txt) ? 'done' : 'working';
-        }
-      } else if (o.type === 'event_msg' && o.payload) {
-        if (o.payload.type === 'task_complete' || o.payload.type === 'turn_aborted') return 'done';
-        if (o.payload.type === 'task_started') return 'working';
+    fd = fs.openSync(file, 'r');
+    let end = size, carry = Buffer.alloc(0);
+    while (end > 0 && size - end < TURN_LOOK) {
+      const start = Math.max(0, end - TURN_PIECE);
+      const buf = Buffer.alloc(end - start);
+      fs.readSync(fd, buf, 0, buf.length, start);
+      end = start;
+      const all = carry.length ? Buffer.concat([buf, carry]) : buf;
+      const cut = start > 0 ? all.indexOf(10) : -1; // the first line may begin in the piece before
+      if (start > 0 && cut < 0) { carry = all; continue; }
+      carry = cut < 0 ? Buffer.alloc(0) : all.subarray(0, cut);
+      const lines = all.subarray(cut + 1).toString('utf8').split('\n').reverse();
+      for (const line of lines) {
+        if (!line || line[0] !== '{') continue;
+        let o;
+        try { o = JSON.parse(line); } catch { continue; }
+        const st = decide(o);
+        if (st) return st;
       }
     }
-  } catch { /* ignore */ }
+  } catch { /* ignore */ } finally {
+    if (fd != null) try { fs.closeSync(fd); } catch { /* ignore */ }
+  }
   return 'unknown';
 }
+const TURN_PIECE = 256 * 1024;      // read back this much at a time …
+const TURN_LOOK = 8 * 1024 * 1024;  // … up to this far from the end
 /**
  * Sub-agents the agent launched, read from its transcript.
  *  Claude: an Agent / Task tool call (subagent_type + a short description). It ends with its tool result —
@@ -2262,6 +2286,9 @@ ipcMain.handle('dialog:folder', async (_e) => {
 
 ipcMain.handle('clip:read', () => ({ text: clipboard.readText(), hasImage: !clipboard.readImage().isEmpty() }));
 ipcMain.on('clip:write', (_e, text) => clipboard.writeText(String(text)));
+// the browser's own paste, in the window that asked: files copied in Explorer / Finder come only with it (the paste
+// event's files, with their paths); the clipboard module reads no file list (a document's execCommand('paste') is refused)
+ipcMain.on('clip:paste', (e) => e.sender.paste());
 
 ipcMain.on('open:external', (_e, url) => { if (/^https?:\/\//i.test(url)) shell.openExternal(url); });
 ipcMain.on('open:folder', (_e, dir) => { if (isFolder(dir)) shell.openPath(dir); });
