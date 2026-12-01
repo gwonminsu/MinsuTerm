@@ -17,6 +17,17 @@ const ROOM_STYLES = [
   ['train', '야간열차 침대칸', '창밖 풍경이 흘러가는 기차 안'],
   ['lighthouse', '등대 꼭대기', '바다를 내려다보는 둥근 방'],
   ['cloud', '구름 위 하늘 방', '구름 위에 떠 있는 방'],
+  ['treehouse', '숲속 트리하우스', '나무 몸통이 지나가는 나무 위 오두막'],
+  ['desert', '사막 오아시스 텐트', '모래언덕을 바라보는 천막 안'],
+  ['wizard', '마법사의 탑', '두 개의 달이 뜨는 돌탑 꼭대기 방'],
+  ['lab', '발명가의 실험실', '테슬라 코일이 번쩍이는 연구실'],
+  ['tropic', '열대 해변 오두막', '야자잎 지붕 아래 바다가 보이는 방'],
+  ['igloo', '북극 이글루', '얼음 창 너머 오로라가 보이는 둥근 방'],
+  ['catcafe', '고양이 카페', '고양이들이 가구마다 올라가 있는 방'],
+  ['clocktower', '시계탑 기계실', '커다란 시계판이 창인 방'],
+  ['mine', '수정 동굴 광산', '수정이 은은히 빛나는 동굴 속 방'],
+  ['backstage', '무대 분장실', '전구 거울이 있는 공연 전 분장실'],
+  ['spy', '비밀 요원 은신처', '세계 시계가 걸린 은밀한 작전실'],
 ];
 
 // the sketch's colours: wall, floor, rug, window frame, window view, wood, armchair, lamp, bed; round: a porthole window
@@ -33,6 +44,17 @@ const ROOM_SKETCH = {
   train: { wall: '#7a2e30', floor: '#1f2a4a', rug: '#2a3658', frame: '#c9a46a', view: '#8fc86a', wood: '#6a3a22', arm: '#3f7a62', lamp: '#f5c66a', bed: '#2a4a7a' },
   lighthouse: { wall: '#e6eaee', floor: '#9aa4ae', rug: '#2a4f8a', frame: '#1f4a3a', view: '#2a6fa8', wood: '#9a6238', arm: '#2f5a8a', lamp: '#fff2a8', bed: '#c8382f' },
   cloud: { wall: '#b8d8f5', floor: '#eef4ff', rug: '#d9cfff', frame: '#ffffff', view: '#9fd0ff', wood: '#a78bdb', arm: '#f5a0c0', lamp: '#fff4c8', bed: '#f5c542', round: true },
+  treehouse: { wall: '#6b4a2e', floor: '#5a3d24', rug: '#4f8a3a', frame: '#4a3018', view: '#8fd16a', wood: '#7a5232', arm: '#8a6a44', lamp: '#d8f070', bed: '#5f9a42', round: true },
+  desert: { wall: '#f0d9a8', floor: '#c99a5e', rug: '#b8322e', frame: '#c4683a', view: '#f3c27a', wood: '#6b4a2a', arm: '#9a6438', lamp: '#f2c14e', bed: '#c8423a' },
+  wizard: { wall: '#4a4a6a', floor: '#3a3a55', rug: '#5a8ae0', frame: '#3a2a4a', view: '#1a1d4a', wood: '#5a3a2a', arm: '#6a3a8a', lamp: '#b49cff', bed: '#2a3a8a' },
+  lab: { wall: '#3a4a52', floor: '#4a4f55', rug: '#2a2a2e', frame: '#d0d4d8', view: '#6a7a8a', wood: '#8a9298', arm: '#3a8ad0', lamp: '#8ae0ff', bed: '#5a6a4a' },
+  tropic: { wall: '#d9a865', floor: '#b98a52', rug: '#e8cf8a', frame: '#7a5230', view: '#f28a5a', wood: '#8a5a30', arm: '#e8604a', lamp: '#ffb347', bed: '#4ac0d0' },
+  igloo: { wall: '#d6e6f5', floor: '#e8f0f8', rug: '#8a7a6a', frame: '#a8c8e0', view: '#2ad8a0', wood: '#b8d0e4', arm: '#c8b8a0', lamp: '#ffd27a', bed: '#8a6a50', round: true },
+  catcafe: { wall: '#f7dcd8', floor: '#d9a878', rug: '#f5b0c0', frame: '#ffffff', view: '#8fd0f5', wood: '#e0c49a', arm: '#f08aa0', lamp: '#ffe08a', bed: '#8ab8e8' },
+  clocktower: { wall: '#3a2e28', floor: '#3a2a22', rug: '#7a2a2a', frame: '#c9a24a', view: '#f3e8c8', wood: '#6a4a30', arm: '#a82a2a', lamp: '#ffd27a', bed: '#c9a24a', round: true },
+  mine: { wall: '#3e3a48', floor: '#4a4048', rug: '#d9b85a', frame: '#5a4a3a', view: '#7ad8ff', wood: '#8a6038', arm: '#9a7048', lamp: '#ffcf6a', bed: '#7a8088' },
+  backstage: { wall: '#5a2238', floor: '#3a2a28', rug: '#d02a2a', frame: '#e8d8b0', view: '#ffe8a0', wood: '#f3ead8', arm: '#2a2a2a', lamp: '#fff4c8', bed: '#8a4a2a' },
+  spy: { wall: '#2a2e3a', floor: '#22252e', rug: '#3a6aa8', frame: '#4a4e5a', view: '#1a2238', wood: '#3a3e48', arm: '#1e2026', lamp: '#5ad08a', bed: '#4a5a3a' },
 };
 
 /** 꾸미기 → 진행도 → 방 스타일: a small sketch of the room in that style (the furniture where the room has it). */

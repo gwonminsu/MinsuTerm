@@ -25,6 +25,13 @@ const USAGE_STYLES = [
   ['mono', '터미널', '초록 터미널 글씨, 점 12개 링'],
   ['orbit', '행성 궤도', '궤도를 도는 작은 행성이 진행 위치'],
   ['ink', '수묵', '먹과 붓으로 그은 링과 낙관'],
+  ['hourglass', '모래시계', '쓴 만큼 모래가 아래로 쌓임'],
+  ['hoop', '자수틀', '나무 자수틀에 십자수가 한 땀씩'],
+  ['rose', '장미창', '스테인드글라스 조각에 차례로 빛이 듦'],
+  ['candle', '촛불', '쓴 만큼 초가 타 들어감'],
+  ['stamp', '도장 카드', '적립 카드 10칸에 도장이 찍힘'],
+  ['gumball', '껌볼 머신', '유리구에 껌볼이 차오름'],
+  ['toast', '토스터', '빵이 점점 짙게 구워지고 가끔 톡 튀어 오름'],
 ];
 const USAGE_RINGS = [
   ['ctx', '컨텍스트', '컨텍스트가 찬 정도'],
@@ -51,6 +58,13 @@ const UG_KIND = {
   mono: ['dots', { n: 12 }],
   orbit: ['orbit', {}],
   ink: ['arc', { w: 3.2, brush: true }],
+  hourglass: ['pic', {}],
+  hoop: ['pic', {}],
+  rose: ['pic', {}],
+  candle: ['pic', {}],
+  stamp: ['pic', {}],
+  gumball: ['pic', {}],
+  toast: ['pic', {}],
 };
 const UG_KEYS = ['ctx', 'h5', 'wk'];
 const UG_NAME = { ctx: '컨텍스트', h5: '5시간 한도', wk: '주간 한도' };
@@ -75,6 +89,7 @@ function ugRing(style, p, s, uid) {
   const cls = `ug-ring k-${kind}${has ? '' : ' ug-empty'}`;
   const c = s / 2;
   const k = s >= 38 ? 1.05 : s >= 30 ? 0.9 : s / 38; // stroke scale by size
+  if (kind === 'pic') return ugPic(style, p, id0);
   if (kind === 'conic') return `<span class="${cls} ug-cring" style="--p:${ugF(q * 100)};--w:${ugF(s >= 38 ? 3.2 : s >= 30 ? 3 : Math.max(2, s / 11))}px"></span>`;
   const r = c - (s >= 30 ? 3 : (3 * s) / 34);
   const pt = (a, rr) => `${ugF(c + rr * Math.cos(a))} ${ugF(c + rr * Math.sin(a))}`;
@@ -176,6 +191,130 @@ function ugRing(style, p, s, uid) {
   return `<svg class="${cls}${fill ? ' k-fill' : ''}" viewBox="0 0 ${s} ${s}" aria-hidden="true">${defs}<g class="ug-off">${off}</g>${has ? `<g class="ug-on"${onAttr}>${on}</g>` : ''}${after}</svg>`;
 }
 
+/* ---------- picture styles: a small drawing in place of the ring (viewBox 100), the number as a badge or inside ---------- */
+// (picked from the concept round of 2026-12-01: 모래시계, 자수틀, 장미창, 촛불, 도장 카드, 껌볼 머신, 토스터)
+const UG_TAU = Math.PI * 2;
+const ugHex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const ugMixHex = (a, b, t) => `#${ugHex(a).map((v, i) => Math.round(v + (ugHex(b)[i] - v) * t).toString(16).padStart(2, '0')).join('')}`;
+/** A colour along stops [[at 0-1, '#hex'], …] (continuous, not in steps). */
+const ugRamp = (stops, t) => {
+  if (t <= stops[0][0]) return stops[0][1];
+  for (let i = 1; i < stops.length; i++) if (t <= stops[i][0]) return ugMixHex(stops[i - 1][1], stops[i][1], (t - stops[i - 1][0]) / (stops[i][0] - stops[i - 1][0]));
+  return stops[stops.length - 1][1];
+};
+const ugAt = (r, a) => [ugF(50 + r * Math.sin(a)), ugF(50 - r * Math.cos(a))]; // a: from the top, clockwise
+// the gumballs' places in the globe, bottom row first (filled from the bottom up)
+const UG_BALLS = (() => {
+  const out = [];
+  for (let row = 0; row < 7; row++) {
+    const y = 66 - 5.4 - row * 9.2;
+    for (let k = -4; k <= 4; k++) { const x = 50 + k * 10.6 + (row % 2) * 5.3; if (Math.hypot(x - 50, y - 40) < 31 - 5) out.push([x, y]); }
+  }
+  return out;
+})();
+
+/** The stamp card's strip of ten under each panel row: one stamp per 10 %, FULL at 100. */
+function ugStamps(p) {
+  const n = Math.floor(p / 10);
+  let h = '';
+  for (let i = 0; i < 10; i++) {
+    const x = 7.5 + i * 15;
+    h += `<circle class="ug-slot" cx="${x}" cy="8" r="6.2"/>`;
+    if (i < n) h += `<g class="ug-ink" transform="rotate(${((i * 47) % 40) - 20} ${x} 8)"><circle cx="${x}" cy="8" r="5.1"/><path d="M${x} 4.4l1.05 2.2 2.4.25-1.8 1.65.5 2.4-2.15-1.25-2.15 1.25.5-2.4-1.8-1.65 2.4-.25z"/></g>`;
+  }
+  if (n >= 10) h += '<g class="ug-full" transform="rotate(-10 75 8)"><rect x="52" y="0.5" width="46" height="15" rx="2"/><text x="75" y="12">FULL</text></g>';
+  return `<svg class="ug-stamps" data-lv="${ugMood(p)}" viewBox="0 0 150 16" aria-hidden="true">${h}</svg>`;
+}
+
+/** The drawing of a picture style, filled p (0-100, null: the empty picture). */
+function ugPic(style, p, uid) {
+  const has = p != null;
+  const q = has ? Math.max(0, Math.min(100, p)) / 100 : 0;
+  const id = `p${uid}`;
+  let g = '';
+  if (style === 'hourglass') { // sand runs from the top bulb into a heap in the bottom one
+    const top = 'M24 13L76 13Q74 36 53 48L47 48Q26 36 24 13Z';
+    const bot = 'M47 52L53 52Q74 64 76 87L24 87Q26 64 47 52Z';
+    const yt = 48 - 31 * (1 - q) ** 0.8;
+    const yb = 87 - 30 * q ** 0.85;
+    g = `<defs><clipPath id="ht${id}"><path d="${top}"/></clipPath><clipPath id="hb${id}"><path d="${bot}"/></clipPath></defs>`
+      + `<path class="ug-bulb" d="${top}"/><path class="ug-bulb" d="${bot}"/>`
+      + `<g class="ug-sand"><g clip-path="url(#ht${id})"><rect x="0" y="${ugF(yt)}" width="100" height="60"/></g>`
+      + (q > 0.01 ? `<g clip-path="url(#hb${id})"><path d="M18 92L18 87Q50 ${ugF(yb - 7)} 82 87L82 92Z"/></g>` : '') + '</g>'
+      + (q > 0.005 && q < 0.995 ? `<line class="ug-stream" x1="50" y1="47" x2="50" y2="${ugF(yb - 4)}"/>` : '')
+      + `<path class="ug-glass" d="${top}"/><path class="ug-glass" d="${bot}"/>`
+      + '<rect class="ug-wood" x="17" y="12" width="4" height="76" rx="1.6"/><rect class="ug-wood" x="79" y="12" width="4" height="76" rx="1.6"/>'
+      + '<rect class="ug-wood" x="13" y="5" width="74" height="8.5" rx="3"/><rect class="ug-wood" x="13" y="86.5" width="74" height="8.5" rx="3"/>';
+  } else if (style === 'hoop') { // a wooden embroidery hoop on aida cloth: cross stitches round it, one by one
+    const N = 20;
+    const n = Math.round(q * N);
+    let st = '';
+    for (let i = 0; i < N; i++) {
+      const [x, y] = ugAt(27, (i / N) * UG_TAU);
+      const k = 4.1;
+      st += i < n
+        ? `<path class="ug-st1" d="M${ugF(x - k)} ${ugF(y + k)}L${ugF(x + k)} ${ugF(y - k)}"/><path class="ug-st2" d="M${ugF(x - k)} ${ugF(y - k)}L${ugF(x + k)} ${ugF(y + k)}"/><path class="ug-sheen" d="M${ugF(x - k * 0.55)} ${ugF(y - k * 0.85)}L${ugF(x + k * 0.35)} ${ugF(y + k * 0.05)}"/>`
+        : `<path class="ug-mark" d="M${ugF(x - k * 0.6)} ${ugF(y - k * 0.6)}L${ugF(x + k * 0.6)} ${ugF(y + k * 0.6)}M${ugF(x + k * 0.6)} ${ugF(y - k * 0.6)}L${ugF(x - k * 0.6)} ${ugF(y + k * 0.6)}"/>`;
+    }
+    let needle = '';
+    if (n > 0 && n < N) { // the needle where the next stitch goes, its thread back to the last one
+      const a = (n / N) * UG_TAU;
+      const [x, y] = ugAt(27, a);
+      const [lx, ly] = ugAt(27, ((n - 1) / N) * UG_TAU);
+      const dx = Math.sin(a + 0.9) * 20, dy = -Math.cos(a + 0.9) * 20;
+      needle = `<path class="ug-thread" d="M${lx} ${ly}Q${ugF((x + lx) / 2 + dx * 0.5)} ${ugF((y + ly) / 2 + dy * 0.5)} ${ugF(x + dx)} ${ugF(y + dy)}"/>`
+        + `<line class="ug-needle" x1="${x}" y1="${y}" x2="${ugF(x + dx * 1.05)}" y2="${ugF(y + dy * 1.05)}"/><circle class="ug-eye" cx="${ugF(x + dx * 0.92)}" cy="${ugF(y + dy * 0.92)}" r="1"/>`;
+    }
+    g = `<defs><linearGradient id="hw${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="ug-w1"/><stop offset="1" class="ug-w2"/></linearGradient>`
+      + `<pattern id="ha${id}" width="5" height="5" patternUnits="userSpaceOnUse"><circle class="ug-hole" cx="2.5" cy="2.5" r=".75"/></pattern></defs>`
+      + `<circle class="ug-cloth" cx="50" cy="50" r="41"/><circle cx="50" cy="50" r="41" fill="url(#ha${id})"/>${st}${needle}`
+      + `<circle cx="50" cy="50" r="44.5" fill="none" stroke="url(#hw${id})" stroke-width="8"/><circle class="ug-seam" cx="50" cy="50" r="44.5"/><circle class="ug-rim" cx="50" cy="50" r="40.4"/>`
+      + '<rect class="ug-brass" x="41" y="-1.5" width="18" height="10" rx="2.5"/><circle class="ug-screw" cx="50" cy="3.5" r="2.6"/>';
+  } else if (style === 'rose') { // a rose window: its panes light one by one round the boss
+    const N = 12;
+    const n = Math.round(q * N);
+    let w = '';
+    for (let i = 0; i < N; i++) {
+      const a0 = (i / N) * UG_TAU + 0.035, a1 = ((i + 1) / N) * UG_TAU - 0.035, am = (a0 + a1) / 2;
+      const pts = [ugAt(15, a0), ugAt(37, a0), ugAt(43.5, am), ugAt(37, a1), ugAt(15, a1)];
+      w += `<path class="ug-pane${i < n ? ` on g${i % 3}` : ''}" d="M${pts.map((x) => x.join(' ')).join('L')}Z"/>`;
+    }
+    g = `<circle class="ug-stone" cx="50" cy="50" r="47"/>${w}<circle class="ug-boss${n ? ' on' : ''}" cx="50" cy="50" r="12.5"/><circle class="ug-flare" cx="50" cy="50" r="46"/>`;
+  } else if (style === 'candle') { // a candle burning down; drips once it runs high
+    const h = 6 + 58 * (1 - q), top = 87 - h;
+    g = `<ellipse class="ug-fglow" cx="50" cy="${ugF(top - 15)}" rx="20" ry="24"/>`
+      + '<ellipse class="ug-dish" cx="50" cy="89" rx="35" ry="7"/><ellipse class="ug-dish2" cx="50" cy="87.5" rx="24" ry="4.2"/>'
+      + `<rect class="ug-wax" x="37" y="${ugF(top)}" width="26" height="${ugF(h + 1)}" rx="3"/><rect class="ug-waxlit" x="40" y="${ugF(top + 2)}" width="5" height="${ugF(Math.max(0, h - 4))}" rx="2"/>`
+      + (p >= 80 ? `<path class="ug-drip" d="M39 ${ugF(top + 1)}q-1 7 1 ${ugF(Math.min(14, h - 2))}"/><path class="ug-drip d2" d="M60 ${ugF(top + 1)}q1 4 0 ${ugF(Math.min(8, h - 2))}"/>` : '')
+      + `<line class="ug-wick" x1="50" y1="${ugF(top)}" x2="50" y2="${ugF(top - 6)}"/>`
+      + `<g class="ug-flame" style="transform-origin:50px ${ugF(top - 3)}px"><path class="ug-fl" d="M50 ${ugF(top - 31)}Q60 ${ugF(top - 14)} 50 ${ugF(top - 3)}Q40 ${ugF(top - 14)} 50 ${ugF(top - 31)}Z"/>`
+      + `<path class="ug-core" d="M50 ${ugF(top - 18)}Q54 ${ugF(top - 9)} 50 ${ugF(top - 4)}Q46 ${ugF(top - 9)} 50 ${ugF(top - 18)}Z"/></g>`;
+  } else if (style === 'stamp') { // one slot of the card, stamped once it has started
+    g = '<circle class="ug-slot" cx="50" cy="50" r="44"/>' + (q > 0 ? '<g class="ug-ink" transform="rotate(-14 50 50)"><circle cx="50" cy="50" r="35"/><circle class="thin" cx="50" cy="50" r="29"/></g>' : '');
+  } else if (style === 'gumball') { // a globe filling with gumballs from the bottom
+    const n = Math.round(UG_BALLS.length * q);
+    const balls = UG_BALLS.slice(0, n).map(([x, y], i) => `<circle class="ug-gb c${(i * 5) % 6}" cx="${ugF(x)}" cy="${ugF(y)}" r="5"/>`).join('');
+    g = `<circle class="ug-globe" cx="50" cy="40" r="31"/>${balls}<circle class="ug-globe-rim" cx="50" cy="40" r="31"/>`
+      + '<ellipse class="ug-shine" cx="37" cy="26" rx="7" ry="3.6" transform="rotate(-35 37 26)"/>'
+      + '<rect class="ug-cap" x="42" y="5" width="16" height="6" rx="2"/>'
+      + '<path class="ug-base" d="M28 70L72 70L80 96L20 96Z"/><rect class="ug-slotm" x="43" y="76" width="14" height="9" rx="2"/><circle class="ug-knob" cx="50" cy="80.5" r="2.4"/>';
+  } else if (style === 'toast') { // a slice toasting darker and darker; it pops up now and then; smoke from 85, alarm from 95
+    const bread = p >= 100 ? '#120f0e' : ugRamp([[0, '#f6ead0'], [0.3, '#efce8c'], [0.55, '#d9994a'], [0.75, '#a8662c'], [0.88, '#5e3a1f'], [0.97, '#2a1c14'], [1, '#120f0e']], q);
+    const crust = ugMixHex(bread, '#1a0f08', 0.45);
+    let smoke = '';
+    if (has && p >= 85) {
+      const k = Math.min(1, (p - 85) / 15), puffs = 1 + Math.round(k * 4);
+      for (let i = 0; i < puffs; i++) smoke += `<circle class="ug-smoke s${i}" cx="${ugF(40 + (i % 3) * 9 + (i > 2 ? 4 : 0))}" cy="14" r="${ugF(5 + k * 3)}" style="opacity:${ugF(0.35 + 0.5 * k)}"/>`;
+    }
+    g = `<g class="ug-bread"><path d="M28 56L28 22Q28 11 40 12Q50 6 60 12Q72 11 72 22L72 56Z" fill="${bread}" stroke="${crust}" stroke-width="2.2"/></g>`
+      + '<g class="ug-tbody"><rect class="ug-chrome" x="9" y="44" width="82" height="45" rx="13"/><rect class="ug-chrome-top" x="9" y="44" width="82" height="12" rx="6"/>'
+      + '<rect class="ug-slotb" x="25" y="45" width="50" height="5" rx="2"/><circle class="ug-dial" cx="28" cy="72" r="5.5"/>'
+      + `<rect class="ug-lever" x="86" y="${ugF(58 + 14 * q)}" width="9" height="6" rx="2"/><rect class="ug-alarm" x="9" y="44" width="82" height="45" rx="13"/>`
+      + '<rect class="ug-foot2" x="16" y="88" width="10" height="5" rx="1.5"/><rect class="ug-foot2" x="74" y="88" width="10" height="5" rx="1.5"/></g>' + smoke;
+  }
+  return `<svg class="ug-ring k-pic k-${style}${has ? '' : ' ug-empty'}${has && p >= 95 ? ' ug-hi' : ''}" viewBox="0 0 100 100" aria-hidden="true">${g}</svg>`;
+}
+
 /** Percentages of the three items, rounded (null = not known). */
 function ugPcts(d) {
   const pc = {};
@@ -226,7 +365,7 @@ function usageGaugeRender(root, d, opts = {}) {
     const p = pc[k];
     const sub = p == null ? '기록을 기다리는 중' : ugEsc(d[k].text);
     return `<div class="ug-row" style="--i:${i}"><span class="ug-rw" data-lv="${p == null ? 'empty' : ugMood(p)}">${ugRing(style, p, 34, `${uid}${k}`)}<span class="ug-pc">${p == null ? '–' : p}</span></span>`
-      + `<span class="ug-tx"><b>${UG_NAME[k]}</b><span>${sub}</span></span></div>`;
+      + `<span class="ug-tx"><b>${UG_NAME[k]}</b><span>${sub}</span>${style === 'stamp' && p != null ? ugStamps(p) : ''}</span></div>`;
   });
   let i = rows.length;
   const model = String(d.model || '');

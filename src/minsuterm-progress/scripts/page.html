@@ -211,10 +211,12 @@
   .eyes { transform-box: fill-box; transform-origin: 50% 50%; transition: transform .07s; }
   .eyes.blink { transform: scaleY(.12); }
   .shadow { fill: #000; opacity: .12; }
-  .cl-body, .ray { fill: #d97757; }
-  .cheek { fill: #f3a487; opacity: .8; }
-  .face ellipse.eye { fill: #2b1a12; }
-  .face .line { fill: none; stroke: #2b1a12; stroke-width: 1.3; stroke-linecap: round; }
+  .cl-body { fill: #f39466; }
+  .cl-hi { fill: #f8b08a; opacity: .45; }
+  .ray line { stroke: #ec8658; stroke-width: 4.7; stroke-linecap: round; }
+  .cheek { fill: #f7a383; opacity: .9; }
+  .face ellipse.eye { fill: #4a2a1e; }
+  .face .line { fill: none; stroke: #4a2a1e; stroke-width: 1.3; stroke-linecap: round; }
   .face .yawn { fill: #5a2a1c; }
   .char.capped .ao-hat { display: none; } /* minsuterm: 잘 때는 차림의 모자류를 벗고 수면모자를 쓴다 */
   .cap-hat { fill: #4a6fd8; } .cap-brim { fill: #dfe7ff; } .cap-pom { fill: #ffffff; }
@@ -900,19 +902,6 @@
           <radialGradient id="glow" cx="50%" cy="45%" r="50%"><stop offset="0" class="glow-a"/><stop offset="1" class="glow-b"/></radialGradient>
           <radialGradient id="screenGlow" cx="50%" cy="50%" r="50%"><stop offset="0" class="sglow-a"/><stop offset="1" class="sglow-b"/></radialGradient>
           <!-- Claude 로고 외곽선(가운데가 0,0, 가장 긴 빛살 25)과 빛살별 부채꼴 -->
-          <path id="clogo" fill="#d97757" d="M-14.8 8.34L-5.74 3.25L-5.59 2.81L-5.74 2.57L-6.19 2.57L-7.7 2.47L-12.88 2.33L-17.37 2.15L-21.72 1.91L-22.81 1.68L-23.84 0.33L-23.74 -0.35L-22.81 -0.97L-21.5 -0.85L-18.58 -0.65L-14.21 -0.35L-11.04 -0.16L-6.34 0.33L-5.59 0.33L-5.49 0.02L-5.74 -0.16L-5.94 -0.35L-10.46 -3.42L-15.36 -6.66L-17.93 -8.52L-19.32 -9.47L-20.01 -10.35L-20.32 -12.29L-19.06 -13.68L-17.37 -13.56L-16.94 -13.44L-15.22 -12.13L-11.56 -9.29L-6.78 -5.77L-6.08 -5.19L-5.8 -5.39L-5.77 -5.53L-6.08 -6.05L-8.68 -10.75L-11.46 -15.53L-12.69 -17.51L-13.02 -18.7L-13.06 -18.88L-13.1 -19.06L-13.13 -19.23L-13.16 -19.4L-13.18 -19.57L-13.2 -19.74L-13.21 -19.92L-13.22 -20.1L-11.78 -22.05L-10.99 -22.31L-9.08 -22.05L-8.27 -21.35L-7.08 -18.63L-5.16 -14.35L-2.17 -8.53L-1.3 -6.81L-0.83 -5.21L-0.66 -4.72L-0.35 -4.72L-0.35 -5L-0.11 -8.28L0.34 -12.3L0.79 -17.48L0.94 -18.94L1.66 -20.69L3.1 -21.63L4.22 -21.09L5.14 -19.78L5.01 -18.92L4.46 -15.37L3.39 -9.79L2.69 -6.06L3.1 -6.06L3.56 -6.53L5.45 -9.04L8.62 -13L10.02 -14.57L11.66 -16.31L12.71 -17.14L14.69 -17.14L16.15 -14.97L15.49 -12.73L13.45 -10.14L11.76 -7.95L9.34 -4.69L7.82 -2.07L7.96 -1.86L8.32 -1.9L13.8 -3.07L16.76 -3.6L20.3 -4.21L21.89 -3.46L22.07 -2.7L21.44 -1.15L17.66 -0.22L13.23 0.67L6.63 2.23L6.55 2.29L6.64 2.4L9.62 2.68L10.89 2.75L14 2.75L19.8 3.19L21.31 4.19L22.22 5.41L22.07 6.35L19.74 7.53L16.59 6.79L9.24 5.04L6.72 4.41L6.37 4.41L6.37 4.62L8.47 6.67L12.32 10.15L17.14 14.62L17.38 15.73L16.76 16.61L16.11 16.51L11.88 13.33L10.24 11.9L6.55 8.78L6.3 8.78L6.3 9.11L7.15 10.36L11.66 17.12L11.89 19.2L11.56 19.87L10.4 20.28L9.11 20.05L6.48 16.35L3.76 12.19L1.57 8.46L1.3 8.61L0.01 22.54L-0.6 23.25L-2 23.79L-3.17 22.9L-3.78 21.47L-3.17 18.64L-2.42 14.94L-1.81 12L-1.26 8.35L-0.94 7.14L-0.96 7.06L-1.23 7.09L-3.98 10.87L-8.17 16.53L-11.48 20.07L-12.27 20.38L-13.65 19.67L-13.52 18.4L-12.75 17.27L-8.17 11.44L-5.4 7.83L-3.62 5.74L-3.63 5.44L-3.74 5.44L-15.91 13.34L-18.08 13.62L-19.01 12.75L-18.9 11.31L-18.45 10.85L-14.79 8.33Z"/>
-          <clipPath id="cray0"><path d="M0 0L39.94 2.11L44.21 12.71L33.96 21.13Z"/></clipPath>
-          <clipPath id="cray1"><path d="M0 0L35.02 19.32L32.68 32.37L23.64 32.27Z"/></clipPath>
-          <clipPath id="cray2"><path d="M0 0L25.3 30.98L23.13 39.76L7.77 39.24Z"/></clipPath>
-          <clipPath id="cray3"><path d="M0 0L9.81 38.78L-3.85 45.84L-14.52 37.27Z"/></clipPath>
-          <clipPath id="cray4"><path d="M0 0L-12.54 37.98L-26.22 37.8L-29.23 27.3Z"/></clipPath>
-          <clipPath id="cray5"><path d="M0 0L-27.76 28.8L-38.21 25.62L-38.49 10.9Z"/></clipPath>
-          <clipPath id="cray6"><path d="M0 0L-37.86 12.9L-46 0.63L-38.32 -11.49Z"/></clipPath>
-          <clipPath id="cray7"><path d="M0 0L-38.86 -9.47L-39.36 -23.81L-26.75 -29.74Z"/></clipPath>
-          <clipPath id="cray8"><path d="M0 0L-28.27 -28.3L-21.68 -40.57L-5.9 -39.56Z"/></clipPath>
-          <clipPath id="cray9"><path d="M0 0L-7.96 -39.2L6.52 -45.54L17.45 -35.99Z"/></clipPath>
-          <clipPath id="cray10"><path d="M0 0L15.55 -36.86L29.93 -34.93L35.74 -17.97Z"/></clipPath>
-          <clipPath id="cray11"><path d="M0 0L34.75 -19.82L45.66 -5.59L39.78 4.2Z"/></clipPath>
           <!-- Codex 로고의 구름과 그라데이션 (LobeHub Icons, MIT) -->
           <linearGradient id="cxGrad" gradientUnits="userSpaceOnUse" x1="12" x2="12" y1="1" y2="23"><stop stop-color="#B1A7FF"/><stop offset=".5" stop-color="#7A9DFF"/><stop offset="1" stop-color="#3941FF"/></linearGradient>
           <path id="cxcloud" fill="url(#cxGrad)" d="M8.086.457a6.105 6.105 0 013.046-.415c1.333.153 2.521.72 3.564 1.7a.117.117 0 00.107.029c1.408-.346 2.762-.224 4.061.366l.063.03.154.076c1.357.703 2.33 1.77 2.918 3.198.278.679.418 1.388.421 2.126a5.655 5.655 0 01-.18 1.631.167.167 0 00.04.155 5.982 5.982 0 011.578 2.891c.385 1.901-.01 3.615-1.183 5.14l-.182.22a6.063 6.063 0 01-2.934 1.851.162.162 0 00-.108.102c-.255.736-.511 1.364-.987 1.992-1.199 1.582-2.962 2.462-4.948 2.451-1.583-.008-2.986-.587-4.21-1.736a.145.145 0 00-.14-.032c-.518.167-1.04.191-1.604.185a5.924 5.924 0 01-2.595-.622 6.058 6.058 0 01-2.146-1.781c-.203-.269-.404-.522-.551-.821a7.74 7.74 0 01-.495-1.283 6.11 6.11 0 01-.017-3.064.166.166 0 00.008-.074.115.115 0 00-.037-.064 5.958 5.958 0 01-1.38-2.202 5.196 5.196 0 01-.333-1.589 6.915 6.915 0 01.188-2.132c.45-1.484 1.309-2.648 2.577-3.493.282-.188.55-.334.802-.438.286-.12.573-.22.861-.304a.129.129 0 00.087-.087A6.016 6.016 0 015.635 2.31C6.315 1.464 7.132.846 8.086.457z"/>
@@ -1892,18 +1881,17 @@
   const chars = new Map();
   const agentName = () => (data?.agent === 'codex' ? 'Codex' : 'Claude');
 
-  // Claude 로고의 빛살 12개. 실제 로고(simple-icons claude.svg) 외곽선 전체(#clogo)를 빛살마다 부채꼴(#cray0~11)로
-  // 잘라 보여 주므로 각도·길이·굵기·끝 모양이 로고 그대로다. 12조각을 합치면 원본 로고가 된다.
-  const RAY_ANGLES = [16,44.7,59.8,94.8,124.8,146.2,179.2,211.2,241.9,278.1,310.6,353];
+  // Claude의 빛살 12개: 끝이 둥근 굵은 빛살이 길고 짧게 번갈아 동그란 몸통을 두른다(2026-12-01 방 시안에서 고른 모양).
   // 빛살마다 박자(--t), 시작점(--d), 늘어나는 정도(--hi·--lo), 흔들리는 각도(--sw)를 달리 줘서 따로따로 움직이게 한다.
   // 늘어날 때는 몸통 가장자리(반지름 8)를 축으로 삼아 가운데가 삐져나오지 않게 한다(CSS .ray transform-origin).
+  const RAY_ANGLES = Array.from({ length: 12 }, (_, k) => k * 30 + 15);
   const RAYS = RAY_ANGLES.map((deg, i) => {
     const t = 2.6 + ((i * 7) % 5) * 0.45;
     const delay = -((i * 1.37) % t);
     const hi = 1.16 + ((i * 5) % 4) * 0.07;
     const lo = 0.8 + ((i * 3) % 3) * 0.05;
     const sw = (i % 2 ? 1 : -1) * (1.5 + (i % 3) * 0.75);
-    return `<g transform="rotate(${deg})"><g class="ray" style="--t:${t.toFixed(2)}s;--d:${delay.toFixed(2)}s;--hi:${hi.toFixed(2)};--lo:${lo.toFixed(2)};--sw:${sw}deg"><g transform="rotate(${-deg})"><use href="#clogo" clip-path="url(#cray${i})"/></g></g></g>`;
+    return `<g transform="rotate(${deg})"><g class="ray" style="--t:${t.toFixed(2)}s;--d:${delay.toFixed(2)}s;--hi:${hi.toFixed(2)};--lo:${lo.toFixed(2)};--sw:${sw}deg"><line x1="4.6" y1="0" x2="${i % 2 ? 12.3 : 13.9}" y2="0"/></g></g>`;
   }).join('');
 
   // 얼굴. Claude는 주황 몸통에 진한 눈, Codex는 구름 위쪽에 흰 눈(입은 로고의 >_ 프롬프트)
@@ -1979,12 +1967,12 @@
     return `<title class="no-i18n"></title><ellipse class="shadow" cx="0" cy="24" rx="14" ry="2.6"/>
       <ellipse class="cushion" cx="0" cy="19" rx="19" ry="5.4" style="display:none"/>
       <g class="hop"><g class="bob"><g class="lean"><g class="appear">
-        <g class="ao-back"></g><g class="rays">${RAYS}</g><circle class="cl-body" r="8.6"/>
+        <g class="cl-art" transform="scale(1.41)"><g class="ao-back"></g><g class="rays">${RAYS}</g><circle class="cl-body" r="8.6"/><circle class="cl-hi" cx="-2.9" cy="-3.4" r="3.4"/>
         <g transform="scale(.9)">
-          <circle class="cheek" cx="-5.6" cy="2.4" r="1.6"/><circle class="cheek" cx="5.6" cy="2.4" r="1.6"/>
+          <ellipse class="cheek" cx="-5.9" cy="1.9" rx="1.75" ry="1.05"/><ellipse class="cheek" cx="5.9" cy="1.9" rx="1.75" ry="1.05"/>
           <g class="face"></g><g class="ao-front" transform="scale(1.1111)"></g>${HELD}
           ${CAP}
-        </g>
+        </g></g>
       </g></g></g></g>${OVER}`;
   }
 
@@ -2148,7 +2136,7 @@
     if (kind === 'codex') {
       return '<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#mtIcoCloud"/><path d="M8.3 9.4l2.5 2.5-2.5 2.5M12.8 14.7h3.4" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     }
-    return `<svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="${CL_RAYS}" stroke="#d97757" stroke-width="2.3" stroke-linecap="round"/><circle r="6.3" fill="#d97757"/><circle cx="-2.2" cy="-.5" r="1.1" fill="#2b1d17"/><circle cx="2.2" cy="-.5" r="1.1" fill="#2b1d17"/></svg>`;
+    return `<svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="${CL_RAYS}" stroke="#ec8658" stroke-width="2.4" stroke-linecap="round"/><circle r="6.3" fill="#f39466"/><circle cx="-2.1" cy="-2.5" r="2.4" fill="#f8b08a" opacity=".45"/><circle cx="-2.2" cy="-.5" r="1.1" fill="#4a2a1e"/><circle cx="2.2" cy="-.5" r="1.1" fill="#4a2a1e"/></svg>`;
   }
   const agentBadge = (a) => `<span class="who no-i18n">${agentIcon(a.kind)}${a.badge ? `<span class="who-n">${a.badge}</span>` : ''}</span>`;
   let whoOpen = 0; // 이름을 띄운 항목

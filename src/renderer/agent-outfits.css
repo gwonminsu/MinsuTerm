@@ -21,3 +21,25 @@
 @media (prefers-reduced-motion: reduce) {
   .ao-blink, .ao-float, .ao-sway, .ao-flapL, .ao-flapR, .ao-tent { animation: none; }
 }
+
+/* second round of room outfits (2026-12-02): motion of the ones that move */
+.ao-pulse { animation: ao-pulse 2.2s ease-in-out infinite; }
+.ao-spin { transform-box: fill-box; transform-origin: 50% 50%; animation: ao-spin 6s linear infinite; }
+.ao-spin.ao-rev { animation-direction: reverse; animation-duration: 3.6s; }
+.ao-spin.ao-slow { animation-duration: 20s; }
+.ao-ring { transform-box: fill-box; transform-origin: 50% 50%; animation: ao-spin 9s linear infinite; }
+.ao-unring { transform-box: fill-box; transform-origin: 50% 50%; animation: ao-spin 9s linear infinite reverse; }
+.ao-turn { transform-box: fill-box; transform-origin: 50% 50%; animation: ao-turn 3.6s infinite; }
+.ao-swing { transform-box: fill-box; transform-origin: 50% 0; animation: ao-swing 2.6s ease-in-out infinite; }
+.ao-glowy { filter: drop-shadow(0 0 1.2px #ffe36a) drop-shadow(0 0 2.6px #ffc83a); }
+.ao-glowv { filter: drop-shadow(0 0 1px #d4b8ff) drop-shadow(0 0 2.2px #a77bff); }
+.ao-glowc { filter: drop-shadow(0 0 1px #b8fff6) drop-shadow(0 0 2.2px #3fe0e0); }
+.ao-glowg { filter: drop-shadow(0 0 1px #b8ffc8) drop-shadow(0 0 2.2px #3fff6a); }
+.ao-ice { filter: drop-shadow(0 0 .8px #dff4ff); }
+@keyframes ao-pulse { 50% { opacity: .5; } }
+@keyframes ao-spin { to { transform: rotate(360deg); } }
+@keyframes ao-turn { 0% { transform: scaleY(1); animation-timing-function: ease-in; } 25% { transform: scaleY(0); animation-timing-function: ease-out; } 50% { transform: scaleY(-1); animation-timing-function: ease-in; } 75% { transform: scaleY(0); animation-timing-function: ease-out; } 100% { transform: scaleY(1); } }
+@keyframes ao-swing { 0%, 100% { transform: rotate(-7deg); } 50% { transform: rotate(7deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .ao-pulse, .ao-spin, .ao-ring, .ao-unring, .ao-turn, .ao-swing { animation: none; }
+}
