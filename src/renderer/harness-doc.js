@@ -1,6 +1,6 @@
 'use strict';
 /* global HX, h, esc, icon, hydrateIcons, openMenu, samePath, hxOpenFile, hxDirty, hxPaint, hxKB, hxDir, hxSave, hxDiff, hxMarkdown, HX_BT,
-   HXB_FENCE, hxbParse, hxbJoin, hxbItemText, hxbItemLines, hxbShift, hxbSubtree, hxbApply, hxbUndo, hxbDedent, hxbSame, hxbLead */
+   HXB_FENCE, hxbParse, hxbJoin, hxbItemText, hxbItemLines, hxbShift, hxbSubtree, hxbApply, hxbUndo, hxbDedent, hxbSame, hxbLead, hxbMedia */
 
 /*
  * 하네스 보기 · 규칙: an instruction file written like a Notion page, where every block is a 규칙 (rule).
@@ -320,15 +320,17 @@ function hxdWhere(dr) {
 }
 
 /* ------------------------------------------------------------------ shape: how deep each rule sits */
-function hxdShape(bs) {
+function hxdShape(bs, free = false) {
   const depth = new Array(bs.length).fill(0);
   let stack = []; // the list items open above: their indents
+  let base = 0; // free (a prompt): the levels a run is indented by itself, with no list item above it (two spaces each)
   bs.forEach((b, i) => {
     if (b.type === 'blank') return;
     if (b.type === 'heading' || b.type === 'front') { stack = []; return; }
     const lead = hxbLead(b);
     while (stack.length && stack[stack.length - 1] >= lead) stack.pop();
-    depth[i] = stack.length;
+    if (!stack.length) base = free ? Math.round(lead / 2) : 0;
+    depth[i] = base + stack.length;
     if (b.type === 'item') stack.push(lead);
     else if (!lead) stack = [];
   });
@@ -357,7 +359,7 @@ function hxdRender(dr, focus) {
   if (!dr.blocks || dr.blocksFor !== dr.text) { dr.blocks = hxbParseFor(dr, dr.text); dr.blocksFor = dr.text; }
   const bs = dr.blocks;
   const top = box.scrollTop;
-  const depth = hxdShape(bs);
+  const depth = hxdShape(bs, hxdPrompt(dr));
   let ln = 1;
   dr.line0 = bs.map((b) => { const s = ln; ln += b.lines.length; return s; });
   const cx = { changed: hxdChanged(dr), imports: dr.host ? () => ({}) : hxdImports(dr) };
@@ -366,6 +368,7 @@ function hxdRender(dr, focus) {
   if (!html) html = `<div class="hxd-empty" data-start>${dr.readonly ? '비어 있습니다' : hxdPrompt(dr) ? '여기를 눌러 첫 블록을 쓰십시오' : '여기를 눌러 첫 규칙을 쓰십시오'}</div>${!dr.readonly && !dr.host && hxDraftable(dr.file) ? `<div class="hxd-draftrow hxd-ui"><button type="button" class="hxd-draftbtn" data-draft>${icon('arrowRight')}<span><b>에이전트에게 초안 부탁</b><small>폴더를 살펴보고 이 파일에 씁니다</small></span></button></div>` : ''}`;
   box.innerHTML = `<div class="hxd-doc${dr.readonly ? ' ro' : ''}">${html}<div class="hxd-tail" data-tail></div></div>`;
   hydrateIcons(box);
+  hxdMediaWire(box);
   const draft = box.querySelector('[data-draft]');
   if (draft) { // (its own press: not the page's writing or picking)
     for (const ev of ['pointerdown', 'mousedown']) draft.addEventListener(ev, (e) => e.stopPropagation());
@@ -428,6 +431,7 @@ function hxdCard(dr, b, i, cx) {
   if (b.type === 'table') return `<div class="hxd-card hxd-table no-i18n">${hxMarkdown(ls.join('\n'))}</div>`;
   if (b.type === 'quote') return `<div class="hxd-card hxd-quote no-i18n">${ls.map((l) => hxdInline(l.replace(/^\s*>\s?/, ''))).join('<br>')}</div>`;
   if (b.type === 'hr') return '<div class="hxd-card hxd-hr"><i></i></div>';
+  if (b.type === 'media') return hxdMediaCard(b);
   if (b.type === 'front') {
     const paths = [];
     const kv = [];
@@ -443,6 +447,70 @@ function hxdCard(dr, b, i, cx) {
       ${kv.map(([k, v]) => `<div class="hxd-kv no-i18n"><b>${esc(k)}</b> ${esc(v)}</div>`).join('')}</div>`;
   }
   return `<div class="hxd-card hxd-other no-i18n">${esc(ls.join('\n'))}</div>`;
+}
+/** A local path as a file: URL (each part encoded: # ? % and spaces are file name characters there). */
+function hxdFileUrl(p) {
+  const s = String(p).replace(/\\/g, '/');
+  const enc = s.split('/').map((seg, k) => (k === 0 && /^[A-Za-z]:$/.test(seg) ? seg : encodeURIComponent(seg))).join('/');
+  return s.startsWith('//') ? `file:${enc}` : s.startsWith('/') ? `file://${enc}` : `file:///${enc}`;
+}
+const HXD_MEDIA = {
+  image: { icon: 'camera', note: '' },
+  video: { icon: 'play', note: '에이전트는 영상을 직접 보지 못하고 이 파일의 경로만 받습니다' },
+  audio: { icon: 'music', note: '에이전트는 소리를 직접 듣지 못하고 이 파일의 경로만 받습니다' },
+};
+const HXD_PLAY = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z"/></svg>';
+const HXD_PAUSE = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect fill="currentColor" x="6.5" y="5" width="4" height="14" rx="1.3"/><rect fill="currentColor" x="13.5" y="5" width="4" height="14" rx="1.3"/></svg>';
+/**
+ * A file in a prompt shown as itself, as a page would: the picture or the video with its name (and size or length)
+ * under it, a sound as a slim player; the whole path in the tooltip. One that cannot be shown is a one-line note.
+ */
+function hxdMediaCard(b) {
+  const K = HXD_MEDIA[b.kind];
+  const url = esc(hxdFileUrl(b.path));
+  const name = esc(b.path.split(/[\\/]/).pop());
+  const tip = esc(b.path);
+  const tag = K.note ? `<span class="hxd-mtag" title="${K.note}">경로만 전달</span>` : '';
+  const miss = `<div class="hxd-mmiss" title="${tip}">${icon(K.icon)}<b class="no-i18n">${name}</b><span>미리 볼 수 없습니다 · 파일이 없거나 지원하지 않는 형식입니다</span></div>`;
+  if (b.kind === 'audio') {
+    return `<div class="hxd-card hxd-media k-audio">${miss}<div class="hxd-aud" title="${tip}"><audio src="${url}" preload="metadata"></audio>
+      <button type="button" class="hxd-aplay" tabindex="-1">${HXD_PLAY}</button>
+      <div class="hxd-ainfo"><div class="hxd-arow"><b class="no-i18n">${name}</b><span class="hxd-atime no-i18n">0:00</span></div><div class="hxd-abar"><i></i></div></div>${tag}</div></div>`;
+  }
+  const view = b.kind === 'image' ? `<img src="${url}" alt="" draggable="false">` : `<video src="${url}" controls preload="metadata"></video>`;
+  return `<div class="hxd-card hxd-media k-${b.kind}">${miss}<div class="hxd-mview">${view}</div><div class="hxd-mcap" title="${tip}">${icon(K.icon)}<b class="no-i18n">${name}</b><span class="hxd-mmeta no-i18n"></span>${tag}</div></div>`;
+}
+const hxdClock = (s) => { const v = Math.max(0, Math.floor(s || 0)); return `${Math.floor(v / 60)}:${String(v % 60).padStart(2, '0')}`; };
+/** The shown files come alive: a size or a length once known, the note when one cannot load, a sound's own player. */
+function hxdMediaWire(box) {
+  for (const card of box.querySelectorAll('.hxd-media')) {
+    const m = card.querySelector('img, video, audio');
+    const meta = card.querySelector('.hxd-mmeta');
+    m.addEventListener('error', () => card.classList.add('missing'));
+    if (m.tagName === 'IMG') m.addEventListener('load', () => { meta.textContent = `${m.naturalWidth}×${m.naturalHeight}`; });
+    else if (meta) m.addEventListener('loadedmetadata', () => { meta.textContent = hxdClock(m.duration); });
+    if (m.tagName !== 'AUDIO') continue;
+    const btn = card.querySelector('.hxd-aplay');
+    const time = card.querySelector('.hxd-atime');
+    const bar = card.querySelector('.hxd-abar');
+    const show = () => {
+      const d = Number.isFinite(m.duration) ? m.duration : 0;
+      time.textContent = d ? `${hxdClock(m.currentTime)} / ${hxdClock(d)}` : hxdClock(m.currentTime);
+      bar.firstChild.style.width = d ? `${(m.currentTime / d) * 100}%` : '0';
+    };
+    const state = () => { card.classList.toggle('playing', !m.paused); btn.innerHTML = m.paused ? HXD_PLAY : HXD_PAUSE; };
+    for (const ev of ['loadedmetadata', 'timeupdate']) m.addEventListener(ev, show);
+    for (const ev of ['play', 'pause', 'ended']) m.addEventListener(ev, state);
+    btn.addEventListener('click', (e) => { e.stopPropagation(); if (m.paused) m.play().catch(() => {}); else m.pause(); });
+    bar.addEventListener('pointerdown', (e) => { // (a press on the bar goes there: not a pick of the block)
+      e.stopPropagation();
+      e.preventDefault();
+      if (!Number.isFinite(m.duration) || !m.duration) return;
+      const r = bar.getBoundingClientRect();
+      m.currentTime = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * m.duration;
+      show();
+    });
+  }
 }
 /** How each @import line of this file fares (the map knows which files came in and which were missing). */
 function hxdImports(dr) {
@@ -585,7 +653,7 @@ function hxdSpy(dr) {
 function hxdFocus(dr, f) {
   const row = dr.el.blocks.querySelector(`.hxd-r[data-b="${f.b}"]`);
   if (!row) return;
-  if (f.card) { hxdEditCard(dr, f.b); return; }
+  if (f.card) { if (dr.blocks[f.b] && dr.blocks[f.b].type === 'media') hxdPickSet(dr, f.b); else hxdEditCard(dr, f.b); return; } // (a picture is picked, as a whole)
   const el = row.querySelector('.hxd-t');
   if (!el || dr.readonly) return;
   el.focus({ preventScroll: true });
@@ -853,11 +921,12 @@ function hxdEnter(dr, el, i) {
   hxbApply(dr, bs, { focus: { b: j, off: 0 } });
 }
 /** Where Tab / Shift+Tab takes a rule: the column to indent it to, or null (markdown nests only under a list item). */
-function hxdTabTo(bs, i, dir) {
+function hxdTabTo(bs, i, dir, free = false) {
   const b = bs[i];
   if (!b || b.type === 'heading' || b.type === 'front' || b.type === 'blank') return null;
   const lead = hxbLead(b);
   let to = null;
+  let held = false; // a list item above holds it: its level follows the list's
   for (let k = i - 1; k >= 0; k--) {
     const p = bs[k];
     if (p.type === 'blank') continue;
@@ -867,21 +936,25 @@ function hxdTabTo(bs, i, dir) {
       if (p.type !== 'item') { if (pl > lead) continue; break; }
       if (pl > lead) continue; // inside the sibling above: look past it
       // a list item goes under the item at its own level; other rules under the item they follow
+      held = true;
       if (b.type === 'item' ? pl === lead : true) to = pl + p.marker.length + p.gap.length;
       break;
     } else {
-      if (p.type === 'item' && pl < lead) { to = pl; break; }
+      if (p.type === 'item' && pl < lead) { to = pl; held = true; break; }
       if (pl < lead && p.type !== 'item') { to = 0; break; }
     }
   }
   if (dir < 0 && to == null && lead > 0) to = 0;
+  // free (a prompt, not a markdown file: indented words are never read as code there): with no list item to hang
+  // from, anything goes in and out two spaces a level
+  if (free && !held) to = dir > 0 ? (lead < 16 ? lead + 2 : null) : lead > 0 ? Math.max(0, lead - 2) : null;
   if (to == null || to === lead || (dir > 0 && to < lead)) return null;
   return to;
 }
 /** Tab / Shift+Tab on rules a..end (one rule, or the picked ones): one level in or out, together. */
 function hxdIndentRun(dr, a, end, dir, focus) {
   const bs = dr.blocks.slice();
-  const to = hxdTabTo(bs, a, dir);
+  const to = hxdTabTo(bs, a, dir, hxdPrompt(dr));
   if (to == null) { // why Tab did nothing
     if (dir > 0 && bs[a] && bs[a].type !== 'heading') toast(bs[a].type === 'item' ? HXD_TIP_NEST_ITEM : HXD_TIP_NEST_PARA, { icon: 'info', ms: 2600 });
     return;
@@ -1122,7 +1195,7 @@ function hxdMenu(dr, i, x, y) {
     return;
   }
   const now = hxdFmt(b);
-  const fmts = b.type === 'front' || b.type === 'table' || b.type === 'quote' ? [] : hxdFormats(dr);
+  const fmts = b.type === 'front' || b.type === 'table' || b.type === 'quote' || b.type === 'media' ? [] : hxdFormats(dr);
   hxdOpenMenu(dr, [
     ...(fmts.length ? [{ label: '형식' }, ...fmts.map((f) => ({ icon: f.icon, text: f.text, hint: f.mark, cls: f.k === now ? 'hxd-on' : '', run: () => hxdConvert(dr, i, f.k) })), '-'] : []),
     ...(b.type === 'front' ? [] : [
@@ -1833,6 +1906,7 @@ function hxdWire(dr) {
     const lb = e.target.closest('[data-lang]');
     if (lb) { const li = Number(lb.dataset.lang); const f = HXD_CODE_OPEN.exec(hxbDedent(dr.blocks[li].lines[0], hxbLead(dr.blocks[li]))); hxdLangMenu(dr, lb, f ? (f[3] || '').trim() : '', (k) => hxdSetLang(dr, li, k)); return; }
     const card = e.target.closest('.hxd-card');
+    if (card && card.classList.contains('hxd-media')) { if (!e.target.closest('video, .hxd-abar')) hxdPickSet(dr, Number(card.closest('[data-b]').dataset.b)); return; } // (a file shown is picked: Delete, drag, move; its player keeps its own clicks)
     if (card && !card.classList.contains('editing') && !e.target.closest('button, a')) hxdEditCard(dr, Number(card.closest('[data-b]').dataset.b), { x: e.clientX, y: e.clientY, cell: e.target.closest('th, td') });
   });
   // writing in a rule lets the picked ones go; the page itself takes the keys while rules are picked

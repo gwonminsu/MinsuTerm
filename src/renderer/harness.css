@@ -651,6 +651,46 @@ button.hx-sw.on:hover i { transform: translateX(10px); }
 .hxd-kv { color: var(--muted); font-size: 12px; }
 .hxd-kv b { color: var(--text-2); font-weight: 600; margin-right: 4px; }
 .hxd-other { padding: 6px 10px; white-space: pre-wrap; font: 12.5px/1.6 'Cascadia Mono', Consolas, monospace; color: var(--text-2); }
+/* a picture, video or sound in a prompt (the composer): shown as itself, as on a page — no box around a picture or a
+   video, its name under it; a sound as a slim player of its own. A click picks it (a ring), Delete takes it out. */
+.hxd-media { flex: 0 1 auto; max-width: 100%; cursor: default; border-radius: 10px; }
+.hxd-card.hxd-media:not(.editing):hover { box-shadow: none; }
+.hxd-mview { display: flex; }
+.hxd-mview img, .hxd-mview video { display: block; max-width: 100%; border-radius: 8px; box-shadow: 0 0 0 1px var(--border); transition: box-shadow .12s; }
+.hxd-mview img { max-height: 280px; object-fit: contain; background: repeating-conic-gradient(color-mix(in srgb, var(--text) 5%, transparent) 0 25%, transparent 0 50%) 0 0 / 14px 14px; }
+.hxd-mview video { width: 560px; max-height: 315px; background: #000; }
+.hxd-media:hover .hxd-mview > *, .hxd-media:hover .hxd-aud { box-shadow: 0 0 0 1px var(--border-strong); }
+.hxd-r.picked .hxd-mview > *, .hxd-r.picked .hxd-aud { box-shadow: 0 0 0 2px var(--violet); }
+.hxd-r:has(> .hxd-media) { margin-top: 10px; margin-bottom: 10px; }
+.hxd-r.picked:has(> .hxd-media) { background: none; box-shadow: none; } /* (picked: the ring round the file, not a band across the page) */
+.hxd-mcap { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 7px 2px 0; font-size: 11.5px; color: var(--dim); }
+.hxd-mcap .ico { width: 12px; height: 12px; flex: none; }
+.hxd-mcap b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; color: var(--text-2); }
+.hxd-mmeta { flex: none; }
+.hxd-mmeta:not(:empty)::before { content: '·'; margin-right: 6px; }
+.hxd-mtag { flex: none; margin-left: 2px; padding: 1px 7px; border-radius: 99px; font-size: 10.5px; color: var(--muted); background: var(--surface-3); cursor: help; }
+/* a sound */
+.hxd-media.k-audio { flex: 1 1 auto; max-width: 520px; }
+.hxd-aud { display: flex; align-items: center; gap: 12px; padding: 9px 12px 9px 9px; border-radius: 10px; background: var(--surface-2); box-shadow: 0 0 0 1px var(--border); transition: box-shadow .12s; }
+.hxd-aplay { flex: none; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: var(--grad); color: #fff; cursor: pointer; box-shadow: 0 3px 10px rgba(143, 115, 255, .3); }
+.hxd-aplay:hover { filter: brightness(1.08); }
+.hxd-aplay svg { margin-left: 2px; }
+.hxd-media.playing .hxd-aplay svg { margin-left: 0; }
+.hxd-ainfo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px; }
+.hxd-arow { display: flex; align-items: baseline; gap: 10px; font-size: 12.5px; }
+.hxd-arow b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--text); }
+.hxd-atime { flex: none; font: 11px 'Cascadia Mono', Consolas, monospace; color: var(--dim); }
+.hxd-abar { position: relative; height: 4px; border-radius: 2px; background: var(--surface-3); cursor: pointer; }
+.hxd-abar::before { content: ''; position: absolute; inset: -7px 0; } /* (an easier bar to hit) */
+.hxd-abar i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 2px; background: var(--violet); }
+/* one that cannot be shown: a line saying so */
+.hxd-mmiss { display: none; align-items: center; gap: 8px; min-width: 0; padding: 9px 12px; border-radius: 8px; border: 1px dashed var(--border-strong); font-size: 12px; color: var(--dim); }
+.hxd-mmiss .ico { width: 14px; height: 14px; flex: none; }
+.hxd-mmiss b { flex: none; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--text-2); }
+.hxd-mmiss span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hxd-media.missing > :not(.hxd-mmiss) { display: none; }
+.hxd-media.missing .hxd-mmiss { display: flex; }
+.hxd-r.picked .hxd-media.missing .hxd-mmiss { border-color: var(--violet); }
 .hxd-card.editing { padding: 8px 10px; background: var(--surface-2); box-shadow: 0 0 0 1px color-mix(in srgb, var(--violet) 45%, transparent); }
 .hxd-cta { display: block; width: 100%; resize: none; border: 0; outline: none; padding: 0; margin: 0; overflow: hidden; background: transparent; color: var(--text); font: 12.5px/1.65 'Cascadia Mono', Consolas, 'D2Coding', 'Malgun Gothic', monospace; }
 .hxd-chint { margin-top: 6px; font-size: 10.5px; color: var(--dim); }

@@ -591,7 +591,7 @@ const bgKinds = () => BG_KINDS.map(([k, n, d, ln, ld]) => {
   return isLight() ? [k, ln, ld, `${tr('다크 모드')}: ${tr(n)}`] : [k, n, d, `${tr('라이트 모드')}: ${tr(ln)}`];
 });
 /** The name of a background as the mode on screen shows it. */
-const bgKindName = (k) => nameOf(bgKinds(), k);
+const bgKindName = (k) => { const l = bgKinds(); return tr((l.find((i) => i[0] === k) || l[0])[1]); };
 
 /* ---------- effect engine ---------- */
 
@@ -5591,22 +5591,32 @@ const WG_RUNNERS = {
     + ['🍃', '🍃', '🍃', '🍃'].map((e, i) => `<b class="wr-leaf" style="--d:${(i * 25 + 15).toFixed(1)}%">${e}</b>`).join(''),
   ...(window.WG_MORE ? window.WG_MORE.runners : {}), // 지퍼 · 컨베이어 벨트 · 톱니 체인 · 도미노 (fx/wg-more.js)
 };
-/** Keep the runner layer of a pane (or a preview) in step with its frame style. */
+/**
+ * Keep the runner layer of a pane (or a preview) in step with its frame style. A pane out of sight has none (on is
+ * false for it: updateTileHead, applyLayout): its drawings, canvases, timers and size watcher all go, and are made
+ * again when it shows. el.wgSince, when set, is when its work began: the new layer carries on from where the lap would
+ * be by now, as if it had gone round all along.
+ */
 function syncRunners(el, style, on) {
   let layer = el.querySelector(':scope > .wg-run');
   const make = on && WG_RUNNERS[style];
   if (!make) { if (layer) { stopRunners(layer); layer.remove(); } return; }
   if (layer && layer.dataset.style === style) return;
+  const since = layer ? null : el.wgSince; // (another style picked meanwhile starts as it always has)
   if (layer) stopRunners(layer); // another style takes the layer over: the old one's observer and timer must not go on
   else { layer = document.createElement('div'); layer.className = 'wg-run'; el.appendChild(layer); }
   layer.dataset.style = style;
+  layer.wgSince = since; // (the frames of fx/wg-more.js take it up as they draw themselves)
   layer.innerHTML = make();
-  const fit = window.WG_MORE?.fit[style] || (style === 'relay' ? relayGeometry : style === 'santa' ? santaGeometry : RUN_CFG[style] ? runnerGeometry : null);
+  const more = window.WG_MORE?.fit[style];
+  const fit = more || (style === 'relay' ? relayGeometry : style === 'santa' ? santaGeometry : RUN_CFG[style] ? runnerGeometry : null);
   if (style === 'santa') startSantaRound(layer);
   if (fit) {
     fit(layer);
-    // the pane resized (window, split, sidebar…): re-measure the track instead of letting it fall apart
-    let last = '';
+    // the pane resized (window, split, sidebar…): re-measure the track instead of letting it fall apart (not when the
+    // observer first reports the size fit has just been given: built again, a frame whose parts go round at different
+    // rates lost its place in the lap)
+    let last = `${layer.clientWidth}x${layer.clientHeight}`;
     let raf = 0;
     const ro = new ResizeObserver(() => {
       if (layer.runFit !== ro || !layer.isConnected) { ro.disconnect(); return; } // replaced, or gone with its tab / preview
@@ -5616,6 +5626,8 @@ function syncRunners(el, style, on) {
     ro.observe(layer);
     layer.runFit = ro;
   }
+  // (with this pane's lap times set by fit; wg-more.js frames did it themselves before their first painting)
+  if (!more && since != null) { const age = document.timeline.currentTime - since; for (const an of layer.getAnimations({ subtree: true })) an.currentTime = age; }
 }
 /** A runner layer is going away or changing style: stop watching its size, stop its santa round. */
 function stopRunners(layer) {
@@ -6144,6 +6156,8 @@ function createTab(opts = {}) {
     return true;
   });
   term.onWriteParsed(() => {
+    // out of sight nobody types into it and no cursor is drawn: the caret is read when it shows again (applyLayout)
+    if (!tabShown(tab)) { tab.caretStale = true; return; }
     // typing moves the cursor along the caret's row: follow that at once; jumps elsewhere wait to settle
     const b = term.buffer.active;
     let hidden = false;
@@ -6181,6 +6195,27 @@ function createTab(opts = {}) {
       placeAt(ch._textarea, tab.caret);
     };
   } catch { /* xterm internals changed: keep its defaults */ }
+  /*
+   * Out of sight, two things xterm does on every line of output wait until the tab shows again (catchUp): drawing
+   * every row again for the selection (each time the screen moves up a line, with or without a selection, and past its
+   * own pause for a terminal out of view), and fitting the scroll bar to the new length (a read of the layout). With
+   * forty agents redrawing their screens behind the tab in front, the two took most of every second.
+   */
+  try {
+    const rs = term._core._renderService, vp = term._core.viewport;
+    const selDraw = rs.handleSelectionChanged.bind(rs);
+    rs.handleSelectionChanged = (start, end, columnSelectMode) => {
+      if (tabShown(tab)) return selDraw(start, end, columnSelectMode);
+      Object.assign(rs._selectionState, { start, end, columnSelectMode }); // (what the next draw takes up)
+      tab.selStale = true;
+    };
+    const vpSync = vp.syncScrollArea.bind(vp);
+    vp.syncScrollArea = (immediate) => { if (tabShown(tab)) vpSync(immediate); else tab.vpStale = true; };
+    tab.xtCatchUp = () => {
+      if (tab.vpStale) { tab.vpStale = false; vpSync(true); }
+      if (tab.selStale) { tab.selStale = false; const s = rs._selectionState; selDraw(s.start, s.end, s.columnSelectMode); }
+    };
+  } catch { /* xterm internals changed: it does them all as before */ }
   syncRenderer(tab);
 
   // OSC 9;9;<cwd> from our prompt hooks; other OSC 9 / 777 payloads are agent notifications.
@@ -6572,9 +6607,11 @@ function updateTileHead(tab) {
     host.classList.toggle('agent-claude', tab.agent === 'claude');
     host.classList.toggle('agent-codex', tab.agent === 'codex');
     for (const s of Object.keys(STATUS_TEXT)) host.classList.toggle(`st-${s}`, tab.status === s);
-    host.classList.toggle('busy', !!S.settings.workGlow && !!tab.agent && tab.status === 'working');
+    const busy = !!S.settings.workGlow && !!tab.agent && tab.status === 'working';
+    host.classList.toggle('busy', busy);
+    if (!busy) host.wgSince = null; else if (host.wgSince == null) host.wgSince = document.timeline.currentTime; // (see syncRunners)
     host.dataset.wg = S.settings.workGlow ? S.settings.workGlowStyle || 'orbit' : ''; // empty when off: a wide frame's room (glow-b.css) goes too
-    syncRunners(host, host.dataset.wg, host.classList.contains('busy'));
+    syncRunners(host, host.dataset.wg, busy && tabShown(tab));
     const hs = host.querySelector('.tile-head .ico-slot');
     if (hs && hs.dataset.name !== iname) { hs.innerHTML = icon(iname); hs.dataset.name = iname; }
     host.querySelector('.tile-title').textContent = tabLabel(tab);
@@ -6613,6 +6650,10 @@ function activate(id) {
   for (const t of S.tabs) updateTabEl(t);
   if (tab.unseen) { tab.unseen = false; updateTabEl(tab); }
   applyLayout();
+  // on screen again: its GPU renderer back if it lost it (a window holds some 16 WebGL contexts; past that the oldest
+  // goes), its gauge read now rather than at the next round (only the gauges on screen are read)
+  syncRenderer(tab);
+  if (tab.agent) pollGauge(tab);
   if (tab.pendingCelebrate) setTimeout(() => celebrate(tab), 250); // its task finished while you were elsewhere
   requestAnimationFrame(() => {
     if (!S.overlay) tab.term.focus();
@@ -6676,6 +6717,9 @@ function applyLayout() {
     t.host.classList.toggle('active', t.id === S.activeId);
     t.host.style.order = i >= 0 ? String(i) : '';
     t.host.style.gridColumn = '';
+    // a working frame's runners: let go by a pane leaving the screen, made again (mid-lap) for one coming on, before
+    // this frame is drawn
+    syncRunners(t.host, t.host.dataset.wg, t.host.classList.contains('busy') && tabShown(t));
   }
   // no empty cells: the last tile stretches over the leftover columns
   if (view.kind !== 'single' && tiles.length) {
@@ -6704,7 +6748,14 @@ function applyLayout() {
     bar.querySelector('.gb-title').textContent = p ? p.name : basename(S.grid);
     bar.querySelector('.gb-sub').textContent = `탭 ${tiles.length}개 · 에이전트 ${agents}개`;
   }
-  requestAnimationFrame(() => { (tiles.length ? tiles : [activeTab()]).forEach(fitTab); scheduleCursor(); });
+  requestAnimationFrame(() => { (tiles.length ? tiles : [activeTab()]).forEach((t) => { fitTab(t); catchUp(t); }); scheduleCursor(); });
+}
+/** What a tab put off while it was out of sight (see createTab, schedulePromptBoxes): done once it shows. */
+function catchUp(tab) {
+  if (!tab || !tabShown(tab)) return;
+  if (tab.xtCatchUp) tab.xtCatchUp();
+  if (tab.caretStale) { tab.caretStale = false; settleCaret(tab); }
+  if (tab.pboxStale) { tab.pboxStale = false; schedulePromptBoxes(tab); }
 }
 
 /* --- split panes ----------------------------------------------------- */
@@ -7677,7 +7728,14 @@ function promptDeco(tab, style, boxes, geo, g) {
 
 function schedulePromptBoxes(tab) {
   if (tab.pboxRaf) return;
+  // a tab out of sight gets its boxes when it shows again (applyLayout): forty agents behind the one in front, each
+  // scrolling, had every frame measure the layout forty times over for boxes nobody could see
+  if (!tabShown(tab)) { tab.pboxStale = true; return; }
   tab.pboxRaf = requestAnimationFrame(() => { tab.pboxRaf = 0; drawPromptBoxes(tab); });
+}
+/** On screen: the tab in front or a pane of the split or grid shown. Every other tab is hidden out of the window (styles.css). */
+function tabShown(tab) {
+  return !!tab.host && (tab.host.classList.contains('active') || tab.host.classList.contains('tiled'));
 }
 
 const luma = (c) => (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255;
@@ -8051,7 +8109,7 @@ async function pollGauge(tab) {
 /** Every few seconds, the gauges that can be seen (the active tab, or the tabs on screen in a split or grid). */
 function gaugeTick() {
   if (document.hidden) return;
-  for (const t of S.tabs) if (t.agent && t.host && t.host.offsetParent !== null) pollGauge(t);
+  for (const t of S.tabs) if (t.agent && tabShown(t)) pollGauge(t);
 }
 function refreshGauges() {
   for (const t of S.tabs) syncGauge(t);
@@ -10920,25 +10978,57 @@ function composerBlocksCaret(field, page) {
 }
 
 const COMPOSER_VIEW_KEY = 'mt-composer-view'; // the composer's view the user picked last: 블록 (default) or 원문
-/** Paths dropped on the page: into the words under the pointer, or a block of their own at the end. */
-function composerDropPaths(dr, e, paths) {
-  const r = e && document.caretRangeFromPoint(e.clientX, e.clientY); // (pasted with no caret in the words: no point)
+/**
+ * Paths dropped on the page (or pasted where no words take them): into the words under the pointer, or a block of
+ * their own at the end. A picture, a video or a sound gets a block of its own, shown as itself (harness-doc.js), after
+ * the block it was dropped on.
+ */
+function composerDropPaths(dr, e, paths, caret) {
+  const media = paths.filter((p) => hxbMedia(p));
+  const rest = paths.filter((p) => !hxbMedia(p));
+  const r = caret || (e && document.caretRangeFromPoint(e.clientX, e.clientY)); // (pasted with no caret in the words: no point)
   const n = r && r.startContainer;
   const el = n && (n.nodeType === 1 ? n : n.parentElement)?.closest('.hxd-t');
-  const add = paths.join(' ') + ' ';
-  if (el && dr.el.blocks.contains(el) && el.isContentEditable) {
+  const inWords = !!(el && dr.el.blocks.contains(el) && el.isContentEditable);
+  if (rest.length && inWords) {
     el.focus({ preventScroll: true });
     const s = getSelection();
     s.removeAllRanges();
     s.addRange(r);
-    document.execCommand('insertText', false, add);
-    return;
+    document.execCommand('insertText', false, rest.join(' ') + ' ');
+    if (!media.length) return;
   }
-  // (an empty last block takes them; else they get one of their own)
-  const bs = dr.blocks.filter((b, k) => !(k === dr.blocks.length - 1 && b.type === 'para' && !hxbJoin([b]).trim()));
-  bs.push({ type: 'para', lines: [add.trimEnd()] });
-  const at = hxdSpace(bs, bs.length - 1);
-  hxbApply(dr, bs, { focus: { b: at, off: 'end' } });
+  const add = [...(rest.length && !inWords ? [{ type: 'para', lines: [rest.join(' ')] }] : []), ...media.map((p) => ({ type: 'media', ...hxbMedia(p), lines: [p] }))];
+  const row = (inWords ? el : e ? document.elementFromPoint(e.clientX, e.clientY) : null)?.closest('.hxd-r[data-b]');
+  let bs = dr.blocks.slice();
+  let at;
+  if (row && dr.el.blocks.contains(row)) {
+    const i = Number(row.dataset.b);
+    const empty = bs[i] && bs[i].type === 'para' && !hxbJoin([bs[i]]).trim();
+    if (empty) { bs.splice(i, 1); at = i; } else at = hxbSubtree(bs, i); // (an empty block takes them; else after the block and what is nested under it)
+  } else { // (an empty last block takes them; else they come at the end)
+    bs = bs.filter((b, k) => !(k === bs.length - 1 && b.type === 'para' && !hxbJoin([b]).trim()));
+    at = bs.length;
+  }
+  bs.splice(at, 0, ...add);
+  const first = hxdSpace(bs, at, at + add.length - 1);
+  const last = bs.indexOf(add[add.length - 1]);
+  // put at the end: an empty block under them to go on writing in (as below a picture put in a document); else they are picked
+  let tail = null;
+  if (!bs.slice(last + 1).some((b) => b.type !== 'blank')) { tail = { type: 'para', lines: [''] }; bs.push(tail); hxdSpace(bs, bs.length - 1); }
+  hxbApply(dr, bs, { focus: tail ? { b: bs.indexOf(tail), off: 'end' } : { pick: [first, last] } });
+}
+/** The same in 원문: the paths at the caret, a picture, video or sound on a line of its own (so the page shows it). */
+function composerRawPaths(dr, ta, paths) {
+  const media = paths.filter((p) => hxbMedia(p));
+  const rest = paths.filter((p) => !hxbMedia(p));
+  let add = rest.length ? rest.join(' ') + ' ' : '';
+  if (media.length) {
+    const before = ta.value.slice(0, ta.selectionStart) + add;
+    add += `${before && !before.endsWith('\n') ? '\n' : ''}${media.join('\n')}\n`;
+  }
+  ta.setRangeText(add, ta.selectionStart, ta.selectionEnd, 'end');
+  dr.text = ta.value;
 }
 
 /**
@@ -11040,17 +11130,20 @@ function openComposer() {
     e.preventDefault();
     e.stopPropagation();
     const paths = droppedPaths(e);
-    if (paths.length) { ta.setRangeText(paths.join(' ') + ' ', ta.selectionStart, ta.selectionEnd, 'end'); dr.text = ta.value; }
+    if (paths.length) composerRawPaths(dr, ta, paths);
   });
   // files copied in Explorer / Finder and pasted: their paths, as a drop puts them — where the caret is (the page's
-  // words, 원문, a code block), else a block of their own
+  // words, 원문, a code block), else a block of their own; a picture, video or sound shown as itself (not in a code block)
   body.addEventListener('paste', (e) => {
     const paths = pastedPaths(e);
     if (!paths.length) return;
     e.preventDefault();
     e.stopPropagation();
     const el = e.target instanceof Element ? e.target : null;
-    if (el && (el.isContentEditable || el.matches('textarea, input'))) document.execCommand('insertText', false, paths.join(' ') + ' ');
+    const s = getSelection();
+    if (el === ta) composerRawPaths(dr, ta, paths);
+    else if (el && el.closest('.hxd-t') && s.rangeCount) composerDropPaths(dr, null, paths, s.getRangeAt(0));
+    else if (el && (el.isContentEditable || el.matches('textarea, input'))) document.execCommand('insertText', false, paths.join(' ') + ' ');
     else composerDropPaths(dr, null, paths);
   }, true);
 

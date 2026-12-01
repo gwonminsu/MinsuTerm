@@ -36,7 +36,9 @@
 }
 #stage:has(#gridbar:not([hidden])) #terminals.grid { padding-top: 56px; }
 #stage:has(#zoombar:not([hidden])) .term-host.active { top: 56px; }
-#terminals.grid .term-host { position: relative; inset: auto; display: none; }
+#terminals.grid .term-host { position: relative; inset: auto; }
+/* the tabs left out: over the whole area, out of sight as a hidden single tab is (styles.css), not display: none */
+#terminals.grid .term-host:not(.tiled) { position: absolute; inset: 0; }
 #terminals.grid .term-host.tiled {
   display: flex;
   visibility: visible;

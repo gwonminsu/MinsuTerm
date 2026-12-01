@@ -3044,5 +3044,11 @@
  "거북": "Turtle",
  "코끼리": "Elephant",
  "열기구": "Hot air balloons",
- "아침 하늘로 열기구가 천천히 떠오르고 가끔 버너 불꽃이 켜짐": "Hot air balloons rise slowly into the morning sky, their burners flaring now and then"
+ "아침 하늘로 열기구가 천천히 떠오르고 가끔 버너 불꽃이 켜짐": "Hot air balloons rise slowly into the morning sky, their burners flaring now and then",
+ "경로만 전달": "Path only",
+ "미리 볼 수 없습니다": "No preview",
+ "미리 볼 수 없습니다 · 파일이 없거나 지원하지 않는 형식입니다": "No preview · the file is missing or in a format that cannot be shown",
+ "에이전트는 소리를 직접 듣지 못하고 이 파일의 경로만 받습니다": "The agent cannot listen to the sound itself; it only gets the path of this file",
+ "에이전트는 영상을 직접 보지 못하고 이 파일의 경로만 받습니다": "The agent cannot watch the video itself; it only gets the path of this file",
+ "파일이 없거나 지원하지 않는 형식입니다": "The file is missing or in a format that cannot be shown"
 }

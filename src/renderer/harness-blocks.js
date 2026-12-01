@@ -19,6 +19,21 @@ const HXB_FENCE = new RegExp('^\\s*(' + HX_BT + '{3,}|~{3,})\\s*([\\w+-]*)');
 const HXB_HEAD = /^(#{1,6})\s+(.*?)(?:\s+#+)?\s*$/; // (closing #s only after a space: "## Use C#" keeps its #)
 const HXB_HR = /^ {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$/;
 const hxbIndent = (s) => s.replace(/\t/g, '  ').length;
+/*
+ * A file shown as itself in a prompt (the composer only): a line that is nothing but the full path of a picture, a
+ * video or a sound, as a drop or a paste of files writes it ("quoted" when it has spaces). It is sent as written.
+ */
+const HXB_MEDIA_EXT = { image: /^(png|jpe?g|gif|webp|bmp|svg|avif|ico)$/i, video: /^(mp4|m4v|webm|mov|ogv|mkv)$/i, audio: /^(mp3|wav|ogg|oga|m4a|aac|flac|opus|weba)$/i };
+const HXB_MEDIA = /^\s*(?:"((?:[A-Za-z]:[\\/]|\\\\|\/)[^"]+)"|((?:[A-Za-z]:[\\/]|\\\\|\/)\S+))\s*$/;
+/** { kind: image | video | audio, path } when the line is such a path, else null. */
+function hxbMedia(l) {
+  const m = HXB_MEDIA.exec(l);
+  if (!m) return null;
+  const path = m[1] || m[2];
+  const ext = (/\.([A-Za-z0-9]+)$/.exec(path) || [])[1] || '';
+  const kind = Object.keys(HXB_MEDIA_EXT).find((k) => HXB_MEDIA_EXT[k].test(ext));
+  return kind ? { kind, path } : null;
+}
 
 /** Markdown → blocks [{ type, lines, … }]; joining every block's lines with \n gives the text back exactly.
  *  plain (a prompt, not an instruction file): no front matter, memos or imports — an agent reads those lines as words. */
@@ -30,7 +45,7 @@ function hxbParse(text, { plain = false } = {}) {
     const j = lines.findIndex((l, k) => k > 0 && k < 80 && /^---\s*$/.test(l));
     if (j > 0) { blocks.push({ type: 'front', lines: lines.slice(0, j + 1) }); i = j + 1; }
   }
-  const special = (l) => !l.trim() || HXB_FENCE.test(l) || HXB_HEAD.test(l) || HXB_ITEM.test(l) || (!plain && l.trim().startsWith('<!--')) || /^\s*\|/.test(l) || /^\s*>/.test(l) || (!plain && /^\s*@\S+\s*$/.test(l));
+  const special = (l) => !l.trim() || HXB_FENCE.test(l) || HXB_HEAD.test(l) || HXB_ITEM.test(l) || (!plain && l.trim().startsWith('<!--')) || /^\s*\|/.test(l) || /^\s*>/.test(l) || (!plain && /^\s*@\S+\s*$/.test(l)) || (plain && !!hxbMedia(l));
   while (i < lines.length) {
     const l = lines[i];
     if (!l.trim()) { blocks.push({ type: 'blank', lines: [l] }); i++; continue; }
@@ -67,6 +82,8 @@ function hxbParse(text, { plain = false } = {}) {
       continue;
     }
     if (!plain && /^\s*@\S+\s*$/.test(l)) { blocks.push({ type: 'import', lines: [l] }); i++; continue; }
+    const md = plain ? hxbMedia(l) : null;
+    if (md) { blocks.push({ type: 'media', ...md, lines: [l] }); i++; continue; }
     if (/^\s*\|/.test(l)) { let j = i; while (j < lines.length && /^\s*\|/.test(lines[j])) j++; blocks.push({ type: 'table', lines: lines.slice(i, j) }); i = j; continue; }
     if (/^\s*>/.test(l)) { let j = i; while (j < lines.length && /^\s*>/.test(lines[j])) j++; blocks.push({ type: 'quote', lines: lines.slice(i, j) }); i = j; continue; }
     let j = i + 1;

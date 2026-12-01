@@ -1189,12 +1189,30 @@ function turnState(agent, cwd, id) {
     }
     return '';
   };
+  // asked every 1.5 s for every working tab, on the thread that also carries every key typed into every window: a
+  // transcript that has not changed since tells the same, and only an entry that can decide is parsed (a working
+  // Codex turn can be megabytes of tool output to read back through; Claude Code writes compact JSON)
+  let stat;
+  try { stat = fs.statSync(file); } catch { return 'unknown'; }
+  const key = `${agent}|${file}`;
+  const was = TURN_CACHE.get(key);
+  if (was && was.size === stat.size && was.mtime === stat.mtimeMs) return was.st;
+  const st = readTurn(file, stat.size, decide, agent === 'claude' ? TURN_CLAUDE : TURN_CODEX);
+  TURN_CACHE.delete(key); // (kept newest last: the oldest goes first when there are many)
+  TURN_CACHE.set(key, { size: stat.size, mtime: stat.mtimeMs, st });
+  if (TURN_CACHE.size > 300) TURN_CACHE.delete(TURN_CACHE.keys().next().value);
+  return st;
+}
+const TURN_CACHE = new Map(); // agent|transcript → { size, mtime, st }
+const TURN_CLAUDE = /"type":"(?:user|assistant|system)"/; // (a line no entry of these kinds can be)
+const TURN_CODEX = /"type":"event_msg"/;
+/** The transcript read back from its end for the first entry that decides (turnState). */
+function readTurn(file, size, decide, may) {
   // From the end back, a piece at a time, until an entry tells: Claude Code now ends its transcript with request
   // records of a few hundred KB each, and a fixed 256 KB tail held none of the conversation (unknown, never done
   // while the screen kept redrawing). Split on the newline byte, which never occurs inside a UTF-8 character.
   let fd = null;
   try {
-    const size = fs.statSync(file).size;
     fd = fs.openSync(file, 'r');
     let end = size, carry = Buffer.alloc(0);
     while (end > 0 && size - end < TURN_LOOK) {
@@ -1208,7 +1226,7 @@ function turnState(agent, cwd, id) {
       carry = cut < 0 ? Buffer.alloc(0) : all.subarray(0, cut);
       const lines = all.subarray(cut + 1).toString('utf8').split('\n').reverse();
       for (const line of lines) {
-        if (!line || line[0] !== '{') continue;
+        if (!line || line[0] !== '{' || !may.test(line)) continue;
         let o;
         try { o = JSON.parse(line); } catch { continue; }
         const st = decide(o);

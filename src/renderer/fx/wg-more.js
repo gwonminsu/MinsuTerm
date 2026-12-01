@@ -91,6 +91,8 @@
     layer.innerHTML = html;
     layer.dataset.wmLap = lapMs;
     if (frac) for (const an of layer.getAnimations({ subtree: true })) an.currentTime = frac * lapMs;
+    // drawn anew for a pane coming back on screen (app.js syncRunners): from where the lap would be by now
+    else if (!old && layer.wgSince != null) { const age = document.timeline.currentTime - layer.wgSince; for (const an of layer.getAnimations({ subtree: true })) an.currentTime = age; }
   }
 
   /** Box along straight k of loop L: local x along the way (from x0), local y inward, y = 0 on the line moved `off` out. */

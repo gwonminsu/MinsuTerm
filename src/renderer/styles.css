@@ -451,11 +451,24 @@ kbd {
   position: absolute;
   /* even on every side, snapped to whole screen pixels (snapPaneGeometry), so borders look the same all around */
   inset: var(--pane-t, 10px) var(--pane-r, 10px) var(--pane-b, 10px) var(--pane-l, 10px);
-  visibility: hidden;
   display: flex;
   flex-direction: column;
 }
-.term-host.active { visibility: visible; }
+/*
+ * A tab not on screen keeps its place in the layout but is moved out of the window, made invisible and its insides left
+ * out of the page's layout. Merely invisible, xterm still drew every bit of output it got, every frame: with tens of
+ * busy agent tabs the typing in the one in front fell hundreds of ms behind.
+ *  - out of the window: xterm sees it is not in view and stops drawing it until it comes back;
+ *  - content-visibility: xterm still keeps each one's scroll bar in step with every line that comes, and each time the
+ *    whole page was laid out again — forty times a frame;
+ *  - not display: none: there xterm's DOM renderer measures each letter as 0 wide, keeps none of those measures and
+ *    takes them again cell by cell on every redraw, each one a layout of the page (a window stood still for minutes).
+ */
+.term-host:not(.active):not(.tiled) { visibility: hidden; translate: calc(-100% - 100vw) 0; content-visibility: hidden; }
+/* and nothing in it moves: frames, gauges, prompt decorations, the cursor (the moving frames are taken down altogether:
+   app.js syncRunners) */
+.term-host:not(.active):not(.tiled), .term-host:not(.active):not(.tiled)::before, .term-host:not(.active):not(.tiled)::after,
+.term-host:not(.active):not(.tiled) *, .term-host:not(.active):not(.tiled) *::before, .term-host:not(.active):not(.tiled) *::after { animation-play-state: paused !important; }
 .term-body { position: relative; flex: 1 1 auto; min-height: 0; }
 .term-host .xterm { height: 100%; }
 .term-host .xterm-viewport { background: transparent !important; }
