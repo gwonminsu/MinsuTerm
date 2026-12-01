@@ -63,14 +63,17 @@ const MINION_FX = { weld: 4, hammer: 1, laptop: 3, papers: 3, dig: 3, magnify: 0
 
 /**
  * A sub-agent's minion: its character; while it works, the tool in its hands and the work's effect; a check once
- * done (fresh: it has just finished, the check pops in and the minion cheers).
+ * done (fresh: it has just finished, the check pops in and the minion cheers); a skull when it ended any other way
+ * (stopped, or failed).
  */
-function minionHtml(seed, { live = false, done = false, fresh = false } = {}) {
+function minionHtml(seed, { live = false, done = false, fresh = false, dead = false } = {}) {
   seed = String(seed);
   const w = MINION_WORK[minionHash(seed + ':work') % MINION_WORK.length];
   const paint = MINION_COLORS[minionHash(seed + ':paint') % MINION_COLORS.length];
   const fx = live ? Array.from({ length: MINION_FX[w] || 0 }, (_, i) => `<i class="mfx f${i}"></i>`).join('') : '';
   // the check badge: pops onto the minion with a ring and sparkles, the tick drawing itself in
   const check = done ? `<span class="mn-check${fresh ? ' fresh' : ''}"><i class="ring"></i><i class="sp s0"></i><i class="sp s1"></i><i class="sp s2"></i><i class="sp s3"></i><svg viewBox="0 0 12 12"><circle cx="6" cy="6" r="5.4"/><path d="M3.4 6.3l1.8 1.8 3.6-3.8"/></svg></span>` : '';
-  return `<span class="minion mw-${w}${fresh ? ' mn-cheer' : ''}" style="--paint:${paint}">${minionSvg(seed, live ? w : '')}${live ? MINION_PROPS[w] : ''}${fx}${check}</span>`;
+  // the skull badge, in the check's place: a head only (cranium, eye sockets, nose, a row of teeth)
+  const skull = dead ? '<span class="mn-skull"><svg viewBox="0 0 12 12"><path class="bone" d="M6 1.1C3.2 1.1 1.4 3 1.4 5.4c0 1.5.7 2.6 1.7 3.2v1.5c0 .5.4.8.8.8h4.2c.4 0 .8-.3.8-.8V8.6c1-.6 1.7-1.7 1.7-3.2C10.6 3 8.8 1.1 6 1.1z"/><ellipse cx="4.2" cy="5.7" rx="1.15" ry="1.25"/><ellipse cx="7.8" cy="5.7" rx="1.15" ry="1.25"/><path d="M6 7.1l-.65 1.05h1.3z"/><path class="teeth" d="M5 9.3v1.4M6 9.3v1.4M7 9.3v1.4"/></svg></span>' : '';
+  return `<span class="minion mw-${w}${fresh ? ' mn-cheer' : ''}" style="--paint:${paint}">${minionSvg(seed, live ? w : '')}${live ? MINION_PROPS[w] : ''}${fx}${check}${skull}</span>`;
 }

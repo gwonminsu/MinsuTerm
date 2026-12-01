@@ -109,6 +109,13 @@
 .sa-running .mw-radio > svg:first-child { animation: mnHop 1.6s ease-in-out infinite; }
 @keyframes mnWave { from { transform: scale(.3); opacity: 1; } to { transform: scale(1.4); opacity: 0; } }
 
+/* 하수인 stopped or failed: a skull badge where the check would be */
+.mn-skull { position: absolute; right: -5px; top: -4px; width: 12px; height: 12px; pointer-events: none; }
+.mn-skull svg { width: 12px; height: 12px; overflow: visible; filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, .4)); }
+.mn-skull path, .mn-skull ellipse { fill: #23262e; }
+.mn-skull .bone { fill: #f4f1ea; stroke: #23262e; stroke-width: .9; }
+.mn-skull .teeth { fill: none; stroke: #23262e; stroke-width: .55; stroke-linecap: round; }
+
 /* 하수인 done: a check badge pops onto it */
 .mn-check { position: absolute; right: -5px; top: -4px; width: 12px; height: 12px; pointer-events: none; }
 .mn-check svg { position: relative; width: 12px; height: 12px; overflow: visible; filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, .35)); }

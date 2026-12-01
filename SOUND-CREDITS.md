@@ -119,7 +119,7 @@ Each background has its own loop: cut into a seamless loop (whole bars for rhyth
 
 ### Day loops (light mode)
 
-Five backgrounds become something else in light mode, and play a day loop there instead of their night one (`ambient/<background>-day.ogg`, made the same way). The grass wind under four of them is [Tall Grass Brushing Together in the Wind with Small Waterfall master](https://freesound.org/s/818505/) by BenHarmSound, filtered into a soft breeze.
+Seven backgrounds become something else in light mode, and play a day loop there instead of their night one (`ambient/<background>-day.ogg`, made the same way). The grass wind under four of them is [Tall Grass Brushing Together in the Wind with Small Waterfall master](https://freesound.org/s/818505/) by BenHarmSound, filtered into a soft breeze.
 
 | Background (by day) | Freesound sound |
 |---|---|
@@ -128,6 +128,8 @@ Five backgrounds become something else in light mode, and play a day loop there 
 | fireflies (민들레 홀씨) | [130813 Late summer insect ambience, wind in trees, afternoon, cottage](https://freesound.org/s/715679/) by TRP + the grass wind |
 | lanterns (열기구) | the grass wind + two blasts of [Hot air balloon burner](https://freesound.org/s/778358/) by YannSauvin, softened into the distance |
 | nightfire (강변 축제) | [urbanmarket2](https://freesound.org/s/849935/) by kayaker25, a distant fair crowd, under the fireworks of the night loop |
+| constellation (구름 모양) | [Sandy Smith windy hedgerow and skylarks](https://freesound.org/s/569011/) by Greensand_Sound_Archive (recorded by Oliver Payne for the Greensand Country Landscape Partnership), the wind's rumble taken out |
+| aurora (채운) | [forest light wind through bare trees winter](https://freesound.org/s/637566/) by kyles, with snow sifting off a branch twice from [forest wind blow snow of tree trickle](https://freesound.org/s/452094/) by kyles |
 
 ## Typing sounds made for MinsuTerm
 

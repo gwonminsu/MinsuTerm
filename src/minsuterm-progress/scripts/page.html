@@ -1929,9 +1929,10 @@
   // 사이드바처럼 그것을 띄운 호출의 id(look)로 고른다. minions.js를 못 받았으면 빈 자리로 둔다
   const HAS_MINIONS = typeof minionHtml === 'function';
   const minionSeed = (a) => a.look || `ag:${a.id}`;
-  const minionState = (a) => (a.finished ? 'done' : 'running');
+  // (stopped: it ended part way, stopped or failed: a skull where the check would be, as in the sidebar)
+  const minionState = (a) => (a.stopped ? 'failed' : a.finished ? 'done' : 'running');
   function minionBody(a, fresh = false) {
-    return HAS_MINIONS ? minionHtml(minionSeed(a), { live: !a.finished, done: a.finished, fresh }) : '';
+    return HAS_MINIONS ? minionHtml(minionSeed(a), { live: !a.finished, done: a.finished && !a.stopped, dead: !!a.stopped, fresh: fresh && !a.stopped }) : '';
   }
 
   // 글자 폭 어림 (화면에 숨어 있어도 잴 수 있게 글자 수로 계산한다)
@@ -2255,7 +2256,7 @@
     for (const s of prev) for (const a of s.agents || []) was.set(`${s.id}:${a.id}`, a.finished);
     for (const s of next) {
       for (const a of s.agents || []) {
-        if (was.get(`${s.id}:${a.id}`) === false && a.finished) pendingHops.add(`a:${s.id === data?.owner ? 'me' : s.id}:${a.id}`);
+        if (was.get(`${s.id}:${a.id}`) === false && a.finished && !a.stopped) pendingHops.add(`a:${s.id === data?.owner ? 'me' : s.id}:${a.id}`);
       }
     }
   }

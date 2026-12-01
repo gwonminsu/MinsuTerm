@@ -294,10 +294,42 @@ function sessionTitle(file, st) {
   titleCache.set(file, out);
   return out;
 }
+/*
+ * How the session's sub-agents ended, from its own transcript (next to their folder): Claude Code tells the session
+ * <task-notification> … <tool-use-id>X</tool-use-id> … <status>completed | killed | failed</status>. A sub-agent stopped
+ * part way (killed) never gets finished in its meta file, and would stay "at work" in the room for half an hour; the
+ * sidebar reads the same notices. Read on from where the last look stopped (the first look: the last 8 MB).
+ * → Map tool-use id → status
+ */
+const endCache = new Map(); // transcript → { pos, carry, ends }
+function subagentEnds(file) {
+  let st;
+  try { st = fs.statSync(file); } catch { return new Map(); }
+  let c = endCache.get(file);
+  if (!c || st.size < c.pos) { c = { pos: Math.max(0, st.size - 8 * 1024 * 1024), carry: '', ends: new Map() }; endCache.set(file, c); }
+  if (st.size > c.pos) {
+    const fd = fs.openSync(file, 'r');
+    try {
+      const len = st.size - c.pos, buf = Buffer.alloc(len);
+      fs.readSync(fd, buf, 0, len, c.pos);
+      c.pos = st.size;
+      const text = c.carry + buf.toString('utf8');
+      const cut = text.lastIndexOf('\n');
+      c.carry = cut < 0 ? text : text.slice(cut + 1);
+      const done = cut < 0 ? '' : text.slice(0, cut);
+      if (done.includes('task-notification')) {
+        for (const m of done.matchAll(/<tool-use-id>([^<]+)<\/tool-use-id>[\s\S]{0,4000}?<status>([^<]+)<\/status>/g)) c.ends.set(m[1], m[2]);
+      }
+    } finally { fs.closeSync(fd); }
+    if (endCache.size > 200) endCache.delete(endCache.keys().next().value);
+  }
+  return c.ends;
+}
 function subagents(dir, nowMs) {
   let names;
   try { names = fs.readdirSync(dir).filter((n) => /^agent-.+\.meta\.json$/.test(n)); } catch { return []; }
   const list = [];
+  const ends = names.length ? subagentEnds(`${path.dirname(dir)}.jsonl`) : new Map();
   for (const n of names) {
     const meta = path.join(dir, n);
     const log = path.join(dir, n.replace(/\.meta\.json$/, '.jsonl'));
@@ -307,10 +339,11 @@ function subagents(dir, nowMs) {
     if (ago > 30 * 60) continue;
     let m;
     try { m = JSON.parse(fs.readFileSync(meta, 'utf8')); } catch { continue; }
-    const finished = Boolean(m.finished);
+    const end = ends.get(String(m.toolUseId ?? '')); // (how it ended, when the session was told)
+    const finished = Boolean(m.finished) || Boolean(end), stopped = Boolean(end) && end !== 'completed';
     if (finished && ago > 15 * 60) continue;
     // look: the call that launched it, which the sidebar picks the same sub-agent's minion by
-    list.push({ id: n.slice(6, -10), look: String(m.toolUseId ?? ''), type: m.agentType ?? 'general-purpose', description: String(m.description ?? ''), finished, ago: Math.max(0, Math.round(ago)), at: stamp(new Date(st.mtimeMs)) });
+    list.push({ id: n.slice(6, -10), look: String(m.toolUseId ?? ''), type: m.agentType ?? 'general-purpose', description: String(m.description ?? ''), finished, stopped, ago: Math.max(0, Math.round(ago)), at: stamp(new Date(st.mtimeMs)) });
   }
   list.sort((a, b) => b.ago - a.ago);
   return list;

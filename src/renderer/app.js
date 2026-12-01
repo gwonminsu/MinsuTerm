@@ -529,7 +529,7 @@ const SCENE_BGS = ['haunted', 'heaven', 'castle', 'hell', 'cyberpunk', 'korea', 
 const BG_KINDS = [
   ['none', '없음', '배경 애니메이션 없음'],
   ['stars', '별밤', '천천히 흐르는 별들', '맑은 하늘', '천천히 흘러가는 뭉게구름과 낮달'],
-  ['aurora', '오로라', '강조 색 빛이 일렁임', '채운', '강조 색으로 물든 무지갯빛 구름이 일렁임'],
+  ['aurora', '오로라', '초록 빛 커튼이 붉은 꼭대기와 함께 접히며 일렁임', '채운', '해 옆 구름 가장자리에 파스텔 무지갯빛이 일렁임'],
   ['rain', '비', '사선으로 내리는 빗줄기'],
   ['thunder', '뇌우', '비 내리는 밤, 가끔 구름 속에서 번개가 번쩍'],
   ['snow', '눈', '흩날리는 눈송이'],
@@ -2746,14 +2746,13 @@ function createBg(canvas) {
     const sc = Math.max(0.22, Math.min(1, h / 420)); // big shapes shrink in small areas (picker previews)
     bg.sc = sc;
     const k = bg.kind;
-    bg.day = null; // (a day scene builds its state again for the new size)
+    bg.dayWas = bg.day; bg.day = null; // (a day scene builds its state again for the new size; it may keep from the old)
     bg.night = null;
     if (k === 'stars') bg.items = Array.from({ length: Math.round(40 * area) }, () => ({ x: R() * w, y: R() * h, z: R(), ph: R() * 6 }));
     else if (k === 'thunder') {
       bg.items = Array.from({ length: Math.round(32 * area) }, () => ({ x: R() * w, y: R() * h, v: 6 + R() * 6, l: 12 + R() * 16, a: 0.5 + R() * 0.5 }));
       bg.storm = { next: bg.t + 90 + R() * 150, flash: -999, bolt: null }; // counted from now: a resize reseeds, and must not strike
     } else if (k === 'rain') bg.items = Array.from({ length: Math.round(22 * area) }, () => ({ x: R() * w, y: R() * h, v: 4 + R() * 5, l: 8 + R() * 14 }));
-    else if (k === 'fireflies') bg.items = Array.from({ length: Math.round(9 * area) + 6 }, () => ({ x: R() * w, y: R() * h, vx: (R() - 0.5) * 0.3, vy: (R() - 0.5) * 0.3, ph: R() * 6, sp: 0.02 + R() * 0.03, r: 1.2 + R() * 1.6 }));
     else if (k === 'bokeh') bg.items = Array.from({ length: Math.round(3 * area) + 6 }, () => ({ x: R() * w, y: R() * h, vx: (R() - 0.5) * 0.12, vy: -0.05 - R() * 0.12, r: 18 + R() * 46, c: (R() * 3) | 0, a: 0.05 + R() * 0.09, ph: R() * 6 }));
     else if (k === 'warp') bg.items = Array.from({ length: 160 }, () => ({ x: (R() - 0.5) * 2, y: (R() - 0.5) * 2, z: R(), pz: 0 }));
     else if (k === 'campfire') { bg.items = []; campfireVideo(); }
@@ -2767,7 +2766,7 @@ function createBg(canvas) {
     bg.kind = kind || 'none';
     // 뇌우 draws its own light-mode colours (a lightning flash must stay a flash, not get inverted into a dark flicker)
     bg.canvas.classList.toggle('bg-own-light', ['thunder', 'balloonsky', 'campfire', 'lanterns', ...SCENE_BGS].includes(bg.kind) || !!(window.BG_OWN_LIGHT && window.BG_OWN_LIGHT.has(bg.kind)) || !!(window.BG_DAY && window.BG_DAY[bg.kind]));
-    bg.day = null; // (a day scene keeps its state here)
+    bg.day = null; bg.dayWas = null; // (a day scene keeps its state here)
     bg.night = null; // (and a night scene its backdrops)
     bg.seed();
     cancelAnimationFrame(bg.raf);
@@ -2804,55 +2803,13 @@ function vLayer(w, h, stops) {
 }
 const SITE_NIGHT = { sky: ['#060a12', '#101823'], wood: ['#0c141b', '#081016'], ground: ['#12171a', '#161a1c', '#121518'], dirt: [86, 50, 28, 62, 38, 24] };
 
-/** 오로라 at night, its place drawn once per size: the faint stars behind the lights (sky), or the land under them (land):
- *  a far snowy ridge catching a little of their glow and a line of spruce along the bottom. */
-function arcticNight(w, h, part) {
+/** The land under 풍등, drawn once per size: ridges going back in the dark over still water with their faint mirror. */
+function nightLand(w, h) {
   const d = window.devicePixelRatio || 1, c = document.createElement('canvas');
   c.width = Math.max(1, Math.round(w * d)); c.height = Math.max(1, Math.round(h * d));
   const x = c.getContext('2d');
   x.setTransform(d, 0, 0, d, 0, 0);
-  let seed = part === 'sky' ? 4111 : 4127;
-  const R = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-  if (part === 'sky') {
-    for (let i = 0, n = Math.round((w * h) / 2600); i < n; i++) {
-      const y = R() ** 1.4 * h * 0.8, r = 0.35 + R() * 0.75;
-      x.fillStyle = `rgba(228,234,255,${(0.1 + R() * 0.45).toFixed(3)})`;
-      x.beginPath(); x.arc(R() * w, y, r, 0, Math.PI * 2); x.fill();
-    }
-    return c;
-  }
-  const sc = Math.max(0.3, Math.min(1, h / 700));
-  // the far ridge: snow pale blue in the aurora's light, its lit edge a little brighter
-  const ridge = [];
-  for (let px = -10, y = h * 0.8; px <= w + 10; px += 14 * sc) { y += (R() - 0.5) * 16 * sc; y = Math.max(h * 0.7, Math.min(h * 0.86, y)); ridge.push([px, y]); }
-  x.beginPath(); x.moveTo(-10, h + 2); for (const [px, py] of ridge) x.lineTo(px, py); x.lineTo(w + 10, h + 2); x.closePath();
-  const rg = x.createLinearGradient(0, h * 0.7, 0, h);
-  rg.addColorStop(0, '#1d2740'); rg.addColorStop(1, '#0c1120');
-  x.fillStyle = rg; x.fill();
-  x.strokeStyle = 'rgba(150,190,220,0.22)'; x.lineWidth = 1;
-  x.beginPath(); ridge.forEach(([px, py], i) => (i ? x.lineTo(px, py) : x.moveTo(px, py))); x.stroke();
-  // the spruce line along the bottom: tiers of a narrowing cone on a short trunk
-  x.fillStyle = '#04070d';
-  x.fillRect(0, h * 0.95, w, h * 0.05 + 2);
-  for (let px = -8; px < w + 8; px += (6 + R() * 10) * sc) {
-    const th = (h * 0.06 + R() * h * 0.09) * (0.6 + 0.4 * sc), base = h * (0.955 + R() * 0.02), tw = th * 0.32;
-    x.beginPath();
-    x.moveTo(px, base - th);
-    for (let k = 0; k <= 4; k++) { const yy = base - th + (th * (k + 1)) / 5, ww = tw * (0.3 + 0.7 * ((k + 1) / 5)); x.lineTo(px + ww, yy); x.lineTo(px + ww * 0.45, yy - th * 0.04); }
-    for (let k = 4; k >= 0; k--) { const yy = base - th + (th * (k + 1)) / 5, ww = tw * (0.3 + 0.7 * ((k + 1) / 5)); x.lineTo(px - ww * 0.45, yy - th * 0.04); x.lineTo(px - ww, yy); }
-    x.closePath(); x.fill();
-  }
-  return c;
-}
-
-/** The land under a night scene, drawn once per size: 'meadow' (반딧불: a far tree line and grass along the bottom) or
- *  'hills' (풍등: ridges going back in the dark over still water with their faint mirror). */
-function nightLand(w, h, kind) {
-  const d = window.devicePixelRatio || 1, c = document.createElement('canvas');
-  c.width = Math.max(1, Math.round(w * d)); c.height = Math.max(1, Math.round(h * d));
-  const x = c.getContext('2d');
-  x.setTransform(d, 0, 0, d, 0, 0);
-  let seed = kind === 'meadow' ? 5011 : 5023;
+  let seed = 5023;
   const R = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   const sc = Math.max(0.3, Math.min(1, h / 700));
   const ridge = (y0, amp, step, col) => {
@@ -2861,20 +2818,6 @@ function nightLand(w, h, kind) {
     for (let px = -10; px <= w + 10; px += step * sc) { y += (R() - 0.5) * amp * sc; y = Math.max(y0 - amp * 2 * sc, Math.min(y0 + amp * sc, y)); x.lineTo(px, y); }
     x.lineTo(w + 10, h + 2); x.closePath(); x.fillStyle = col; x.fill();
   };
-  if (kind === 'meadow') {
-    // a far tree line: rounded crowns, then the meadow rising in front, then grass blades along the bottom edge
-    x.fillStyle = '#0a1310';
-    for (let px = -20; px < w + 20; px += (18 + R() * 26) * sc) { const r = (14 + R() * 22) * sc; x.beginPath(); x.arc(px, h * 0.8 - r * 0.4, r, Math.PI, 0); x.fill(); }
-    x.fillRect(0, h * 0.8 - 2, w, h * 0.2 + 2);
-    ridge(h * 0.86, 10, 30, '#070d0b');
-    x.strokeStyle = '#040806'; x.lineCap = 'round';
-    for (let px = 0; px < w; px += 3 * sc) {
-      const len = (12 + R() * 34) * sc, lean = (R() - 0.5) * 10 * sc;
-      x.lineWidth = Math.max(0.6, (0.8 + R() * 1.4) * sc);
-      x.beginPath(); x.moveTo(px, h + 1); x.quadraticCurveTo(px + lean * 0.3, h - len * 0.6, px + lean, h - len); x.stroke();
-    }
-    return c;
-  }
   // hills going back, darker as they come near, over still water
   const shore = h * 0.84;
   x.save(); x.beginPath(); x.rect(0, 0, w, shore); x.clip();
@@ -2961,22 +2904,6 @@ function drawBg(bg) {
           ctx.beginPath(); ctx.moveTo(s.x - L, s.y); ctx.lineTo(s.x + L, s.y); ctx.moveTo(s.x, s.y - L); ctx.lineTo(s.x, s.y + L); ctx.stroke();
         }
       }
-      break;
-    }
-    case 'aurora': { // 오로라: the accent lights shimmer in the sky over a snowy ridge and a spruce line (by day: 채운, scenes/day/aurora.js)
-      ctx.drawImage(nightBack(bg, 'arcticSky', w, h, () => arcticNight(w, h, 'sky')), 0, 0, w, h);
-      const blobs = [[a0, 0.18, 0.3, 0.0011], [a1, 0.22, 0.55, 0.0008], [a2, 0.16, 0.75, 0.0013]];
-      ctx.globalCompositeOperation = 'lighter';
-      blobs.forEach(([c, al, fy, sp], i) => {
-        const x = w * (0.5 + 0.38 * Math.sin(t * sp * 16 + i * 2.1));
-        const y = h * (fy + 0.08 * Math.cos(t * sp * 11 + i));
-        const r = Math.max(w, h) * (0.45 + 0.08 * Math.sin(t * sp * 9 + i));
-        const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-        g.addColorStop(0, A(c, al)); g.addColorStop(1, A(c, 0));
-        ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-      });
-      ctx.globalCompositeOperation = 'source-over';
-      ctx.drawImage(nightBack(bg, 'arcticLand', w, h, () => arcticNight(w, h, 'land')), 0, 0, w, h);
       break;
     }
     case 'thunder': { // 뇌우: rain under a heavy sky; now and then the clouds light up and a bolt forks down
@@ -3066,24 +2993,6 @@ function drawBg(bg) {
       ctx.strokeStyle = ln; ctx.lineWidth = 1; ctx.stroke();
       break;
     }
-    case 'fireflies': // 반딧불 over a dark meadow (by day: 민들레 홀씨, scenes/day/fireflies.js)
-      ctx.drawImage(nightBack(bg, 'meadow', w, h, () => nightLand(w, h, 'meadow')), 0, 0, w, h);
-      ctx.globalCompositeOperation = 'lighter';
-      for (const f of bg.items) {
-        f.ph += f.sp;
-        f.vx += (Math.random() - 0.5) * 0.02; f.vy += (Math.random() - 0.5) * 0.02;
-        f.vx *= 0.98; f.vy *= 0.98;
-        f.x = (f.x + f.vx + w) % w; f.y = (f.y + f.vy + h) % h;
-        const glow = Math.max(0, Math.sin(f.ph)) ** 2;
-        const g = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r * 7);
-        g.addColorStop(0, `rgba(255, 236, 140, ${0.75 * glow})`);
-        g.addColorStop(0.25, `rgba(210, 255, 120, ${0.25 * glow})`);
-        g.addColorStop(1, 'rgba(210, 255, 120, 0)');
-        ctx.fillStyle = g;
-        ctx.beginPath(); ctx.arc(f.x, f.y, f.r * 7, 0, Math.PI * 2); ctx.fill();
-      }
-      ctx.globalCompositeOperation = 'source-over';
-      break;
     case 'bokeh': {
       const cols = [a0, a1, a2];
       ctx.globalCompositeOperation = 'lighter';
@@ -3132,7 +3041,7 @@ function drawBg(bg) {
     }
     case 'lanterns': { // 풍등: paper sky lanterns lit from inside, swaying up into the night, near ones big and bright
       const L = isLight();
-      if (!L) ctx.drawImage(nightBack(bg, 'hills', w, h, () => nightLand(w, h, 'hills')), 0, 0, w, h); // the hills over still water they rise from (by day: 연날리기)
+      if (!L) ctx.drawImage(nightBack(bg, 'hills', w, h, () => nightLand(w, h)), 0, 0, w, h); // the hills over still water they rise from (by day: 연날리기)
       const spr = lanternSprite();
       for (const l of bg.items) {
         l.y -= l.v; l.sw += 0.008 + l.z * 0.006; l.ph += 0.12 + Math.random() * 0.08;
@@ -3402,7 +3311,7 @@ function balloonSprite(col) {
 // every background has its own loop (ambient/<background>.ogg); 뇌우 plays the rain and adds thunder on top. The backgrounds
 // that become something else by day (별밤 → 맑은 하늘 and the rest) play a day loop in light mode (ambient/<background>-day.ogg)
 // where the night one would not fit: crickets under a blue sky. Switching the mode switches the loop (applySettings).
-const AMB_DAY = new Set(['stars', 'shooting', 'fireflies', 'lanterns', 'nightfire']);
+const AMB_DAY = new Set(['stars', 'shooting', 'fireflies', 'lanterns', 'nightfire', 'constellation', 'aurora']);
 const BG_AMBIENT = new Proxy({}, { get: (_t, k) => (k === 'thunder' ? 'rain' : k === 'none' ? '' : isLight() && AMB_DAY.has(k) ? `${k}-day` : k) });
 const AMB = { ctx: null, master: null, cur: '', voice: null, buffers: new Map(), want: '' };
 const ambVolume = () => Math.max(0, Math.min(1, Number(S.settings.bgMusicVolume ?? 0.25)));
@@ -5999,8 +5908,22 @@ function setupPicker(root, opts) {
     modal.addEventListener('input', pvRefreshSoon);
     modal.addEventListener('change', pvRefreshSoon);
   }
+  // light / dark changed with the window open (here, or by the OS): the button shows the choice as this mode has it —
+  // its name and its picture (a background has a face for each mode, seven of them another name) — and an open
+  // list is opened again in the new mode
+  let wasLight = isLight();
+  const onMode = new MutationObserver(() => {
+    if (!root.isConnected) { onMode.disconnect(); return; }
+    if (isLight() === wasLight) return;
+    wasLight = isLight();
+    const reopen = !!pop;
+    close();
+    drawButton();
+    if (reopen) btn.click();
+  });
+  onMode.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class', 'style'] });
   const prevCleanup = S.overlay.cleanup;
-  S.overlay.cleanup = () => { prevCleanup?.(); close(); btnClean(); };
+  S.overlay.cleanup = () => { prevCleanup?.(); close(); btnClean(); onMode.disconnect(); };
   drawButton();
 }
 
@@ -8686,9 +8609,9 @@ function subagentRowsHtml(tab) {
   const now = Date.now();
   const rows = list.map((a) => `
     <div class="item child subagent sa-${a.status}" title="${esc(a.kind)}${a.name ? ' · ' + esc(a.name) : ''}">
-      ${minionHtml(a.look || a.id, { live: a.status === 'running', done: a.status === 'done', fresh: a.status === 'done' && !!(tab.subCheer && tab.subCheer.has(a.id)) })}
+      ${minionHtml(a.look || a.id, { live: a.status === 'running', done: a.status === 'done', dead: a.status === 'failed', fresh: a.status === 'done' && !!(tab.subCheer && tab.subCheer.has(a.id)) })}
       <span class="sa-text"><b>${esc(subagentKind(a.kind))}</b>${a.name ? `<span class="sa-sum no-i18n">(${esc(a.name)})</span>` : ''}</span>
-      <span class="sa-state">${a.status === 'running' ? '<i></i><i></i><i></i>' : a.status === 'failed' ? icon('x') : ''}</span>
+      <span class="sa-state">${a.status === 'running' ? '<i></i><i></i><i></i>' : ''}</span>
     </div>`).join('');
   if (tab && tab.subCheer && tab.subCheer.size) { for (const id of tab.subCheer) tab.subCheered.add(id); tab.subCheer.clear(); }
   return rows;
@@ -11601,8 +11524,11 @@ function openSettings() {
   document.addEventListener('click', later, true);
   body.addEventListener('input', later);
   body.addEventListener('change', later);
+  // light / dark lands a moment after the click that asked for it (or comes from the OS): the summaries follow it too
+  const modeSeen = new MutationObserver(later);
+  modeSeen.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   const prevCleanup = S.overlay.cleanup;
-  S.overlay.cleanup = () => { prevCleanup?.(); document.removeEventListener('click', later, true); };
+  S.overlay.cleanup = () => { prevCleanup?.(); document.removeEventListener('click', later, true); modeSeen.disconnect(); };
   refreshDeco();
   setupFontPicker(body.querySelector('.font-picker'));
   const depToggle = (key, v) => body.querySelector(`[data-dep="${key}"]`)?.classList.toggle('disabled', !v || v === 'none');
