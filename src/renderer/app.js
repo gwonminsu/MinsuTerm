@@ -11862,11 +11862,18 @@ function filePaths(files, tab) {
 }
 
 const stage = $('#stage');
-let dropHint = null;
+let dropHint = null, dropHintTimer = 0;
+// the hint lasts as long as the drag: a drop anywhere (caught first, so nothing that keeps a drop to itself leaves it
+// up), leaving the stage, or no dragover for a second (one comes at least every ~550 ms while a drag stays over the
+// stage) takes it away, so an end the stage never heard of cannot leave it standing over the terminal
+const clearDropHint = () => { clearTimeout(dropHintTimer); if (dropHint) { dropHint.remove(); dropHint = null; } };
+window.addEventListener('drop', clearDropHint, true);
 stage.addEventListener('dragover', (e) => {
   if (!e.dataTransfer?.types?.includes('Files') || !activeTab()) return;
   e.preventDefault();
   e.dataTransfer.dropEffect = 'copy';
+  clearTimeout(dropHintTimer);
+  dropHintTimer = setTimeout(clearDropHint, 1000);
   if (!dropHint) {
     const t = activeTab();
     dropHint = h('div', 'drop-hint', `<div>${icon('arrowDown')}<b>파일을 놓아 경로 넣기</b><span>${t.agent ? `${AGENTS[t.agent].name}가 파일과 이미지를 읽을 수 있습니다` : '현재 셸에 경로를 입력합니다'}</span></div>`);
@@ -11874,11 +11881,11 @@ stage.addEventListener('dragover', (e) => {
   }
 });
 stage.addEventListener('dragleave', (e) => {
-  if (dropHint && !stage.contains(e.relatedTarget)) { dropHint.remove(); dropHint = null; }
+  if (dropHint && !stage.contains(e.relatedTarget)) clearDropHint();
 });
 stage.addEventListener('drop', (e) => {
   e.preventDefault();
-  if (dropHint) { dropHint.remove(); dropHint = null; }
+  clearDropHint();
   const t = activeTab();
   const paths = droppedPaths(e, t);
   if (t && paths.length) { t.term.paste(paths.join(' ') + ' '); t.term.focus(); }
