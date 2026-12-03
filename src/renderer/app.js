@@ -8734,6 +8734,12 @@ setInterval(async () => {
     const live = tab.agent && tab.sessionId && (tab.status === 'working' || tab.status === 'attention' || hasRunningSubs(tab) || hasRunningBg(tab));
     if (!live) {
       if ((tab.subagents && tab.subagents.length) || (tab.bgTasks && tab.bgTasks.length)) { tab.subagents = []; tab.bgTasks = []; tab.subKey = ''; changed = true; }
+      // a session opened again with no turn running (after a restart, resumed) may have a background sub-agent still
+      // at work from before: asked once per session, by its meta files only (cheap), then read as usual
+      if (tab.agent === 'claude' && tab.sessionId && tab.subAsked !== tab.sessionId) {
+        tab.subAsked = tab.sessionId;
+        try { if (await window.mt.agent.subsAtWork(tab.cwd, tab.sessionId) && await pollSubagents(tab)) changed = true; } catch { /* ignore */ }
+      }
       continue;
     }
     if (await pollSubagents(tab)) changed = true;
@@ -11871,7 +11877,11 @@ window.addEventListener('drop', clearDropHint, true);
 stage.addEventListener('dragover', (e) => {
   if (!e.dataTransfer?.types?.includes('Files') || !activeTab()) return;
   e.preventDefault();
-  e.dataTransfer.dropEffect = 'copy';
+  // take it the way the source allows: an app that offers only a link gets no drop at all if 'copy' is asked for — the
+  // system ends that drag as cancelled, and the page is never told. Never as a move: the path is only written here, and
+  // a source told its file was moved may delete the original (a move-only source stays refused, as before)
+  const allowed = e.dataTransfer.effectAllowed;
+  e.dataTransfer.dropEffect = !/copy|all|uninitialized/i.test(allowed) && /link/i.test(allowed) ? 'link' : 'copy';
   clearTimeout(dropHintTimer);
   dropHintTimer = setTimeout(clearDropHint, 1000);
   if (!dropHint) {

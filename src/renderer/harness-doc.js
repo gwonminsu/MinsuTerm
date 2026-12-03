@@ -85,7 +85,31 @@ const HXD_KEYFMT = [[true, false, 'Digit0', 'para'], [true, false, 'Digit1', 'h1
 const HXD_PH_BLOCK = '블록을 쓰십시오 · / 를 치면 형식을 고릅니다';
 const HXD_TIP_ADD_BLOCK = '아래에 블록 추가';
 const hxdPrompt = (dr) => !!(dr && dr.host && dr.host.prompt);
-const hxbParseFor = (dr, text) => hxbParse(text, { plain: hxdPrompt(dr) });
+const hxbParseFor = (dr, text) => hxdKeepEmpty(hxbParse(text, { plain: hxdPrompt(dr) }));
+/*
+ * Empty rules (Enter on an empty one) are empty lines of the text, each with the gap markdown needs: between two rules
+ * [rule, blank, (empty, blank)…, rule], at the top [(empty, blank)…, rule]. Read back that way when the text is read
+ * again (undo, the 원문 view, a draft opened again, a paste), they stay on the page — not blank lines no one sees,
+ * still in the text. A file's one or two blank lines between rules (and its last line break) stay as they were.
+ */
+function hxdKeepEmpty(bs) {
+  const out = [];
+  for (let i = 0; i < bs.length;) {
+    if (bs[i].type !== 'blank') { out.push(bs[i++]); continue; }
+    let j = i;
+    while (j < bs.length && bs[j].type === 'blank') j++;
+    const run = bs.slice(i, j);
+    i = j;
+    const top = !out.length;
+    const n = run.every((x) => x.lines.length === 1 && x.lines[0] === '') ? Math.floor((run.length - (top ? 0 : 1)) / 2) : 0;
+    if (!n) { out.push(...run); continue; }
+    let k = 0;
+    if (!top) out.push(run[k++]); // the gap under the rule above
+    for (let m = 0; m < n; m++) { out.push({ type: 'para', lead: 0, lines: [''] }, run[k + 1]); k += 2; }
+    out.push(...run.slice(k));
+  }
+  return out;
+}
 const hxdFormats = (dr) => (hxdPrompt(dr) ? HXD_FORMATS.filter((f) => f.k !== 'memo' && f.k !== 'import') : HXD_FORMATS);
 /** The text changed: the drawer marks it unsaved and paints its outline; a host does what it does. */
 function hxdChangedNow(dr) {
@@ -893,7 +917,8 @@ function hxdEnter(dr, el, i) {
   const pre = el.dataset.check || '';
   if (b.type === 'item' && !left && !right) { if (b.indent > 0) hxdTab(dr, el, i, -1); else hxdConvert(dr, i, 'para', '', { off: 0 }); return; }
   if (b.type === 'para' && !left && !right && hxbLead(b) > 0) { hxdTab(dr, el, i, -1); return; }
-  if (b.type === 'para' && !left && !right) return; // an empty plain rule stays one (no run of empty lines in the file)
+  // an empty plain rule: another empty one under it (as in Notion), by the way below — each one is an empty line of
+  // the text with the gap markdown needs, and stays on the page when the text is read again (hxdKeepEmpty)
   if (!left && right) {
     const bs = dr.blocks.slice();
     let nb;
@@ -975,7 +1000,17 @@ function hxdBackspace(dr, el, i) {
   if (b.type === 'para' && hxbLead(b) > 0) { hxdTab(dr, el, i, -1); return; }
   let p = i - 1;
   while (p >= 0 && dr.blocks[p].type === 'blank') p--;
-  if (p < 0) return;
+  if (p < 0) { // the first rule: an empty one goes (with the gap under it), the writing goes on in the next
+    if (b.type !== 'para' || w) return;
+    let n = i + 1;
+    while (n < dr.blocks.length && dr.blocks[n].type === 'blank') n++;
+    if (n >= dr.blocks.length) return;
+    const bs = dr.blocks.slice();
+    bs.splice(0, n);
+    const t = bs.findIndex((x) => hxdIsText(x));
+    hxbApply(dr, bs, { focus: t >= 0 ? { b: t, off: 0 } : null });
+    return;
+  }
   const prev = dr.blocks[p];
   const bs = dr.blocks.slice();
   if (!hxdIsText(prev)) { // code, a memo …: an empty rule after it goes; after a written one the card is picked

@@ -1505,7 +1505,7 @@ const hxLF = (s) => String(s || '').replace(/\r\n/g, '\n');
 /** Replace the editor text as one undoable step (the raw view's own undo, and the block view's). */
 function hxSetText(dr, text) {
   text = hxLF(text);
-  if (dr.view === 'blocks') { hxbApply(dr, hxbParse(text), { renumber: false }); return; } // (as written: no numbers counted again)
+  if (dr.view === 'blocks') { hxbApply(dr, hxbParseFor(dr, text), { renumber: false }); return; } // (as written: no numbers counted again)
   const ta = dr.el.ta;
   const ro = ta.readOnly;
   ta.readOnly = false;

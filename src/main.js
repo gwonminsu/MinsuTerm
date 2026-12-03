@@ -1496,6 +1496,61 @@ function codexShellLine(c, line) {
   }
 }
 
+/**
+ * Background sub-agents launched before the part of the transcript a first look reads. A long session's transcript
+ * runs to hundreds of MB (request records), and a sub-agent may work on for days: after a restart of the app its
+ * launch lay far behind the tail, the session's turn read as done while the sub-agent still worked, and no minion
+ * showed. Claude Code keeps a meta file for each (<session>/subagents/agent-<id>.meta.json, `finished` once it is
+ * over): one not finished whose own transcript is still being written is at work (the progress room reads them too).
+ * Taken in before the transcript is read, so an end (or a launch) read there still counts.
+ */
+function subagentsFromMeta(c, file, id) {
+  for (const { agentId, m, log, st } of subsAtWork(path.join(path.dirname(file), id, 'subagents'))) {
+    const key = String(m.toolUseId || `meta-${agentId}`);
+    if (c.map.has(key)) continue;
+    c.map.set(key, { id: key, kind: String(m.agentType || 'agent'), name: String(m.description || '').slice(0, 60), status: 'running', start: firstStamp(log) || st.birthtimeMs || 0, end: 0, bg: true, agentId, look: m.toolUseId ? String(m.toolUseId) : '', metaRead: true });
+  }
+}
+/** The session's background sub-agents at work by their meta files (see subagentsFromMeta). */
+function subsAtWork(dir) {
+  let names;
+  try { names = fs.readdirSync(dir).filter((n) => /^agent-.+\.meta\.json$/.test(n)); } catch { return []; }
+  const now = Date.now(), out = [];
+  for (const n of names) {
+    const agentId = n.slice('agent-'.length, -'.meta.json'.length), log = path.join(dir, `agent-${agentId}.jsonl`);
+    let st, m;
+    try { st = fs.statSync(log); } catch { continue; }
+    if (now - st.mtimeMs > SUB_LOST) continue; // (one stopped part way never gets finished: its transcript went still)
+    try { m = JSON.parse(fs.readFileSync(path.join(dir, n), 'utf8')); } catch { continue; }
+    // the main agent's own background launches only: a foreground one holds the turn anyway, and one a sub-agent
+    // launched (spawnDepth 2) is not in the main transcript either
+    if (!m || m.finished || (m.requestShape && m.requestShape !== 'background') || Number(m.spawnDepth || 1) > 1) continue;
+    out.push({ agentId, m, log, st });
+  }
+  return out;
+}
+/**
+ * Does a Claude session have a background sub-agent at work? Asked once for a tab whose turn is not running (opened
+ * again after a restart, resumed): only the meta files, no transcript — then its sub-agents are read as usual.
+ */
+function claudeSubsAtWork(cwd, id) {
+  if (!UUID_RE.test(String(id || ''))) return 0;
+  const file = claudeFile(cwd, id);
+  return file ? subsAtWork(path.join(path.dirname(file), id, 'subagents')).length : 0;
+}
+/** The time of a transcript's first entry (its start), from the head of the file. */
+function firstStamp(file) {
+  let fd = null;
+  try {
+    fd = fs.openSync(file, 'r');
+    const buf = Buffer.alloc(64 * 1024), n = fs.readSync(fd, buf, 0, buf.length, 0);
+    const m = /"timestamp":"([^"]+)"/.exec(buf.subarray(0, n).toString('utf8'));
+    return m ? Date.parse(m[1]) || 0 : 0;
+  } catch { return 0; } finally {
+    if (fd != null) try { fs.closeSync(fd); } catch { /* ignore */ }
+  }
+}
+
 function subagents(agent, cwd, id, since = 0) {
   if (!UUID_RE.test(String(id || ''))) return [];
   let file = '';
@@ -1509,6 +1564,7 @@ function subagents(agent, cwd, id, since = 0) {
       c = { file, pos: Math.max(0, size - SUB_TAIL), carry: '', dec: new StringDecoder('utf8'), map: new Map(), skip: size > SUB_TAIL, live: false };
       subCache.delete(id); subCache.set(id, c);
       if (subCache.size > 24) subCache.delete(subCache.keys().next().value);
+      if (agent === 'claude' && size > SUB_TAIL) subagentsFromMeta(c, file, id); // launches behind the tail
     }
     if (size > c.pos) {
       const fd = fs.openSync(file, 'r');
@@ -1941,6 +1997,7 @@ ipcMain.handle('agent:rename', (_e, cwd, id, name) => {
 });
 ipcMain.handle('agent:bgStop', (_e, tabId, sid, command, task) => bgStop(tabId, sid, command, task));
 ipcMain.handle('agent:subagents', (_e, agent, cwd, id, since) => subagents(agent, cwd, id, since));
+ipcMain.handle('agent:subsAtWork', (_e, cwd, id) => claudeSubsAtWork(cwd, id));
 
 /** Was a Claude conversation compacted at or after `since`? (its earlier screen history is gone then) */
 const compactCache = new Map(); // file → { pos, carry, dec, times }: the place in the transcript is kept, like subagents() does

@@ -54,6 +54,7 @@ contextBridge.exposeInMainWorld('mt', {
     usageLink: () => ipcRenderer.invoke('usage:link'),
     usageUnlink: () => ipcRenderer.invoke('usage:unlink'),
     subagents: (agent, cwd, id, since) => ipcRenderer.invoke('agent:subagents', agent, cwd, id, since),
+    subsAtWork: (cwd, id) => ipcRenderer.invoke('agent:subsAtWork', cwd, id),
     compactedSince: (agent, cwd, id, since) => ipcRenderer.invoke('agent:compactedSince', agent, cwd, id, since),
     bgOutput: (sid, task) => ipcRenderer.invoke('agent:bgOutput', sid, task),
     bgScript: (task, script) => ipcRenderer.invoke('agent:bgScript', task, script),
