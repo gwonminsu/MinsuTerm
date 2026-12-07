@@ -2697,7 +2697,10 @@ function applyWindowAppearance({ material = 'none', opacity = 1, chrome = '#0d0f
       win.setBackgroundColor(blur ? '#00000000' : chrome);
       win.setVibrancy(blur ? (material === 'mica' ? 'sidebar' : 'under-window') : null);
     } catch { /* ignore */ }
-    win.webContents.setZoomFactor(Math.max(0.8, Math.min(1.3, Number(zoom) || 1)));
+    const z = Math.max(0.8, Math.min(1.3, Number(zoom) || 1));
+    // the traffic lights (about 14 px tall) in the middle of the tab bar, 40 CSS px at this UI size
+    try { if (typeof win.setWindowButtonPosition === 'function') win.setWindowButtonPosition({ x: 14, y: Math.round(20 * z - 7) }); } catch { /* ignore */ }
+    win.webContents.setZoomFactor(z);
     return;
   }
   // "창 투명": whole-window opacity — always visible, works everywhere, keeps resizing and window controls
@@ -2707,8 +2710,10 @@ function applyWindowAppearance({ material = 'none', opacity = 1, chrome = '#0d0f
     win.setBackgroundColor(m === 'none' ? chrome : '#00000000');
     if (typeof win.setBackgroundMaterial === 'function') win.setBackgroundMaterial(m);
   } catch { /* older Windows: ignore */ }
-  try { win.setTitleBarOverlay({ color: m === 'none' ? chrome : '#00000000', symbolColor: dark ? '#9aa3b5' : '#4a5160', height: 40 }); } catch { /* ignore */ }
   const z = Math.max(0.8, Math.min(1.3, Number(zoom) || 1));
+  // the caption buttons as tall as the tab bar at this UI size (40 CSS px; it was 40 screen px at every size: 4 px
+  // over the terminal at the small size, short of the bar at the large one), its 1 px bottom border left in sight
+  try { win.setTitleBarOverlay({ color: m === 'none' ? chrome : '#00000000', symbolColor: dark ? '#9aa3b5' : '#4a5160', height: Math.round(39 * z) }); } catch { /* ignore */ }
   win.webContents.setZoomFactor(z);
 }
 ipcMain.on('win:appearance', (_e, a) => applyWindowAppearance(a, BrowserWindow.fromWebContents(_e.sender)));
@@ -3024,7 +3029,7 @@ function appWindowOptions(extra) {
     title: 'MinsuTerm',
     ...(IS_MAC
       ? { titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 14, y: 13 } } // native traffic lights inside our tab bar
-      : { titleBarStyle: 'hidden', titleBarOverlay: { color: '#0d0f14', symbolColor: '#9aa3b5', height: 40 } }),
+      : { titleBarStyle: 'hidden', titleBarOverlay: { color: '#0d0f14', symbolColor: '#9aa3b5', height: 39 } }), // (sized to the UI size by applyWindowAppearance)
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
