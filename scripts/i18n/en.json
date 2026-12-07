@@ -3119,5 +3119,11 @@
  "톱니 실크햇": "Gear top hat",
  "파인애플 모자": "Pineapple hat",
  "확대경 머리띠": "Magnifier headband",
- "황동 고글": "Brass goggles"
+ "황동 고글": "Brass goggles",
+ "# 모드용": "# mode",
+ "# 모드용 · 터미널 배경과 글자 색, 창 색조까지 함께 바뀝니다": "# mode · Changes the terminal background, text color, and window tint together",
+ "#문구 추가": "#Add phrase",
+ "세부#": "Details#",
+ "파일 #개는 이름에 명령으로 읽힐 수 있는 문자가 있어 넣지 않았습니다": "# file(s) left out: their names contain characters a shell could read as commands",
+ "개는 이름에 명령으로 읽힐 수 있는 문자가 있어 넣지 않았습니다": "file(s) left out: their names contain characters a shell could read as commands"
 }

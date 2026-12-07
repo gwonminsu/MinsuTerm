@@ -146,6 +146,21 @@ const PERM_LABEL = { plan: '계획 모드', acceptEdits: '편집 자동 수락' 
 /* State                                                               */
 /* ------------------------------------------------------------------ */
 
+/**
+ * The past conversations of each folder (sessionsFor). Main reads them asynchronously, so answers can come back out of
+ * order: it notes when each folder's list was dropped (a new conversation, a rename …) so an answer to a question asked
+ * before that is not kept as the fresh one.
+ */
+function sessionCacheMap() {
+  const m = new Map();
+  m.droppedAt = new Map();
+  m.clearedAt = 0;
+  const del = m.delete.bind(m), clr = m.clear.bind(m);
+  m.delete = (k) => { m.droppedAt.set(k, performance.now()); return del(k); };
+  m.clear = () => { m.clearedAt = performance.now(); m.droppedAt.clear(); return clr(); };
+  return m;
+}
+
 const S = {
   settings: {},
   projects: [],
@@ -159,7 +174,7 @@ const S = {
   groups: [], // split panes: [{ ids: [tabId...], dir: 'row' | 'col' | 'grid' }]
   zoom: null, // tab id temporarily shown alone inside its split
   grid: null, // project path shown as a grid
-  sessionCache: new Map(),
+  sessionCache: sessionCacheMap(),
   loadingHistory: new Set(),
   tasks: [], // agent work items, newest last
   secOpen: new Set(), // sidebar sections opened by the user (closed by default)
@@ -626,9 +641,12 @@ function createFx(canvas) {
     fx.last = now;
     try { drawFx(fx); } catch (e) { console.error(e); fx.parts = []; } // one bad particle must not stop the effects for good
     fx.raf = fx.parts.length ? requestAnimationFrame(fx.loop) : 0;
-    if (!fx.raf) fx.ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (!fx.raf) fx.clear();
   };
-  fx.stop = () => { cancelAnimationFrame(fx.raf); fx.raf = 0; fx.parts = []; };
+  // the whole bitmap, whatever the drawing scale: cleared under the dpr scale, a scale below 1 (the small UI size,
+  // 0.9) left the right and bottom tenth uncleared, and everything that passed there stayed over the terminal
+  fx.clear = () => { fx.ctx.save(); fx.ctx.setTransform(1, 0, 0, 1, 0, 0); fx.ctx.clearRect(0, 0, canvas.width, canvas.height); fx.ctx.restore(); };
+  fx.stop = () => { cancelAnimationFrame(fx.raf); fx.raf = 0; fx.parts = []; fx.clear(); };
   fx.kick = () => { if (!fx.raf) fx.raf = requestAnimationFrame(fx.loop); };
   return fx;
 }
@@ -893,8 +911,9 @@ function addBurst(fx, kind, x, y, o) {
 
 function drawFx(fx) {
   const { ctx, canvas, dpr } = fx;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, canvas.width, canvas.height); // in bitmap pixels (see fx.clear)
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.globalCompositeOperation = 'lighter';
   fx.parts = fx.parts.filter((p) => (p.life -= p.decay) > 0);
   for (const p of fx.parts) {
@@ -6338,9 +6357,13 @@ async function attachPty(tab, a) {
   tab.alive = true;
   if (a.agent) {
     setAgent(tab, a.agent);
+    if (a.agentSince) tab.agentSince = a.agentSince; // the same agent process goes on: its start, not the move
+    tab.attachedBg = !!a.attachedBg;
+    tab.adopted = true; // (its background commands may still run: read once even with no turn going, see the poller)
     tab.sessionId = a.sessionId || '';
     tab.permissionMode = a.permissionMode || '';
     if (a.status === 'working' || a.status === 'attention') setStatus(tab, a.status);
+    if (a.status === 'working' && a.subHold) tab.subHold = a.subHold; // (its turn over, held by its sub-agents)
     // its task comes along: this window carries it on (and saves it from now on)
     if (a.task && a.task.id) {
       const k = { ...a.task, tabId: tab.id };
@@ -6385,6 +6408,7 @@ async function detachTab(tab, screenX, screenY) {
   if (tab.flowPaused) { tab.flowPaused = false; window.mt.pty.resume(tab.id); } // held back for flow control: let it go
   const payload = {
     id: tab.id, shellId: tab.shellId, cwd: tab.cwd, agent: tab.agent, sessionId: tab.sessionId, permissionMode: tab.permissionMode,
+    agentSince: tab.agentSince, subHold: tab.subHold || 0, attachedBg: !!tab.attachedBg,
     customTitle: tab.customTitle, status: tab.status, scroll: lines.join('\n'), cursorX: b.cursorX, viewTop, cols: tab.term.cols, rows: tab.term.rows,
     modes, task: task ? { ...task } : null,
     screenX, screenY, width: window.outerWidth, height: window.outerHeight,
@@ -7905,10 +7929,14 @@ window.mt.pty.onExit((id, code) => {
   saveLayout();
 });
 
-window.mt.pty.onAgent((id, agent, sid) => {
+window.mt.pty.onAgent((id, agent, sid, attached, startedAfter) => {
   const tab = tabById(id);
   if (!tab) return;
   setAgent(tab, agent);
+  tab.attachedBg = !!(agent && attached); // `claude attach`: its process (and sub-agents) older than the tab's view of it
+  // the process started after the last look that found the tab without it — maybe well before this look found it
+  // (a slow start, failing looks): what it ran meanwhile is its own, not an earlier process's (see aliveSince)
+  if (agent && startedAfter > 0 && startedAfter < tab.agentSince) tab.agentSince = startedAfter;
   // started on a session named on its command line (claude --resume <id>, typed by hand): that one, at once — its
   // sub-agents and background commands are read from it
   if (agent && sid && tab.sessionId !== sid) {
@@ -8215,8 +8243,16 @@ function awaitChoice(tab) {
   if (tab.id === S.activeId) renderStatus();
 }
 setInterval(() => {
+  const now = Date.now();
   for (const tab of S.tabs) {
     if (!tab.agent || !tab.alive) continue;
+    // the screen changes only with output (or a resize): one nothing was drawn on since the last look (that output
+    // well parsed by then), in the same state, is not read again — tens of agent tabs were read every round
+    const state = `${tab.status}|${!!tab.awaitChoice}`;
+    const since = (tab.choiceLookAt || 0) - 250;
+    if (tab.choiceLookAt && tab.choiceLookState === state && (tab.lastOut || 0) < since && (tab.lastResize || 0) < since) continue;
+    tab.choiceLookAt = now;
+    tab.choiceLookState = state;
     const asking = screenSaysChoice(tab);
     if (asking && (tab.status === 'working' || tab.status === 'attention')) awaitChoice(tab);
     else if (!asking && tab.awaitChoice) { // answered: back to work
@@ -8290,6 +8326,14 @@ async function quietEnd(tab, now) {
     let state = 'unknown', mtime = 0;
     try { ({ state, mtime } = await window.mt.agent.turn(tab.agent, tab.cwd, tab.sessionId)); } catch { /* ignore */ } finally { tab.quietBusy = false; }
     if (state === 'working' || tab.status !== 'working') return;
+    // a turn right after /clear writes to a new transcript (see checkTurn): find it before the turn is judged, so
+    // its background sub-agents are seen (finishWork asks for them by the session)
+    const armed = tab.armedAt || tab.workStart;
+    if (!tab.subHold && mtime > 0 && mtime < armed && (tab.bannerAt || 0) >= armed) {
+      const was = tab.sessionId;
+      await trackSession(tab, armed - 1500);
+      if (tab.sessionId !== was) { tab.subPolledAt = 0; tab.quietAt = 0; return; } // judged again on the next quiet look, by the new one
+    }
     if (state === 'local' || enterStartedNothing(tab, state, mtime)) { endLocalCommand(tab); return; }
   }
   finishWork(tab, tab.lastOut - tab.workStart);
@@ -8311,6 +8355,16 @@ function endLocalCommand(tab) {
     tab.taskId = '';
     saveTasks();
   }
+  // background sub-agents still at work: an Enter that started nothing, /cost, an automatic compaction while they
+  // work end nothing — the tab stays held by them (it went to 입력 대기, and its task was thrown away as never run)
+  if (hasRunningSubs(tab)) {
+    if (!tab.subHold) tab.subHold = Date.now();
+    renderSessions();
+    return;
+  }
+  // held by sub-agents that have just ended (seen by the poller a moment before this look at the transcript): the held
+  // turn is over now — it ends as a finished one (완료, its celebration), not back to 입력 대기 as if nothing ran
+  if (tab.subHold) { finishWork(tab, Date.now() - tab.workStart); return; }
   setStatus(tab, 'ready');
   renderSessions();
   renderProjects();
@@ -8342,7 +8396,18 @@ function finishWork(tab, duration, polled = false) {
     });
     return;
   }
-  if (hasRunningSubs(tab)) return;
+  if (hasRunningSubs(tab)) {
+    // the agent's own turn is over: from here the tab is held only by its sub-agents (tab.subHold, the moment that
+    // began). The task did run, so nothing later may take it for an Enter that started nothing.
+    if (!tab.subHold) tab.subHold = Date.now();
+    const task = tab.taskId && taskById(tab.taskId);
+    if (task) task.ran = true;
+    return;
+  }
+  // a turn held by its sub-agents lasted till they ended, however long the screen was quiet meanwhile (measured to
+  // the last output it read as an echo under 800 ms, and the task was thrown away)
+  if (tab.subHold) duration = Math.max(duration, Date.now() - tab.workStart);
+  tab.subHold = 0;
   tab.armed = false;
   tab.bannerHold = Date.now() + 3000; // the spinner line may linger a moment after the turn ends
   tab.lastDuration = duration;
@@ -8374,6 +8439,16 @@ async function checkTurn(tab, now) {
     if (!tab.sessionId) await trackSession(tab, tab.workStart - 1500); // user-typed agent: find its session
     if (tab.closed || !tab.sessionId || tab.status !== 'working') return;
     const { state, mtime } = await window.mt.agent.turn(tab.agent, tab.cwd, tab.sessionId);
+    // After /clear (or /new) the conversation goes on in a new transcript, found otherwise only once the turn is over:
+    // till then the old one was read (a turn ending quietly read as done, its background sub-agents unseen). Its
+    // transcript untouched since the Enter while the agent shows it works: look for the new one (every 5 s at most).
+    const armed = tab.armedAt || tab.workStart;
+    if (!tab.subHold && mtime > 0 && mtime < armed && now - armed > 3000 && (tab.bannerAt || 0) >= armed && now - (tab.clearLookAt || 0) > 5000) {
+      tab.clearLookAt = now;
+      const was = tab.sessionId;
+      await trackSession(tab, armed - 1500);
+      if (tab.sessionId !== was) return; // the new transcript is read from the next look on
+    }
     // compare with the moment the prompt was sent (output may only start later)
     if (state === 'done' && mtime >= (tab.armedAt || tab.workStart) && tab.status === 'working') {
       finishWork(tab, Math.max(tab.lastOut, mtime) - tab.workStart);
@@ -8392,6 +8467,7 @@ function elapsedText(ms) {
 function setStatus(tab, status) {
   if (tab.status === status) return;
   tab.status = status;
+  if (status !== 'working') tab.subHold = 0;
   if (tab.agent || status === 'exited' || status === 'shell') syncTask(tab, status);
   // stopped to ask before its session was found (checkTurn looks only while it works): find it now, or 지난 대화
   // lists the conversation as a closed one for as long as the question waits
@@ -8470,8 +8546,12 @@ async function sessionsFor(projPath, force) {
   const key = normP(projPath);
   const c = S.sessionCache.get(key);
   if (c && !force && Date.now() - c.at < 15000) return c.list;
+  const asked = performance.now();
   const list = await window.mt.agent.sessions(projPath, 40);
-  S.sessionCache.set(key, { at: Date.now(), list });
+  // kept unless a newer answer is in already, or the list was dropped after this was asked
+  const now = S.sessionCache.get(key);
+  const stale = (now && now.asked > asked) || (S.sessionCache.droppedAt.get(key) || 0) > asked || S.sessionCache.clearedAt > asked;
+  if (!stale) S.sessionCache.set(key, { at: Date.now(), asked, list });
   return list;
 }
 
@@ -8705,7 +8785,9 @@ async function stopBgTask(tab, a) {
 }
 /** Take a fresh sub-agent list; returns true if anything changed. */
 function applySubagents(tab, list) {
-  const key = JSON.stringify(list.map((a) => [a.id, a.status, a.name]));
+  // (the task and look of a background command come with the line after its launch: a list read between the two
+  // must not stay the one kept — its output could not be opened, nor its end told)
+  const key = JSON.stringify(list.map((a) => [a.id, a.status, a.name, a.task || '', a.look || '', a.kind]));
   if (key === tab.subKey) return false;
   tab.bgTasks = list.filter((a) => a.kind === 'shell');
   list = list.filter((a) => a.kind !== 'shell');
@@ -8721,24 +8803,39 @@ function applySubagents(tab, list) {
   tab.subagents = list;
   return true;
 }
+/**
+ * When this tab's agent process started (0: not known). Sub-agents and background commands of a process before it
+ * died with that process — an app restart or update ends the agent, and they leave no end behind — so main counts
+ * the ones that have not written since this moment as ended (they showed as at work for up to 30 min).
+ */
+const aliveSince = (tab) => (tab.alive && !tab.attachedBg && tab.agentSince) || 0; // (attached to a background session: not known)
+
 async function pollSubagents(tab) {
   tab.subPolledAt = Date.now();
   try {
-    return applySubagents(tab, await window.mt.agent.subagents(tab.agent, tab.cwd, tab.sessionId, (tab.workStart || Date.now()) - 3000));
+    return applySubagents(tab, await window.mt.agent.subagents(tab.agent, tab.cwd, tab.sessionId, (tab.workStart || Date.now()) - 3000, aliveSince(tab)));
   } catch { return false; }
 }
 // poll a working agent's transcript for its sub-agents (and keep polling while any is still running)
 setInterval(async () => {
   let changed = false;
+  let readOne = false; // a full read of a transcript (up to its last 16 MB) for one tab per round, not all at once
   for (const tab of S.tabs) {
     const live = tab.agent && tab.sessionId && (tab.status === 'working' || tab.status === 'attention' || hasRunningSubs(tab) || hasRunningBg(tab));
     if (!live) {
       if ((tab.subagents && tab.subagents.length) || (tab.bgTasks && tab.bgTasks.length)) { tab.subagents = []; tab.bgTasks = []; tab.subKey = ''; changed = true; }
-      // a session opened again with no turn running (after a restart, resumed) may have a background sub-agent still
-      // at work from before: asked once per session, by its meta files only (cheap), then read as usual
-      if (tab.agent === 'claude' && tab.sessionId && tab.subAsked !== tab.sessionId) {
+      // a session opened again with no turn running may have work from before still going: asked once per session.
+      // Claude: a background sub-agent (after a restart, resumed), by its meta files only (cheap); its background
+      // commands end with the process unless the tab came from another window with it running. Codex: background
+      // terminals the Codex service kept running. Then read as usual while any runs.
+      if (tab.agent && tab.sessionId && tab.subAsked !== tab.sessionId) {
+        const full = tab.agent === 'codex' || tab.adopted;
+        if (full && readOne) continue; // next round
         tab.subAsked = tab.sessionId;
-        try { if (await window.mt.agent.subsAtWork(tab.cwd, tab.sessionId) && await pollSubagents(tab)) changed = true; } catch { /* ignore */ }
+        try {
+          if (full) { readOne = true; if (await pollSubagents(tab)) changed = true; }
+          else if (tab.agent === 'claude' && await window.mt.agent.subsAtWork(tab.cwd, tab.sessionId, aliveSince(tab)) && await pollSubagents(tab)) changed = true;
+        } catch { /* ignore */ }
       }
       continue;
     }
@@ -9319,6 +9416,7 @@ document.addEventListener('paste', (e) => {
   const paths = pastedPaths(e, tab);
   const text = e.clipboardData?.getData('text/plain') || '';
   if (paths.length) tab.term.paste(paths.join(' ') + ' ');
+  else if (paths.skipped) { /* files left out for their names: their names as text (Finder copies them too) stay out as well */ }
   else if (text) tab.term.paste(text);
   else if (tab.agent && tab.alive) window.mt.clipRead().then(({ hasImage }) => { if (hasImage) window.mt.pty.write(tab.id, AGENTS[tab.agent].imagePaste); });
 }, true);
@@ -9657,13 +9755,18 @@ function onAgentEnter(tab, sent) {
   const old = tab.taskId && taskById(tab.taskId);
   // answering a question / menu while a task runs: part of the current task, not a new one
   // (a typed answer: its first key already put the tab back to 입력 대기, but the task still waits on the choice on screen)
-  if (before === 'working' || before === 'attention' || (tab.awaitChoice && old && old.status === 'attention')) return;
+  // (a tab held only by its background sub-agents, its own turn over, takes a new prompt as a new task)
+  const held = before === 'working' && !!tab.subHold;
+  if ((before === 'working' && !held) || before === 'attention' || (tab.awaitChoice && old && old.status === 'attention')) return;
   const text = sent == null ? promptText(tab) : String(sent).replace(/\s+/g, ' ').trim().slice(0, 200);
   if (!text) return;
+  if (held && text.startsWith('/')) return; // a command meanwhile (/cost, /context): no task, the held one goes on
   // the tab's previous task never ended (its question was dropped, its Enter started nothing): it must not stay in 진행 중
   if (old && RUNNING_TASK.has(old.status)) {
     if (old.status === 'pending') S.tasks = S.tasks.filter((k) => k !== old);
-    else { old.status = old.status === 'attention' && !tab.interrupted ? 'done' : 'stopped'; old.end = Date.now(); saveTasks(); } // (Esc at its question: stopped)
+    else if (held) { // its turn ended when the hold began: done then; its sub-agents go on under the session
+      old.status = 'done'; old.end = tab.subHold; old.sessionId = tab.sessionId || old.sessionId; saveTasks(); // (not renamed from the transcript: its last prompt is the new one now)
+    } else { old.status = old.status === 'attention' && !tab.interrupted ? 'done' : 'stopped'; old.end = Date.now(); saveTasks(); } // (Esc at its question: stopped)
   }
   if (/^\/(?:exit|quit)$/i.test(text)) { tab.taskId = ''; renderSessions(); return; } // ends the agent: no work, no task
   const task = { id: uuid(), tabId: tab.id, agent: tab.agent, path: tab.cwd, text, status: 'pending', start: Date.now(), end: 0, sessionId: tab.sessionId || '', sent: Date.now() };
@@ -9671,6 +9774,12 @@ function onAgentEnter(tab, sent) {
   if (S.tasks.length > MAX_TASKS) { const i = S.tasks.findIndex((k) => !RUNNING_TASK.has(k.status)); if (i >= 0) S.tasks.splice(i, 1); } // the oldest finished one goes
   tab.taskId = task.id;
   tab.interrupted = false;
+  if (held) { // the tab never left 'working', so no status change will start the task: it runs from now
+    task.status = 'working';
+    tab.workStart = Date.now();
+    tab.subHold = 0;
+    saveTasks();
+  }
   // an Enter that starts no work at all (a local command, a menu) is not a task: don't leave it at 대기
   setTimeout(() => {
     if (task.status !== 'pending') return;
@@ -9697,7 +9806,7 @@ function syncTask(tab, status) {
     S.tasks = S.tasks.filter((k) => k !== task);
     tab.taskId = '';
     saveTasks();
-  } else if (status === 'done' || status === 'exited' || status === 'shell' || (status === 'ready' && task.status === 'working' && task.asked)) {
+  } else if (status === 'done' || status === 'exited' || status === 'shell' || (status === 'ready' && task.status === 'working' && (task.asked || task.ran))) {
     task.status = (status === 'done' || status === 'ready') && !stoppedByEsc(tab) ? 'done' : 'stopped'; // the same rule finishWork celebrates by
     task.end = Date.now();
     task.sessionId = tab.sessionId || task.sessionId;
@@ -11111,7 +11220,7 @@ function openComposer() {
 /* --- font picker ------------------------------------------------------ */
 
 const primaryFont = (ff) => { const m = String(ff || '').match(/^\s*['"]?([^'",]+)['"]?/); return m ? m[1].trim() : ''; };
-const fontStack = (name) => `'${name.replace(/'/g, '')}', 'D2Coding', 'Cascadia Mono', Consolas, Menlo, 'Malgun Gothic', 'Apple SD Gothic Neo', monospace`;
+const fontStack = (name) => `'${name.split("'").join('')}', 'D2Coding', 'Cascadia Mono', Consolas, Menlo, 'Malgun Gothic', 'Apple SD Gothic Neo', monospace`;
 let fontListP = null;
 
 function loadFonts() {
@@ -11851,19 +11960,53 @@ function droppedPaths(e, tab) { return filePaths(e.dataTransfer?.files, tab); }
 /** The same for files copied in Explorer / Finder and pasted (a paste event's files; an image copied from a page has no path). */
 function pastedPaths(e, tab) { return filePaths(e.clipboardData?.files, tab); }
 
+/**
+ * A path written so that `sh` (a shell type, empty for an agent prompt) reads it back as one unchanged argument, or
+ * null when it cannot go in safely: a control character could end a bracketed paste or act as a key (ESC, ^U, CR),
+ * and cmd has no way to quote a double quote.
+ */
+function quotePath(p, sh) {
+  if (/[\x00-\x1f\x7f-\x9f]/.test(p)) return null;
+  if (!sh) return /\s/.test(p) ? `"${p}"` : p; // a prompt takes the path as text
+  const win = sh === 'cmd' || sh === 'ps';
+  // letters, digits and . _ - / : @ + mean nothing to any shell: the path goes in as it is (backslash too for cmd and
+  // PowerShell, where it is a separator; the POSIX shells and fish read it as an escape)
+  if ((win ? /^[\p{L}\p{N}\p{M}_.\-/:@+\\]+$/u : /^[\p{L}\p{N}\p{M}_.\-/:@+]+$/u).test(p)) return p;
+  if (sh === 'cmd') {
+    if (p.includes('"')) return null;
+    // double quotes keep all but %NAME%, which cmd expands even there: each % stands outside them as ^%. A backslash
+    // before a quote set here is doubled, as the argument parser of a program reads backslash-quote as a quote mark
+    return p.split('%').map((s) => `"${s.replace(/\\+$/, '$&$&')}"`).join('^%');
+  }
+  // single quotes keep everything but themselves, each written twice (PowerShell), as SQ backslash SQ SQ (POSIX), or
+  // backslash-escaped (fish, where a backslash before a quote or a backslash is an escape inside them too). (Built
+  // from strings: a quote mark inside a regex literal throws the i18n extractor off.)
+  const SQ = "'";
+  const psQuotes = new RegExp('[' + SQ + String.fromCharCode(0x2018, 0x2019, 0x201a, 0x201b) + ']', 'g'); // PowerShell takes these for it too
+  const bsOrSq = new RegExp('[\\\\' + SQ + ']', 'g');
+  if (sh === 'ps') return SQ + p.replace(psQuotes, '$&$&') + SQ;
+  if (sh === 'bash' || sh === 'zsh' || sh === 'sh') return SQ + p.split(SQ).join(SQ + '\\' + SQ + SQ) + SQ;
+  if (sh === 'fish') return SQ + p.replace(bsOrSq, '\\$&') + SQ;
+  // WSL (whose shell may be bash, zsh or fish) and anything else: each quote and backslash outside the quotes, escaped,
+  // which all of them read alike
+  return SQ + p.replace(bsOrSq, SQ + '\\$&' + SQ) + SQ;
+}
+
 function filePaths(files, tab) {
-  const sh = tab && !tab.agent ? (S.shells.find((s) => s.id === tab.shellId) || {}).type : '';
-  const quote = (p) => {
-    if (!sh) return /\s/.test(p) ? `"${p}"` : p; // a prompt takes the path as text
-    if (!/[\s;&|<>()^!%$`'"{}*?#~,=[\]]/.test(p)) return p; // nothing a shell would read as syntax
-    if (sh === 'cmd' || !/[$`"!]/.test(p)) return `"${p}"`;
-    return `'${p.replace(/'/g, sh === 'ps' ? "''" : "'\\''")}'`; // $( ) ` ! still work inside "…": PowerShell and POSIX shells need '…'
-  };
+  // the shell the main process starts for this tab (its own, else the default, else the first)
+  const shell = tab && !tab.agent ? S.shells.find((s) => s.id === tab.shellId) || S.shells.find((s) => s.id === S.settings.defaultShell) || S.shells[0] : null;
+  const sh = tab && !tab.agent ? shell?.type || '?' : '';
   const out = [];
+  let skipped = 0;
   for (const f of files || []) {
     const p = window.mt.filePath(f);
-    if (p) out.push(quote(p));
+    if (!p) continue;
+    const q = quotePath(p, sh);
+    if (q === null) skipped++;
+    else out.push(q);
   }
+  if (skipped) toast(`파일 ${skipped}개는 이름에 명령으로 읽힐 수 있는 문자가 있어 넣지 않았습니다`, { icon: 'info', ms: 5000 });
+  out.skipped = skipped; // (a paste then puts in nothing, not the names Finder also copies as text)
   return out;
 }
 

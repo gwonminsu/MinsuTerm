@@ -439,9 +439,12 @@ function spawnPty(spec, wc = null) {
     ...(IS_WIN ? { useConpty: true } : {}),
   });
 
-  const rec = { p, pid: p.pid, agent: null, wc }; // wc: the window showing its tab
+  // wc: the window showing its tab · bareAt: when it was last seen with no agent in it (an agent process in it started
+  // after that: what sets apart its sub-agents from those of an earlier one, see aliveFrom)
+  const rec = { p, pid: p.pid, agent: null, wc, bareAt: Date.now() };
   ptys.set(spec.id, rec);
   p.onData((data) => {
+    ptyIoAt = Date.now();
     outBuffers.set(spec.id, (outBuffers.get(spec.id) || '') + data);
     if (!flushTimer) flushTimer = setTimeout(flushOutput, 6);
   });
@@ -508,6 +511,18 @@ let probeTimer = null; // gives up on a query that gets no answer
 let probeFails = 0; // failures in a row
 let probeAfter = 0; // no new probe before this time
 const PROBE_TIMEOUT = 15000; // a query takes ~200 ms; the first one also has to start PowerShell
+let ptyIoAt = 0; // the last input to or output from any pty
+let probeSentAt = 0; // when the query in flight was sent
+let probedAt = -1; // when the query of the last whole snapshot that came back was sent
+/** Does a snapshot hold every tab's shell? (one that does not tells nothing about that tab: the safety net asks again) */
+function probeWhole(snap) {
+  const s = '\n' + snap;
+  for (const r of ptys.values()) {
+    const root = r.p.pid || r.pid;
+    if (!root || !s.includes(`\n${root}\t`)) return false;
+  }
+  return true;
+}
 
 /**
  * The probe gave no answer, died or could not be started: drop it. The next one starts after a pause that grows while
@@ -549,7 +564,8 @@ function startProbe() {
         probeBusy = false;
         probeFails = 0;
         clearTimeout(probeTimer);
-        analyze(snap);
+        if (probeWhole(snap)) probedAt = probeSentAt;
+        analyze(snap, probeSentAt);
       }
     });
   } catch { probeFailed(ps); }
@@ -608,7 +624,9 @@ function resolveAttach({ id, exe }, done) {
   });
 }
 
-function analyze(snap) {
+let attachWaiting = false; // a `claude attach` tab whose full session id is not known yet (asked again by the safety net)
+function analyze(snap, sent = 0) {
+  let waiting = false;
   const children = new Map();
   const info = new Map();
   for (const line of snap.split(/\r?\n/)) {
@@ -639,25 +657,32 @@ function analyze(snap) {
       if (found) { sid = sessionArg(it.cmd); if (!sid && found === 'claude') short = attachArg(it.cmd); }
       if (!found) stack.push(...(children.get(id) || []));
     }
+    if (!found && sent) rec.bareAt = Math.max(rec.bareAt || 0, sent); // (an agent seen later started after this query)
     // `claude attach <short id>`: the command line names the background session only by its short id — ask Claude
     // for the full one (once; answered a moment later, when the tab is told again)
     if (short) {
       const full = attachIds.get(short.id);
       if (full) sid = full;
-      else resolveAttach(short, () => { if (rec.agent === 'claude' && attachIds.get(short.id) && rec.sid !== attachIds.get(short.id)) { rec.sid = attachIds.get(short.id); sendTo(rec.wc, 'pty:agent', tabId, 'claude', rec.sid); } });
+      else {
+        waiting = true;
+        resolveAttach(short, () => { if (rec.agent === 'claude' && attachIds.get(short.id) && rec.sid !== attachIds.get(short.id)) { rec.sid = attachIds.get(short.id); sendTo(rec.wc, 'pty:agent', tabId, 'claude', rec.sid, true, rec.bareAt); } });
+      }
     }
     if (found !== rec.agent || (found && sid && sid !== rec.sid)) {
       rec.agent = found;
       rec.sid = found ? sid : '';
-      sendTo(rec.wc, 'pty:agent', tabId, found, rec.sid);
+      // (attached: a background session's client — the agent process itself started before this tab saw it)
+      sendTo(rec.wc, 'pty:agent', tabId, found, rec.sid, !!short, rec.bareAt);
     }
   }
+  attachWaiting = waiting;
 }
 
 /** macOS / Linux: one `ps` snapshot, in the same "pid ppid name cmd" shape the analyser reads. */
 function runPsProbe() {
   if (probeBusy) return;
   probeBusy = true;
+  const sent = Date.now();
   execFile('/bin/ps', ['-axo', 'pid=,ppid=,ucomm=,args='], { maxBuffer: 8 * 1024 * 1024 }, (err, stdout) => {
     probeBusy = false;
     if (err) return;
@@ -666,7 +691,9 @@ function runPsProbe() {
       const m = line.match(/^\s*(\d+)\s+(\d+)\s+(\S+)\s*(.*)$/);
       if (m) rows.push(`${m[1]}\t${m[2]}\t${m[3]}\t${m[4].replace(/\t/g, ' ')}`);
     }
-    analyze(rows.join('\n'));
+    const snap = rows.join('\n');
+    if (probeWhole(snap)) probedAt = sent;
+    analyze(snap, sent);
   });
 }
 
@@ -679,6 +706,7 @@ function runProbe() {
   const ps = probe;
   clearTimeout(probeTimer);
   probeTimer = setTimeout(() => probeFailed(ps), PROBE_TIMEOUT); // a hung WMI call would end agent detection for good
+  probeSentAt = Date.now();
   try { ps.stdin.write('x\n'); } catch { probeFailed(ps); }
 }
 
@@ -696,7 +724,11 @@ function scheduleProbe(...delays) {
 }
 void probeTimer;
 
-setInterval(runProbe, 10000);
+// The safety net (a PowerShell WMI query of ~140 ms on Windows) runs only when some pty had input or output since the
+// last snapshot was asked for: an agent that starts or ends shows in its tab (its screen, the shell's prompt again),
+// so while every tab is quiet there is nothing new to find. The bursts asked for (scheduleProbe) always run.
+// (and while a `claude attach` tab waits for its session id: a failed ask is retried only from a look)
+setInterval(() => { if (ptyIoAt >= probedAt || attachWaiting) runProbe(); }, 10000);
 
 /* ------------------------------------------------------------------ */
 /* Session history: Claude (~/.claude/projects) and Codex (~/.codex)   */
@@ -761,6 +793,28 @@ function readHead(file, size, max) {
     fs.closeSync(fd);
   }
 }
+/** readHead for the session lists the window asks for: the same text, read without holding the main thread. */
+async function readHeadAsync(file, size, max) {
+  const fh = await fs.promises.open(file, 'r');
+  try {
+    const len = Math.min(size, max);
+    const buf = Buffer.alloc(len);
+    const n = (await fh.read(buf, 0, len, 0)).bytesRead;
+    let tail = '';
+    if (size > max * 2) {
+      const tb = Buffer.alloc(max);
+      const tn = (await fh.read(tb, 0, max, size - max)).bytesRead;
+      tail = '\n' + tb.toString('utf8', 0, tn);
+    } else if (size > max) {
+      const rest = Buffer.alloc(size - max);
+      const rn = (await fh.read(rest, 0, size - max, max)).bytesRead;
+      tail = rest.toString('utf8', 0, rn);
+    }
+    return buf.toString('utf8', 0, n) + tail;
+  } finally {
+    await fh.close();
+  }
+}
 
 /**
  * Text without its <tag>…</tag> blocks, whitespace squeezed. One pass, with exactly the result of
@@ -799,6 +853,23 @@ function cached(file, stat, parse) {
   parseCache.set(file, { mtimeMs: stat.mtimeMs, info });
   return info;
 }
+/** cached() for the session lists the window asks for: parse(file, stat, text) on the head (and tail) read without holding the main thread. */
+async function cachedAsync(file, stat, parse, max) {
+  const c = parseCache.get(file);
+  if (c && c.mtimeMs === stat.mtimeMs) return c.info;
+  let info = null;
+  try { info = parse(file, stat, await readHeadAsync(file, stat.size, max)); } catch { info = null; }
+  parseCache.set(file, { mtimeMs: stat.mtimeMs, info });
+  return info;
+}
+/** fn over a list a few at a time (their reads overlap, without a flood of open files) → the results, in order. */
+async function inBatches(list, fn, n = 8) {
+  const out = [];
+  for (let i = 0; i < list.length; i += n) out.push(...await Promise.all(list.slice(i, i + n).map(fn)));
+  return out;
+}
+const CLAUDE_HEAD = 512 * 1024; // how much of a transcript's head (and tail) the lists read
+const CODEX_HEAD = 256 * 1024;
 
 /* Claude */
 
@@ -810,8 +881,7 @@ function cached(file, stat, parse) {
 const notTyped = (o) => !!(o.origin && o.origin.kind && o.origin.kind !== 'human')
   || (typeof (o.message && o.message.content) === 'string' && /^\s*<task-notification>/.test(o.message.content));
 
-function parseClaude(file, stat) {
-  const text = readHead(file, stat.size, 512 * 1024);
+function parseClaude(file, stat, text = readHead(file, stat.size, CLAUDE_HEAD)) { // (text: read already, by cachedAsync)
   let customTitle = '';
   let aiTitle = '';
   let lastPrompt = '';
@@ -847,15 +917,14 @@ function parseClaude(file, stat) {
   };
 }
 
-function claudeFiles(cwd) {
+/** A folder's Claude transcripts, newest first. Asked by the window (each finished task, an open folder's list every 15 s): stat'ed together, off the main thread. */
+async function claudeFiles(cwd) {
   const dir = claudeDirFor(cwd);
   let names;
-  try { names = fs.readdirSync(dir).filter((n) => n.endsWith('.jsonl')); } catch { return []; }
+  try { names = (await fs.promises.readdir(dir)).filter((n) => n.endsWith('.jsonl')); } catch { return []; }
+  const stats = await inBatches(names, (n) => fs.promises.stat(path.join(dir, n)).catch(() => null), 64); // (64 at a time: no long hold)
   const out = [];
-  for (const n of names) {
-    const file = path.join(dir, n);
-    try { out.push({ file, stat: fs.statSync(file), id: n.slice(0, -6) }); } catch { /* ignore */ }
-  }
+  names.forEach((n, i) => { if (stats[i]) out.push({ file: path.join(dir, n), stat: stats[i], id: n.slice(0, -6) }); });
   return out.sort((a, b) => b.stat.mtimeMs - a.stat.mtimeMs);
 }
 
@@ -880,6 +949,29 @@ function codexFiles(maxDays = 120) {
     }
   };
   walk(root, 0);
+  return out.sort((a, b) => b.stat.mtimeMs - a.stat.mtimeMs);
+}
+/**
+ * codexFiles for what the window asks (the same list): the tree read and its files stat'ed off the main thread.
+ * want(path): only the files it takes are stat'ed (looking for one session). The day folders are not skipped by their
+ * date: a resumed session goes on in the file of the day it started.
+ */
+async function codexFilesAsync(maxDays = 120, want = null) {
+  const cutoff = Date.now() - maxDays * 86400000;
+  const walk = async (dir, depth) => {
+    let ents;
+    try { ents = await fs.promises.readdir(dir, { withFileTypes: true }); } catch { return []; }
+    const parts = await Promise.all(ents.map((e) => {
+      const full = path.join(dir, e.name);
+      if (e.isDirectory() && depth < 3) return walk(full, depth + 1);
+      return e.isFile() && e.name.endsWith('.jsonl') && (!want || want(full)) ? [full] : [];
+    }));
+    return parts.flat();
+  };
+  const files = await walk(path.join(CODEX_HOME, 'sessions'), 0);
+  const stats = await inBatches(files, (f) => fs.promises.stat(f).catch(() => null), 64);
+  const out = [];
+  files.forEach((file, i) => { const stat = stats[i]; if (stat && stat.mtimeMs >= cutoff) out.push({ file, stat }); });
   return out.sort((a, b) => b.stat.mtimeMs - a.stat.mtimeMs);
 }
 
@@ -917,8 +1009,7 @@ function codexTitles() {
   }
 }
 
-function parseCodex(file, stat) {
-  const text = readHead(file, stat.size, 256 * 1024);
+function parseCodex(file, stat, text = readHead(file, stat.size, CODEX_HEAD)) { // (text: read already, by cachedAsync)
   let id = '';
   let cwd = '';
   let firstPrompt = '';
@@ -952,23 +1043,28 @@ function parseCodex(file, stat) {
   return { agent: 'codex', id, cwd, firstPrompt: firstPrompt.slice(0, 200), branch, mtime: stat.mtimeMs, spawned };
 }
 
-function codexSessionsFor(cwd, limit) {
+async function codexSessionsFor(cwd, limit) {
   const titles = codexTitles();
   const out = [];
   let scanned = 0;
-  for (const { file, stat } of codexFiles()) {
-    if (out.length >= limit || scanned > 600) break;
-    scanned++;
-    const info = cached(file, stat, parseCodex);
-    if (!info || !samePath(info.cwd, cwd)) continue;
-    out.push({
-      agent: 'codex',
-      id: info.id,
-      title: (titles.get(info.id) || info.firstPrompt || '(제목 없음)').slice(0, 140),
-      lastPrompt: info.firstPrompt,
-      branch: info.branch,
-      mtime: stat.mtimeMs,
-    });
+  const files = (await codexFilesAsync()).slice(0, 601); // (no more than 601 are looked at)
+  for (let i = 0; i < files.length; i += 8) { // read a few at a time, taken in order
+    const part = files.slice(i, i + 8);
+    const infos = await Promise.all(part.map(({ file, stat }) => cachedAsync(file, stat, parseCodex, CODEX_HEAD)));
+    for (let j = 0; j < part.length; j++) {
+      if (out.length >= limit || scanned > 600) return out;
+      scanned++;
+      const info = infos[j], { stat } = part[j];
+      if (!info || !samePath(info.cwd, cwd)) continue;
+      out.push({
+        agent: 'codex',
+        id: info.id,
+        title: (titles.get(info.id) || info.firstPrompt || '(제목 없음)').slice(0, 140),
+        lastPrompt: info.firstPrompt,
+        branch: info.branch,
+        mtime: stat.mtimeMs,
+      });
+    }
   }
   return out;
 }
@@ -993,42 +1089,51 @@ function codexCrew(root, withinMs) {
 }
 progress.setCodexCrew(codexCrew);
 
-function listSessions(cwd, limit = 40) {
-  const claude = [];
-  for (const { file, stat } of claudeFiles(cwd)) {
-    if (claude.length >= limit) break;
-    const info = cached(file, stat, parseClaude);
-    if (info) claude.push(info);
-  }
-  const codex = codexSessionsFor(cwd, limit);
+// listSessions, recentSessions and hasSession answer the window (IPC): their reads are async, so a folder with
+// thousands of transcripts does not hold every window while it is looked through
+async function listSessions(cwd, limit = 40) {
+  const claudePart = async () => {
+    const claude = [], files = await claudeFiles(cwd);
+    for (let i = 0; i < files.length && claude.length < limit; i += 8) { // read a few at a time, taken in order
+      const infos = await Promise.all(files.slice(i, i + 8).map(({ file, stat }) => cachedAsync(file, stat, parseClaude, CLAUDE_HEAD)));
+      for (const info of infos) {
+        if (claude.length >= limit) break;
+        if (info) claude.push(info);
+      }
+    }
+    return claude;
+  };
+  const [claude, codex] = await Promise.all([claudePart(), codexSessionsFor(cwd, limit)]);
   return [...claude, ...codex].sort((a, b) => b.mtime - a.mtime).slice(0, limit);
 }
 
 /** Session ids in cwd written since a timestamp, newest first (follows --continue, /resume, /clear). */
-function recentSessions(agent, cwd, sinceMs) {
+async function recentSessions(agent, cwd, sinceMs) {
   if (agent === 'claude') {
-    return claudeFiles(cwd).filter((x) => x.stat.mtimeMs >= sinceMs).map((x) => x.id);
+    return (await claudeFiles(cwd)).filter((x) => x.stat.mtimeMs >= sinceMs).map((x) => x.id);
   }
   if (agent === 'codex') {
-    const out = [];
-    for (const { file, stat } of codexFiles(3)) {
-      if (stat.mtimeMs < sinceMs) break;
-      const info = cached(file, stat, parseCodex);
-      if (info && samePath(info.cwd, cwd)) out.push(info.id);
+    const recent = [];
+    for (const x of await codexFilesAsync(3)) {
+      if (x.stat.mtimeMs < sinceMs) break;
+      recent.push(x);
     }
-    return out;
+    const infos = await inBatches(recent, ({ file, stat }) => cachedAsync(file, stat, parseCodex, CODEX_HEAD));
+    return infos.filter((info) => info && samePath(info.cwd, cwd)).map((info) => info.id);
   }
   return [];
 }
 
-function hasSession(agent, cwd, id) {
+async function hasSession(agent, cwd, id) {
   if (!UUID_RE.test(String(id || ''))) return false;
   if (agent === 'claude') {
     const file = path.join(claudeDirFor(cwd), `${id}.jsonl`);
-    if (!exists(file)) return false;
-    try { return !!cached(file, fs.statSync(file), parseClaude); } catch { return false; }
+    try { return !!(await cachedAsync(file, await fs.promises.stat(file), parseClaude, CLAUDE_HEAD)); } catch { return false; }
   }
-  if (agent === 'codex') return codexFiles().some(({ file }) => file.toLowerCase().includes(id.toLowerCase()));
+  if (agent === 'codex') {
+    const key = id.toLowerCase();
+    return (await codexFilesAsync(120, (f) => f.toLowerCase().includes(key))).length > 0; // (only its file is stat'ed)
+  }
   return false;
 }
 
@@ -1093,7 +1198,7 @@ ipcMain.handle('pty:create', (_e, spec) => {
     return { ok: false, error: String(err && err.message ? err.message : err) };
   }
 });
-ipcMain.on('pty:write', (_e, id, data) => { const r = ptys.get(id); if (r) r.p.write(data); });
+ipcMain.on('pty:write', (_e, id, data) => { const r = ptys.get(id); if (r) { ptyIoAt = Date.now(); r.p.write(data); } });
 ipcMain.on('pty:resize', (_e, id, cols, rows) => {
   const r = ptys.get(id);
   if (r && cols > 1 && rows > 1) { try { r.p.resize(cols, rows); } catch { /* ignore */ } }
@@ -1255,15 +1360,36 @@ const TURN_LOOK = 8 * 1024 * 1024;  // … up to this far from the end
  */
 const SUB_TAIL = 16 * 1024 * 1024; // how far back the first look at a transcript goes
 const SUB_LOST = 30 * 60 * 1000;   // a background sub-agent whose own transcript has been still this long is gone
-const SHELL_LOST = 6 * 3600 * 1000; // a background command running this long without an end is taken to be gone
+const SHELL_LOST = 6 * 3600 * 1000; // a background command silent this long (no output, or since its start) without an end is taken to be gone
 const SUB_NEVER = 10 * 60 * 1000; // a background sub-agent whose own transcript never appeared in this long runs elsewhere (or not at all)
-const subCache = new Map();        // session id → { file, pos, carry, dec, map, skip, live }
+// A sub-agent with nothing of its own to watch (a Claude background one whose launch named no agent id, a Codex one)
+// ends only with its record of the end: one lost with the agent's process held the tab in "working" for good. A
+// sub-agent's run is minutes, rarely an hour: one still "running" 3 h after its start is taken to be gone.
+const SUB_RUN_MAX = 3 * 3600 * 1000;
+const SUB_BACK = 128 * 1024 * 1024; // how far before the tail a first look searches for the end of a sub-agent taken from its meta file
+const subCache = new Map();        // session id → { file, pos, carry, dec, map, skip, live }; most recently used last
+const SUB_KEEP = 200, SUB_KEEP_BUSY = 400; // sessions kept; one with a sub-agent or command running goes only past the second
+const bgGone = new Set();          // `<session>/<task>` of background commands bgStop found ended (outlives a rebuilt cache entry)
+/**
+ * Keep the cache small: the least recently used sessions with nothing running go first. One with something running
+ * holds what a new first look could not read again (a launch before its tail, Codex's names for its commands): it
+ * goes only when even those are too many. `keep` (the one just made) stays.
+ */
+function subTrim(keep) {
+  if (subCache.size <= SUB_KEEP) return;
+  const busy = (c) => { for (const x of c.map.values()) if (x.status === 'running') return true; return false; };
+  for (const [k, c] of subCache) { if (subCache.size <= SUB_KEEP) return; if (k !== keep && !busy(c)) subCache.delete(k); }
+  for (const k of subCache.keys()) { if (subCache.size <= SUB_KEEP_BUSY) return; if (k !== keep) subCache.delete(k); }
+}
 
 function subagentLine(agent, c, line) {
   if (!line || line[0] !== '{') return;
   const map = c.map;
   if (agent !== 'claude') {
-    if (!line.includes('SubAgentActivity')) { codexShellLine(c, line); return; }
+    if (!line.includes('SubAgentActivity')) {
+      if (line.includes('"type":"event_msg"') && /"type":"(?:task_started|task_complete|turn_aborted)"/.test(line)) { codexTurnLine(c, line); return; }
+      codexShellLine(c, line); return;
+    }
     let o;
     try { o = JSON.parse(line); } catch { return; }
     if (o.type !== 'event_msg' || !o.payload || o.payload.type !== 'item_completed') return;
@@ -1368,6 +1494,22 @@ function subagentLine(agent, c, line) {
     }
   }
 }
+/**
+ * A Codex turn starting or ending (event_msg task_started / task_complete / turn_aborted). Codex writes no end for a
+ * sub-agent cut off with its turn: one stopped (turn_aborted), or one whose process was killed — the session goes on
+ * after `codex resume`, and the next task_started comes with neither task_complete nor turn_aborted before it. Each
+ * ends every sub-agent still running then as stopped (its background terminals live on in the daemon: not these).
+ */
+function codexTurnLine(c, line) {
+  let o;
+  try { o = JSON.parse(line); } catch { return; }
+  const t = o && o.type === 'event_msg' && o.payload ? o.payload.type : '';
+  if (t === 'turn_aborted' || (t === 'task_started' && c.cxTurn)) {
+    for (const x of c.map.values()) if (x.status === 'running' && !x.shell) { x.status = 'failed'; x.end = c.live ? Date.now() : 0; }
+  }
+  if (t === 'task_started') c.cxTurn = true;
+  else if (t === 'task_complete' || t === 'turn_aborted') c.cxTurn = false;
+}
 
 /*
  * Codex's background terminals. A command still running when exec_command stops waiting for it (10 s by default)
@@ -1426,7 +1568,7 @@ function codexShellOut(x, text, final) {
   }
   if (!add) return;
   if (x.out.length + add.length <= CX_OUT) x.out += add; else x.outCut = true;
-  if (x.file && !x.live) { try { fs.appendFileSync(x.file, add); } catch { /* gone */ } }
+  if (x.file && !x.live) cxAppend(x.file, add);
 }
 function codexShellLine(c, line) {
   const call = line.includes('"type":"custom_tool_call') || line.includes('"type":"function_call');
@@ -1493,6 +1635,7 @@ function codexShellLine(c, line) {
       map.set(id, x);
     }
     if (x.status === 'running') codexShellOut(x, f.out, false);
+    if (f.out) x.outAt = Math.max(x.outAt || 0, Date.parse(o.timestamp || '') || 0); // it printed then (SHELL_LOST counts from it)
   }
 }
 
@@ -1508,8 +1651,67 @@ function subagentsFromMeta(c, file, id) {
   for (const { agentId, m, log, st } of subsAtWork(path.join(path.dirname(file), id, 'subagents'))) {
     const key = String(m.toolUseId || `meta-${agentId}`);
     if (c.map.has(key)) continue;
-    c.map.set(key, { id: key, kind: String(m.agentType || 'agent'), name: String(m.description || '').slice(0, 60), status: 'running', start: firstStamp(log) || st.birthtimeMs || 0, end: 0, bg: true, agentId, look: m.toolUseId ? String(m.toolUseId) : '', metaRead: true });
+    c.map.set(key, { id: key, kind: String(m.agentType || 'agent'), name: String(m.description || '').slice(0, 60), status: 'running', start: firstStamp(log) || st.birthtimeMs || 0, end: 0, bg: true, agentId, look: m.toolUseId ? String(m.toolUseId) : '', metaRead: true, fromMeta: true, log });
   }
+}
+/**
+ * Sub-agents taken in from their meta files that were stopped part way: a stopped one never gets `finished`, and the
+ * notice of its end (<task-notification> … <status>killed</status>) may lie before the tail like its launch. Asked once,
+ * right after the first look read the tail (`from`: where it began), for those still running then: the transcript is
+ * read back from there a piece at a time and only searched (no parsing) for their notices — by the call that launched
+ * one (<tool-use-id>) or by its id (<task-id>: a run that went on by itself) — until each one's notice, its launch
+ * (no notice of it lies before that) or its start is reached, or SUB_BACK bytes. A notice found ends it, unless its
+ * own transcript was written after the notice: a message set it to work again. So one written after the tail began
+ * (any notice before the tail is older) is at work whatever lies there: not searched for — a sub-agent at work keeps
+ * writing, so the search is for those that went still before the tail.
+ */
+function subNoticesBehind(c, file, from) {
+  const stamp = (buf) => { const m = /"timestamp":"([^"]+)"/.exec(buf.toString('latin1')); return m ? Date.parse(m[1]) || 0 : 0; }; // (ASCII: no character to split)
+  let fd = null;
+  try {
+    fd = fs.openSync(file, 'r');
+    const PIECE = 4 * 1024 * 1024, OVER = 512; // (a needle split between two pieces: each piece reads on a little into the one after it)
+    const buf = Buffer.alloc(PIECE + OVER);
+    const tailAt = stamp(buf.subarray(0, fs.readSync(fd, buf, 0, 1024 * 1024, from))); // when the tail begins
+    const want = [];
+    for (const x of c.map.values()) {
+      if (!x.fromMeta || x.status !== 'running' || !x.agentId) continue;
+      let wrote = 0;
+      try { wrote = fs.statSync(x.log).mtimeMs; } catch { /* none */ }
+      if (tailAt && wrote > tailAt + 10000) continue;
+      want.push({ x, wrote, notes: [x.look && `<tool-use-id>${x.look}</tool-use-id>`, `<task-id>${x.agentId}</task-id>`].filter(Boolean).map((s) => Buffer.from(s)), launch: x.look ? Buffer.from(`"id":"${x.look}"`) : null });
+    }
+    let end = from;
+    while (end > 0 && from - end < SUB_BACK && want.length) {
+      const start = Math.max(0, end - PIECE), len = Math.min(from, end + OVER) - start;
+      const piece = buf.subarray(0, fs.readSync(fd, buf, 0, len, start));
+      const oldest = stamp(piece.subarray(0, 64 * 1024));
+      for (let i = want.length - 1; i >= 0; i--) {
+        const w = want[i];
+        let at = -1, hit = null;
+        for (const n of w.notes) { const p = piece.lastIndexOf(n); if (p > at) { at = p; hit = n; } }
+        const base = w.launch ? piece.lastIndexOf(w.launch) : -1;
+        if (at >= 0 && at > base) { subNoticeEnd(fd, w.x, start + at, hit.length, w.wrote); want.splice(i, 1); continue; }
+        // its launch, or a piece that began before it started (with a minute to spare): no notice of it lies earlier
+        if (base >= 0 || (oldest && w.x.start && oldest < w.x.start - 60000)) want.splice(i, 1);
+      }
+      end = start;
+    }
+  } catch { /* read what could be read */ } finally {
+    if (fd != null) try { fs.closeSync(fd); } catch { /* ignore */ }
+  }
+}
+/** A notice found at byte `at` (subNoticesBehind): how it ended, from its line, and when; then end it — or not (`wrote`: its own transcript's time). */
+function subNoticeEnd(fd, x, at, n, wrote) {
+  const R = 256 * 1024, start = Math.max(0, at - R), buf = Buffer.alloc(2 * R + n);
+  const got = fs.readSync(fd, buf, 0, buf.length, start), p = at - start, win = buf.subarray(0, got);
+  // its line (or as much of a longer one as the window holds), and in it the notice the needle is in
+  const a = win.lastIndexOf(10, p) + 1, b = win.indexOf(10, p + n), line = win.subarray(a, b < 0 ? got : b);
+  const o = line.lastIndexOf('<task-notification>', p - a), e = line.indexOf('</task-notification>', p - a);
+  const st = /<status>([^<]+)<\/status>/.exec(line.subarray(Math.max(0, o), e < 0 ? line.length : e).toString('utf8'));
+  const ts = /"timestamp":"([^"]+)"/.exec(line.toString('utf8')), when = ts ? Date.parse(ts[1]) || 0 : 0;
+  if (when && wrote > when + 10000) return; // its own transcript went on after the notice: at work again
+  x.status = !st || st[1] === 'completed' ? 'done' : 'failed'; x.end = 0;
 }
 /** The session's background sub-agents at work by their meta files (see subagentsFromMeta). */
 function subsAtWork(dir) {
@@ -1533,10 +1735,28 @@ function subsAtWork(dir) {
  * Does a Claude session have a background sub-agent at work? Asked once for a tab whose turn is not running (opened
  * again after a restart, resumed): only the meta files, no transcript — then its sub-agents are read as usual.
  */
-function claudeSubsAtWork(cwd, id) {
+function claudeSubsAtWork(cwd, id, aliveSince = 0) {
   if (!UUID_RE.test(String(id || ''))) return 0;
-  const file = claudeFile(cwd, id);
-  return file ? subsAtWork(path.join(path.dirname(file), id, 'subagents')).length : 0;
+  const file = claudeFile(cwd, id), alive = aliveFrom(aliveSince);
+  // (one not written since the tab's agent process started was cut off with an earlier one: see subagents)
+  return file ? subsAtWork(path.join(path.dirname(file), id, 'subagents')).filter((s) => s.st.mtimeMs >= alive).length : 0;
+}
+/** `aliveSince` as subagents() takes it → the time before which a sign of life is from an earlier process (0: no such rule). */
+function aliveFrom(aliveSince) {
+  const t = Number(aliveSince);
+  return Number.isFinite(t) && t > 0 ? t - 5000 : 0; // (5 s: the tab notes the start a moment before the process writes)
+}
+/**
+ * When a background command's output last grew (0: not known): Claude's output file, found once (bgOutputFile; one
+ * not there is looked for again a minute later); Codex's output as read from the transcript, or its file while the
+ * daemon's feed writes it.
+ */
+function shellOutAt(agent, sid, x, now) {
+  let t = x.outAt || 0;
+  if (agent === 'claude' && !x.outFile && x.taskId && now - (x.outLook || 0) > 60000) { x.outLook = now; x.outFile = bgOutputFile(sid, x.taskId); }
+  const f = agent === 'claude' ? x.outFile : x.live && x.file;
+  if (f) { try { t = Math.max(t, fs.statSync(f).mtimeMs); } catch { if (agent === 'claude') x.outFile = ''; } }
+  return t;
 }
 /** The time of a transcript's first entry (its start), from the head of the file. */
 function firstStamp(file) {
@@ -1551,20 +1771,28 @@ function firstStamp(file) {
   }
 }
 
-function subagents(agent, cwd, id, since = 0) {
+/**
+ * `aliveSince` (Claude only, ms): when the tab started the agent's process, or 0. Claude Code runs its sub-agents and
+ * background commands inside that process: one still marked running whose last sign of life (its own transcript, its
+ * output file, else its start) came before then was cut off with an earlier process (the app closed or updated, the
+ * agent restarted) and is handed out as stopped. Only handed out so — the cache is the session's, and another tab
+ * may show the same session with a process of its own. (Codex runs both in its daemon, which outlives the agent.)
+ */
+function subagents(agent, cwd, id, since = 0, aliveSince = 0) {
   if (!UUID_RE.test(String(id || ''))) return [];
   let file = '';
   if (agent === 'claude') file = claudeFile(cwd, id);
   else if (agent === 'codex') file = codexFile(id); // (remembered: a background command keeps this polled for hours)
   if (!file || !exists(file)) return [];
-  let c = subCache.get(id);
+  let c = subCache.get(id), from = -1;
+  if (c) { subCache.delete(id); subCache.set(id, c); } // (most recently used last: subTrim)
   try {
     const stt = fs.statSync(file), size = stt.size;
     if (!c || c.file !== file || size < c.pos) { // first look (or the file was replaced): start from the tail
       c = { file, pos: Math.max(0, size - SUB_TAIL), carry: '', dec: new StringDecoder('utf8'), map: new Map(), skip: size > SUB_TAIL, live: false };
       subCache.delete(id); subCache.set(id, c);
-      if (subCache.size > 24) subCache.delete(subCache.keys().next().value);
-      if (agent === 'claude' && size > SUB_TAIL) subagentsFromMeta(c, file, id); // launches behind the tail
+      subTrim(id);
+      if (agent === 'claude' && size > SUB_TAIL) { subagentsFromMeta(c, file, id); if (c.map.size) from = c.pos; } // launches behind the tail
     }
     if (size > c.pos) {
       const fd = fs.openSync(file, 'r');
@@ -1581,15 +1809,17 @@ function subagents(agent, cwd, id, since = 0) {
         }
       } finally { fs.closeSync(fd); }
     }
+    if (from > 0) subNoticesBehind(c, file, from); // (the first look only: those taken from meta files still running after the tail)
     c.live = true; // from here on, whatever finishes finishes now
     c.mtime = stt.mtimeMs;
   } catch { /* ignore */ }
   if (!c) return [];
-  const now = Date.now(), out = [];
+  const now = Date.now(), out = [], alive = agent === 'claude' ? aliveFrom(aliveSince) : 0;
   const latest = new Map(); // a sub-agent set to work again shows once, as its latest run
   for (const x of c.map.values()) if (x.agentId) latest.set(x.agentId, x.id);
   for (const x of c.map.values()) {
     if (x.agentId && latest.get(x.agentId) !== x.id) continue;
+    let seen = x.start || 0; // its last sign of life (aliveSince)
     if (x.status === 'running' && x.bg && x.agentId) { // still writing its own transcript?
       if (!x.name && !x.metaRead) { // launched before what was read: its name, kind and first call from its meta file
         x.metaRead = true;
@@ -1601,16 +1831,29 @@ function subagents(agent, cwd, id, since = 0) {
         } catch { /* none */ }
       }
       try {
-        if (now - fs.statSync(path.join(path.dirname(file), id, 'subagents', `agent-${x.agentId}.jsonl`)).mtimeMs > SUB_LOST) { c.map.delete(x.id); continue; }
+        const wrote = fs.statSync(path.join(path.dirname(file), id, 'subagents', `agent-${x.agentId}.jsonl`)).mtimeMs;
+        if (now - wrote > SUB_LOST) { c.map.delete(x.id); continue; }
+        seen = Math.max(seen, wrote);
       } catch { // not there (yet) — and never, for a copied session: its sub-agents ran under the session it was copied from
         if (c.live && now - (x.start || now) > SUB_NEVER) { c.map.delete(x.id); continue; }
       }
     }
     if (x.status === 'running' && agent !== 'claude' && !x.shell && now - (c.mtime || now) > SUB_LOST) { c.map.delete(x.id); continue; } // Codex: no end was ever written (a background command runs on with the transcript still)
-    if (x.status === 'running' && x.shell && now - (x.start || now) > SHELL_LOST) { c.map.delete(x.id); continue; } // its end never came (the agent was closed)
-    if (x.status !== 'running' && x.start < since && x.end < since) { if (now - Math.max(x.start, x.end) > 3600000) c.map.delete(x.id); continue; }
+    // nothing of its own to watch (a Codex sub-agent, a Claude background one launched without an agent id): SUB_RUN_MAX
+    if (x.status === 'running' && !x.shell && !x.agentId && (agent !== 'claude' || x.bg) && x.start && now - x.start > SUB_RUN_MAX) { c.map.delete(x.id); continue; }
+    if (x.status === 'running' && x.shell) {
+      if (bgGone.has(`${id}/${x.taskId}`)) { x.status = 'done'; x.end = 0; } // (bgStop found it ended before this entry was read again)
+      else {
+        // its last output, looked up only when it counts: a dev server runs for days, printing now and then
+        if (now - seen > SHELL_LOST || (alive && seen < alive)) seen = Math.max(seen, shellOutAt(agent, id, x, now));
+        if (now - (seen || now) > SHELL_LOST) { c.map.delete(x.id); continue; } // silent that long, its end never came (the agent was closed)
+      }
+    }
+    let status = x.status, end = x.end;
+    if (alive && status === 'running' && seen < alive) { status = 'failed'; end = seen; } // cut off with an earlier process of the agent
+    if (status !== 'running' && x.start < since && end < since) { if (x.status !== 'running' && now - Math.max(x.start, x.end) > 3600000) c.map.delete(x.id); continue; }
     // look (its minion): the call that first launched it — what the progress room reads too (toolUseId in its meta file)
-    out.push({ id: x.id, look: x.look || x.id, kind: x.kind, name: x.name, status: x.status, start: x.start, ...(x.shell ? { task: x.taskId || '', cmd: x.cmd || '' } : {}) });
+    out.push({ id: x.id, look: x.look || x.id, kind: x.kind, name: x.name, status, start: x.start, ...(x.shell ? { task: x.taskId || '', cmd: x.cmd || '' } : {}) });
   }
   if (agent === 'codex') codexNames(id, c);
   // at most 12, but never one still running (a long list of finished ones must not push a live one off)
@@ -1699,6 +1942,8 @@ async function bgStop(tabId, sid, command, task) {
   const x = c && task ? [...c.map.values()].find((y) => y.shell && y.taskId === task && y.status === 'running') : null;
   if (!agent || near || !x || x.tool !== 'Bash') return false; // (a PowerShell tool command never shows on a command line)
   x.status = 'done'; x.end = Date.now();
+  bgGone.add(`${sid}/${task}`);
+  if (bgGone.size > 500) bgGone.delete(bgGone.values().next().value);
   return 'gone';
 }
 /** End a process and everything under it (kids: pid → [child pids]). */
@@ -1828,6 +2073,57 @@ function codexNames(sid, c) {
   }).catch(() => {}).finally(() => { c.cxAsking = false; });
 }
 
+/*
+ * The output files of Codex background commands are appended to through one open stream each, the pieces that come
+ * within a moment joined into one write: an appendFileSync per piece opened and closed the file every time (~0.14 ms
+ * each, some 7 % of the main thread while a build pours out). A file's stream closes when its feed stops, once
+ * nothing came for a while (the command ended), and when the app quits; a later piece opens it again.
+ */
+const cxOuts = new Map(); // output file → { ws, parts, timer, idle, fails }
+const CX_JOIN = 50; // ms the pieces of a moment are gathered for
+const CX_IDLE = 10000; // ms without a piece before a file's stream closes
+/** Append s to a background command's output file. onFail: called if the file cannot be written. */
+function cxAppend(file, s, onFail) {
+  let w = cxOuts.get(file);
+  if (!w) {
+    const ws = fs.createWriteStream(file, { flags: 'a' });
+    w = { ws, parts: [], timer: null, idle: null, fails: new Set() };
+    const me = w;
+    ws.on('error', () => cxDrop(file, me, true));
+    cxOuts.set(file, w);
+  }
+  if (onFail) w.fails.add(onFail);
+  w.parts.push(s);
+  if (!w.timer) { const me = w; w.timer = setTimeout(() => cxFlush(file, me), CX_JOIN); }
+}
+function cxFlush(file, w) {
+  w.timer = null;
+  if (cxOuts.get(file) !== w) return;
+  if (w.parts.length) { w.ws.write(w.parts.join('')); w.parts = []; }
+  clearTimeout(w.idle);
+  w.idle = setTimeout(() => cxClose(file), CX_IDLE);
+}
+/** Write what is gathered for the file, then close its stream. */
+function cxClose(file) {
+  const w = cxOuts.get(file);
+  if (!w) return;
+  cxOuts.delete(file);
+  clearTimeout(w.timer); clearTimeout(w.idle);
+  if (w.parts.length) w.ws.write(w.parts.join(''));
+  w.parts = [];
+  w.ws.end();
+}
+/** A stream given up: the file cannot be written (tell: whoever asked to know is told), or it is written anew. */
+function cxDrop(file, w, tell) {
+  if (cxOuts.get(file) === w) cxOuts.delete(file);
+  clearTimeout(w.timer); clearTimeout(w.idle);
+  w.parts = [];
+  w.ws.destroy();
+  if (tell) for (const f of w.fails) f();
+  w.fails.clear();
+}
+app.on('will-quit', () => { for (const f of [...cxOuts.keys()]) cxClose(f); });
+
 /**
  * A Codex background command's output, for its viewer tab: what the transcript holds of it, then everything it prints
  * from here on, fed from the daemon (codexFollow) — or, when the daemon does not run the session, what the transcript
@@ -1846,6 +2142,8 @@ function codexBgOutput(sid, task) {
         try { if (Date.now() - fs.statSync(f).mtimeMs > 86400000) fs.unlinkSync(f); } catch { /* in use */ }
       }
       const f = path.join(dir, `cx-${sid}-${task.slice(3)}.output`);
+      const old = cxOuts.get(f);
+      if (old) cxDrop(f, old, false); // a stream still open on the file that went: not on the new one
       fs.writeFileSync(f, x.out || '');
       x.file = f; x.live = false;
     } catch { return ''; }
@@ -1864,13 +2162,15 @@ async function codexFollow(sid, x) {
   if (!d) { x.follow = false; return; }
   const pid = x.id.slice(3), early = []; // deltas that came before this command's item was known
   let item = x.itemId || '', wrote = 0, known = false;
+  const file = x.file, fail = () => d.close(); // (a file that cannot be written ends the feed)
   const write = (s) => {
-    try { fs.appendFileSync(x.file, s); } catch { d.close(); return; }
+    cxAppend(file, s, fail);
     wrote += s.length;
     if (wrote > 64 * 1024 * 1024) d.close();
   };
   const watch = setInterval(() => { if (x.status !== 'running') d.close(); }, 3000); // the transcript says it ended
-  d.onClose = () => { clearInterval(watch); x.follow = false; }; // (x.live stays: the transcript's copy of the output must not follow what the feed wrote)
+  // (x.live stays: the transcript's copy of the output must not follow what the feed wrote)
+  d.onClose = () => { clearInterval(watch); x.follow = false; cxClose(file); };
   d.onNote = (m, q) => {
     if (q.threadId !== sid) return;
     if (m === 'item/commandExecution/outputDelta' && typeof q.delta === 'string') {
@@ -1996,41 +2296,136 @@ ipcMain.handle('agent:rename', (_e, cwd, id, name) => {
   } catch { return false; }
 });
 ipcMain.handle('agent:bgStop', (_e, tabId, sid, command, task) => bgStop(tabId, sid, command, task));
-ipcMain.handle('agent:subagents', (_e, agent, cwd, id, since) => subagents(agent, cwd, id, since));
-ipcMain.handle('agent:subsAtWork', (_e, cwd, id) => claudeSubsAtWork(cwd, id));
+ipcMain.handle('agent:subagents', (_e, agent, cwd, id, since, aliveSince) => subagents(agent, cwd, id, since, aliveSince));
+ipcMain.handle('agent:subsAtWork', (_e, cwd, id, aliveSince) => claudeSubsAtWork(cwd, id, aliveSince));
 
-/** Was a Claude conversation compacted at or after `since`? (its earlier screen history is gone then) */
-const compactCache = new Map(); // file → { pos, carry, dec, times }: the place in the transcript is kept, like subagents() does
-ipcMain.handle('agent:compactedSince', (_e, agent, cwd, id, since) => {
-  if (agent !== 'claude' || !UUID_RE.test(String(id || ''))) return false;
-  const file = claudeFile(cwd, id);
+/**
+ * Was a Claude conversation compacted at or after `since`? (its earlier screen history is gone then) Asked on
+ * mouse-over, of transcripts up to 1 GB: entries are written in time order, so it is read from the end back to the
+ * first entry older than `since`, never from the start, and through async reads that leave the main thread free.
+ * Kept per file: what was read ([start, end), whole lines), the compactions in it, and `edge`, the time of the entry
+ * the backward read stopped at (what lies before `start` is older; Infinity: not known). Asked again, only what was
+ * appended is read, and further back only for an earlier `since`.
+ */
+const compactCache = new Map(); // file → { start, end, edge, times }
+const COMPACT_PIECE = 1024 * 1024;
+let compactQueue = Promise.resolve(); // one look at a time: two would move the same record
+/** An entry's own time, or NaN (no time; a line over 64 KB is not parsed for it). */
+function compactLineTime(buf, s, e) {
+  if (e - s > 65536 || buf[s] !== 0x7b) return NaN;
+  try { return Date.parse(JSON.parse(buf.toString('utf8', s, e)).timestamp || ''); } catch { return NaN; }
+}
+/** The time of the compaction a line records (0 when it has none), or null: not one. */
+function compactLineBoundary(buf, s, e) {
+  const sub = buf.subarray(s, e);
+  if (sub.indexOf('compact_boundary') < 0) return null;
+  try { const o = JSON.parse(sub.toString('utf8')); return o.subtype === 'compact_boundary' ? Date.parse(o.timestamp || '') || 0 : null; } catch { return null; }
+}
+/** Every compaction recorded in buf[from, to) (whole lines) → their times. */
+function compactBoundaries(buf, from, to) {
+  const out = [];
+  for (let k = buf.indexOf('compact_boundary', from); k >= 0 && k < to;) {
+    const s = buf.lastIndexOf(10, k) + 1;
+    let e = buf.indexOf(10, k);
+    if (e < 0 || e > to) e = to;
+    const t = compactLineBoundary(buf, Math.max(s, from), e);
+    if (t != null) out.push(t);
+    k = buf.indexOf('compact_boundary', e);
+  }
+  return out;
+}
+/** Where the transcript's last whole line ends (an entry still being written is left for next time). */
+async function compactLineEnd(fh, size) {
+  for (let end = size; end > 0;) {
+    const from = Math.max(0, end - 65536);
+    const buf = Buffer.allocUnsafe(end - from);
+    const { bytesRead } = await fh.read(buf, 0, buf.length, from);
+    const i = buf.subarray(0, bytesRead).lastIndexOf(10);
+    if (i >= 0) return from + i + 1;
+    end = from;
+  }
+  return 0;
+}
+/** Read back from rec.start, a piece at a time, to the first entry older than `need` → whether a compaction at or after it was found. */
+async function compactBack(fh, rec, need) {
+  let end = rec.start, carry = null;
+  while (end > 0) {
+    const from = Math.max(0, end - COMPACT_PIECE);
+    const all = Buffer.allocUnsafe(end - from + (carry ? carry.length : 0)); // all[i] is byte from + i of the file
+    const { bytesRead } = await fh.read(all, 0, end - from, from);
+    if (bytesRead < end - from) throw new Error('changed while read');
+    if (carry) carry.copy(all, end - from);
+    const nl = from > 0 ? all.indexOf(10) : -1; // what comes before it ends a line that starts in an earlier piece
+    if (from > 0 && nl < 0) { carry = all; end = from; continue; } // (a line longer than a piece)
+    const first = nl + 1;
+    carry = from > 0 ? all.subarray(0, nl) : null;
+    // the earliest entry with a time in this piece: not older than `need` → neither is the rest of the piece (only
+    // its compactions are looked for), else line by line from the end, to the first older entry
+    let t0 = NaN;
+    for (let s = first, k = 0; s < all.length && k < 20 && Number.isNaN(t0); k++) {
+      let e = all.indexOf(10, s);
+      if (e < 0) e = all.length;
+      t0 = compactLineTime(all, s, e);
+      s = e + 1;
+    }
+    if (t0 >= need) {
+      const found = compactBoundaries(all, first, all.length);
+      rec.times.push(...found);
+      rec.start = from + first; rec.edge = Infinity;
+      if (found.some((t) => t >= need)) return true;
+    } else {
+      for (let e = all.length; ;) {
+        const s = e > 0 ? all.lastIndexOf(10, e - 1) + 1 : 0;
+        if (s < e) {
+          const b = compactLineBoundary(all, s, e);
+          if (b != null) {
+            rec.times.push(b);
+            if (b >= need) { rec.start = from + s; rec.edge = Infinity; return true; }
+          }
+          const t = compactLineTime(all, s, e);
+          if (t < need) { rec.start = from + s; rec.edge = t; return false; }
+        }
+        if (s <= first) break;
+        e = s - 1;
+      }
+      rec.start = from + first; rec.edge = Infinity;
+    }
+    end = from;
+  }
+  rec.start = 0; rec.edge = -Infinity; // read to the start
+  return false;
+}
+async function compactedSince(file, need) {
+  const fh = await fs.promises.open(file, 'r');
   try {
-    const size = fs.statSync(file).size;
+    const { size } = await fh.stat();
     let rec = compactCache.get(file);
-    if (!rec || size < rec.pos) { // first look (or the file was replaced): from the start
-      rec = { pos: 0, carry: '', dec: new StringDecoder('utf8'), times: [] };
+    // replaced, or much appended since (a look from the end again reads less)
+    if (rec && (size < rec.end || size - rec.end > 8 * COMPACT_PIECE)) { compactCache.delete(file); rec = null; }
+    if (!rec) {
+      const end = await compactLineEnd(fh, size);
+      rec = { start: end, end, edge: Infinity, times: [] };
       compactCache.set(file, rec);
       if (compactCache.size > 50) compactCache.delete(compactCache.keys().next().value);
     }
-    if (size > rec.pos) { // only what was appended: this is asked on mouse-over, and a transcript can be 100 MB
-      const fd = fs.openSync(file, 'r');
-      try {
-        const buf = Buffer.alloc(Math.min(4 * 1024 * 1024, size - rec.pos));
-        while (rec.pos < size) {
-          const n = fs.readSync(fd, buf, 0, Math.min(buf.length, size - rec.pos), rec.pos);
-          if (n <= 0) break;
-          rec.pos += n;
-          const lines = (rec.carry + rec.dec.write(buf.subarray(0, n))).split('\n');
-          rec.carry = lines.pop(); // an entry still being written: finished next time
-          for (const line of lines) {
-            if (!line.includes('compact_boundary')) continue;
-            try { const o = JSON.parse(line); if (o.subtype === 'compact_boundary') rec.times.push(Date.parse(o.timestamp || '') || 0); } catch { /* not an entry */ }
-          }
-        }
-      } finally { fs.closeSync(fd); }
+    if (size > rec.end) { // what was appended, up to its last whole line
+      const buf = Buffer.allocUnsafe(size - rec.end);
+      const { bytesRead } = await fh.read(buf, 0, buf.length, rec.end);
+      const last = buf.subarray(0, bytesRead).lastIndexOf(10);
+      if (last >= 0) { rec.times.push(...compactBoundaries(buf, 0, last)); rec.end += last + 1; }
     }
-    return rec.times.some((t) => t >= since - 2000);
-  } catch { return false; }
+    if (rec.times.some((t) => t >= need)) return true;
+    if (rec.start === 0 || rec.edge < need) return false;
+    return await compactBack(fh, rec, need);
+  } finally { await fh.close(); }
+}
+ipcMain.handle('agent:compactedSince', (_e, agent, cwd, id, since) => {
+  const need = since - 2000;
+  if (agent !== 'claude' || !UUID_RE.test(String(id || '')) || Number.isNaN(need)) return false;
+  const file = claudeFile(cwd, id);
+  const run = compactQueue.then(() => compactedSince(file, need)).catch(() => false);
+  compactQueue = run;
+  return run;
 });
 
 // 사용량 게이지: the numbers for an agent tab, and the status line link Claude Code needs for its limits

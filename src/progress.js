@@ -103,12 +103,36 @@ function register(root) {
   } catch { /* the page can still open this folder by key */ }
 }
 
+// data.json copies that did not parse (file → "mtime:size"): a broken record is not waited for again until it changes
+const brokenData = new Map();
 function readData(root) {
+  const file = dataFile(root);
   let last;
+  let retried = false;
   for (let i = 0; i < 5; i++) {
-    try { return JSON.parse(fs.readFileSync(dataFile(root), 'utf8').replace(/^﻿/, '')); } catch (e) {
+    let text;
+    try { text = fs.readFileSync(file, 'utf8'); } catch (e) {
       if (e.code === 'ENOENT') throw e;
-      last = e; // another process may be writing it
+      last = e; // another process may be writing it (held open on Windows): a moment, then again
+      pause(40);
+      continue;
+    }
+    try {
+      const d = JSON.parse(text.replace(/^﻿/, ''));
+      brokenData.delete(file);
+      return d;
+    } catch (e) {
+      // half written by a writer that does not rename into place: one more look in a moment. A copy already seen
+      // broken, unchanged since, is not waited for (it is read every 30 seconds, and the wait holds up the app)
+      last = e;
+      let sig = '';
+      try { const st = fs.statSync(file); sig = `${st.mtimeMs}:${st.size}`; } catch { /* gone meanwhile */ }
+      if (retried || (sig && brokenData.get(file) === sig)) {
+        if (sig) brokenData.set(file, sig);
+        if (brokenData.size > 100) brokenData.delete(brokenData.keys().next().value);
+        throw e;
+      }
+      retried = true;
       pause(40);
     }
   }
@@ -272,8 +296,11 @@ function subscribe(proj, req, res) {
 }
 
 /* ---------- recent sessions and their sub-agents: times, titles and descriptions only, never conversation text ---------- */
+// (read with fs.promises: a folder with thousands of sessions is looked at every few seconds, and the app's main
+// process must not stall on it)
+const fsp = fs.promises;
 const titleCache = new Map();
-function sessionTitle(file, st) {
+async function sessionTitle(file, st) {
   const hit = titleCache.get(file);
   if (hit && hit.size === st.size && hit.mtimeMs === st.mtimeMs) return hit;
   let custom = '';
@@ -281,8 +308,8 @@ function sessionTitle(file, st) {
   try {
     const len = Math.min(st.size, 512 * 1024);
     const buf = Buffer.alloc(len);
-    const fd = fs.openSync(file, 'r');
-    try { fs.readSync(fd, buf, 0, len, st.size - len); } finally { fs.closeSync(fd); }
+    const fh = await fsp.open(file, 'r');
+    try { await fh.read(buf, 0, len, st.size - len); } finally { await fh.close(); }
     for (const m of buf.toString('utf8').matchAll(/"(customTitle|aiTitle)"\s*:\s*"((?:[^"\\]|\\.)*)"/g)) {
       let v;
       try { v = JSON.parse(`"${m[2]}"`); } catch { continue; }
@@ -295,56 +322,174 @@ function sessionTitle(file, st) {
   return out;
 }
 /*
- * How the session's sub-agents ended, from its own transcript (next to their folder): Claude Code tells the session
- * <task-notification> … <tool-use-id>X</tool-use-id> … <status>completed | killed | failed</status>. A sub-agent stopped
- * part way (killed) never gets finished in its meta file, and would stay "at work" in the room for half an hour; the
- * sidebar reads the same notices. Read on from where the last look stopped (the first look: the last 8 MB).
- * → Map tool-use id → status
+ * How the session's sub-agents ran, from its own transcript (next to their folder), the way the sidebar reads it
+ * (main.js subagents). Read on from where the last look stopped (the first look: the last 8 MB).
+ *  - A launch in the background (Agent / Task, its result isAsync with the agentId) is a run of that sub-agent.
+ *  - SendMessage to a sub-agent that had finished starts another run of it: its result names the woken agent
+ *    (resumedAgentId), or the message was queued while no run of it was at work and it goes on by itself to take it.
+ *  - Claude Code tells the session how a run ended: <task-notification> … <tool-use-id>X</tool-use-id> … <status>completed
+ *    | killed | failed</status> (X: the call that started the run), or with only the <task-id> (the sub-agent) for a
+ *    run that went on by itself. The same notice is written several times (queued, taken, shown): a copy of an earlier
+ *    run's notice must not end the run after it. A sub-agent stopped part way (killed) never gets finished in its meta
+ *    file, and would stay "at work" in the room for half an hour.
+ * → { ends: call → { status, seq }, agents: agent id → its latest run { call, start, end, queued } }
  */
-const endCache = new Map(); // transcript → { pos, carry, ends }
-function subagentEnds(file) {
+const runCache = new Map(); // transcript → { pos, carry, seq, ends, calls, agents, pending, notes }
+const runReads = new Map(); // transcript → the read under way (asked twice at once: one read)
+function subagentRuns(file) {
+  if (runReads.has(file)) return runReads.get(file);
+  const p = readRuns(file).finally(() => runReads.delete(file));
+  runReads.set(file, p);
+  return p;
+}
+async function readRuns(file) {
   let st;
-  try { st = fs.statSync(file); } catch { return new Map(); }
-  let c = endCache.get(file);
-  if (!c || st.size < c.pos) { c = { pos: Math.max(0, st.size - 8 * 1024 * 1024), carry: '', ends: new Map() }; endCache.set(file, c); }
+  try { st = await fsp.stat(file); } catch { return null; }
+  let c = runCache.get(file);
+  if (!c || st.size < c.pos) {
+    c = { pos: Math.max(0, st.size - 8 * 1024 * 1024), carry: '', seq: 0, ends: new Map(), calls: new Map(), agents: new Map(), pending: new Map(), notes: new Set() };
+    runCache.set(file, c);
+  }
   if (st.size > c.pos) {
-    const fd = fs.openSync(file, 'r');
+    const fh = await fsp.open(file, 'r');
     try {
       const len = st.size - c.pos, buf = Buffer.alloc(len);
-      fs.readSync(fd, buf, 0, len, c.pos);
+      await fh.read(buf, 0, len, c.pos);
       c.pos = st.size;
       const text = c.carry + buf.toString('utf8');
       const cut = text.lastIndexOf('\n');
       c.carry = cut < 0 ? text : text.slice(cut + 1);
-      const done = cut < 0 ? '' : text.slice(0, cut);
-      if (done.includes('task-notification')) {
-        for (const m of done.matchAll(/<tool-use-id>([^<]+)<\/tool-use-id>[\s\S]{0,4000}?<status>([^<]+)<\/status>/g)) c.ends.set(m[1], m[2]);
-      }
-    } finally { fs.closeSync(fd); }
-    if (endCache.size > 200) endCache.delete(endCache.keys().next().value);
+      if (cut >= 0) for (const line of text.slice(0, cut).split('\n')) runLine(c, line);
+    } finally { await fh.close(); }
+    if (runCache.size > 200) runCache.delete(runCache.keys().next().value);
   }
-  return c.ends;
+  return c;
 }
-function subagents(dir, nowMs) {
+const capMap = (m, n) => { while (m.size > n) m.delete(m.keys().next().value); };
+function startRun(c, agentId, call, queued) {
+  c.calls.set(call, agentId);
+  c.agents.set(agentId, { call, start: ++c.seq, end: '', queued });
+  capMap(c.calls, 2000);
+  capMap(c.agents, 2000);
+}
+function runEnd(c, blk) {
+  const tu = /<tool-use-id>([^<]+)<\/tool-use-id>/.exec(blk);
+  const tk = /<task-id>([^<]+)<\/task-id>/.exec(blk);
+  const sm = /<status>([^<]+)<\/status>/.exec(blk);
+  const status = sm ? sm[1] : 'completed';
+  const seq = ++c.seq;
+  if (tu) {
+    const call = tu[1];
+    const e = c.ends.get(call);
+    if (e) e.status = status; else c.ends.set(call, { status, seq });
+    capMap(c.ends, 2000);
+    const aid = c.calls.get(call) || (tk ? tk[1] : '');
+    if (!aid) return;
+    const cur = c.agents.get(aid);
+    if (cur && cur.call === call) cur.end = status;
+    else if (!c.calls.has(call)) { // a run not seen starting (before what was read): the latest known, and over
+      c.calls.set(call, aid);
+      c.agents.set(aid, { call, start: seq, end: status, queued: false });
+    } // (else a copy of an earlier run's notice)
+    return;
+  }
+  if (!tk) return;
+  const key = crypto.createHash('sha1').update(blk).digest('base64');
+  if (c.notes.has(key)) return;
+  c.notes.add(key);
+  capMap(c.notes, 200);
+  const cur = c.agents.get(tk[1]);
+  if (!cur) c.agents.set(tk[1], { call: '', start: seq, end: status, queued: false });
+  else if (!cur.end) cur.end = status;
+}
+function runLine(c, line) {
+  if (!line) return;
+  if (line.includes('task-notification')) {
+    for (const part of line.split('<task-notification>').slice(1)) runEnd(c, part.split('</task-notification>')[0]);
+  }
+  const launch = line.includes('"tool_use"') && /"name":\s*"(?:Agent|Task|SendMessage)"/.test(line);
+  let result = false;
+  if (!launch && c.pending.size && line.includes('"tool_use_id"')) {
+    for (const m of line.matchAll(/"tool_use_id":\s*"([^"]+)"/g)) if (c.pending.has(m[1])) { result = true; break; }
+  }
+  if (!launch && !result) return;
+  let o;
+  try { o = JSON.parse(line); } catch { return; }
+  const content = o && !o.isSidechain && o.message && o.message.content;
+  if (!Array.isArray(content)) return;
+  if (o.type === 'assistant') {
+    for (const q of content) {
+      if (!q || q.type !== 'tool_use' || !q.id) continue;
+      if (q.name === 'Agent' || q.name === 'Task') c.pending.set(q.id, { to: '' });
+      else if (q.name === 'SendMessage' && q.input && q.input.to) c.pending.set(q.id, { to: String(q.input.to) });
+    }
+    capMap(c.pending, 200);
+  } else if (o.type === 'user') {
+    const r = o.toolUseResult || {};
+    for (const q of content) {
+      if (!q || q.type !== 'tool_result' || !c.pending.has(q.tool_use_id)) continue;
+      const p = c.pending.get(q.tool_use_id);
+      c.pending.delete(q.tool_use_id);
+      if (q.is_error) continue;
+      if (!p.to) { if (r.isAsync && r.agentId) startRun(c, String(r.agentId), q.tool_use_id, false); continue; }
+      const woke = r.resumedAgentId || r.revivedAgentId;
+      if (woke) { startRun(c, String(woke), q.tool_use_id, false); continue; }
+      // queued: a run of it at work takes the message; with none at work it goes on by itself to take it
+      const known = [...c.agents.keys()].reverse().find((a) => a === p.to || a.startsWith(p.to));
+      const aid = known || (/^a[0-9a-f]{16}$/.test(p.to) ? p.to : '');
+      const cur = aid && c.agents.get(aid);
+      if (aid && r.success !== false && (!cur || cur.end)) startRun(c, aid, q.tool_use_id, true);
+    }
+  }
+}
+/**
+ * How a sub-agent's latest run stands: { end } (end: its status, '' while it works), or null when nothing after the
+ * run its meta file names (first) is known: that run's own end decides, as before.
+ */
+function laterRun(c, agentId, first) {
+  const run = c && c.agents.get(agentId);
+  if (!run || (first && run.call === first)) return null;
+  // a message queued while the first run was still at work went to that run: its end, read after, is the latest
+  const e = first && c.ends.get(first);
+  if (run.queued && !run.end && e && e.seq > run.start) return null;
+  return run;
+}
+// sub-agent transcripts still for over 30 minutes (the room leaves them out): not looked at again for a minute, nor
+// while no new run of that sub-agent shows in its session (sub-agents of a long session pile up by the hundred)
+const stillSubs = new Map(); // meta file → { run, at }
+async function subagents(dir, nowMs) {
   let names;
-  try { names = fs.readdirSync(dir).filter((n) => /^agent-.+\.meta\.json$/.test(n)); } catch { return []; }
-  const list = [];
-  const ends = names.length ? subagentEnds(`${path.dirname(dir)}.jsonl`) : new Map();
-  for (const n of names) {
+  try { names = (await fsp.readdir(dir)).filter((n) => /^agent-.+\.meta\.json$/.test(n)); } catch { return []; }
+  const runs = names.length ? await subagentRuns(`${path.dirname(dir)}.jsonl`) : null;
+  const one = async (n) => {
+    const agentId = n.slice(6, -10);
     const meta = path.join(dir, n);
     const log = path.join(dir, n.replace(/\.meta\.json$/, '.jsonl'));
+    const run = (runs && runs.agents.get(agentId)) || null;
+    const still = stillSubs.get(meta);
+    if (still && still.run === run && nowMs - still.at < 60 * 1000) return null;
     let st;
-    try { st = fs.statSync(log); } catch { try { st = fs.statSync(meta); } catch { continue; } }
+    try { st = await fsp.stat(log); } catch { try { st = await fsp.stat(meta); } catch { return null; } }
     const ago = (nowMs - st.mtimeMs) / 1000;
-    if (ago > 30 * 60) continue;
+    if (ago > 30 * 60) {
+      stillSubs.set(meta, { run, at: nowMs });
+      capMap(stillSubs, 5000);
+      return null;
+    }
+    stillSubs.delete(meta);
     let m;
-    try { m = JSON.parse(fs.readFileSync(meta, 'utf8')); } catch { continue; }
-    const end = ends.get(String(m.toolUseId ?? '')); // (how it ended, when the session was told)
-    const finished = Boolean(m.finished) || Boolean(end), stopped = Boolean(end) && end !== 'completed';
-    if (finished && ago > 15 * 60) continue;
+    try { m = JSON.parse(await fsp.readFile(meta, 'utf8')); } catch { return null; }
+    const first = String(m.toolUseId ?? '');
+    // the latest run decides: one set to work again (SendMessage) after it finished is at work, as in the sidebar
+    const later = laterRun(runs, agentId, first);
+    const own = runs && runs.agents.get(agentId);
+    const end = later ? later.end : (own && own.call === first && own.end) || runs?.ends.get(first)?.status || '';
+    const finished = later ? Boolean(later.end) : Boolean(m.finished) || Boolean(end), stopped = Boolean(end) && end !== 'completed';
+    if (finished && ago > 15 * 60) return null;
     // look: the call that launched it, which the sidebar picks the same sub-agent's minion by
-    list.push({ id: n.slice(6, -10), look: String(m.toolUseId ?? ''), type: m.agentType ?? 'general-purpose', description: String(m.description ?? ''), finished, stopped, ago: Math.max(0, Math.round(ago)), at: stamp(new Date(st.mtimeMs)) });
-  }
+    return { id: agentId, look: first, type: m.agentType ?? 'general-purpose', description: String(m.description ?? ''), finished, stopped, ago: Math.max(0, Math.round(ago)), at: stamp(new Date(st.mtimeMs)) };
+  };
+  const list = (await Promise.all(names.map(one))).filter(Boolean);
   list.sort((a, b) => b.ago - a.ago);
   return list;
 }
@@ -352,31 +497,32 @@ function subagents(dir, nowMs) {
 let codexCrew = () => [];
 function setCodexCrew(fn) { codexCrew = typeof fn === 'function' ? fn : () => []; }
 
-function crew(proj) {
+async function crew(proj) {
   const fold = (s) => (IS_WIN ? s.toLowerCase() : s);
   const want = fold(proj.root.replace(/[^A-Za-z0-9]/g, '-'));
   const nowMs = Date.now();
-  const out = [];
   let dirs = [];
   try {
-    dirs = fs.readdirSync(PROJECTS_DIR, { withFileTypes: true })
+    dirs = (await fsp.readdir(PROJECTS_DIR, { withFileTypes: true }))
       .filter((d) => d.isDirectory() && (fold(d.name) === want || fold(d.name).startsWith(want + '-')))
       .map((d) => path.join(PROJECTS_DIR, d.name));
   } catch { /* no Claude transcripts: Codex's may still be there */ }
-  for (const dir of dirs) {
+  const session = async (dir, name) => {
+    const file = path.join(dir, name);
+    let st;
+    try { st = await fsp.stat(file); } catch { return null; }
+    const ago = (nowMs - st.mtimeMs) / 1000;
+    if (ago > 6 * 3600) return null;
+    const id = name.slice(0, -'.jsonl'.length);
+    const t = await sessionTitle(file, st);
+    return { id, agent: 'claude', title: t.title, named: t.named, ago: Math.max(0, Math.round(ago)), agents: await subagents(path.join(dir, id, 'subagents'), nowMs) };
+  };
+  const per = await Promise.all(dirs.map(async (dir) => {
     let files;
-    try { files = fs.readdirSync(dir).filter((n) => n.endsWith('.jsonl')); } catch { continue; }
-    for (const name of files) {
-      const file = path.join(dir, name);
-      let st;
-      try { st = fs.statSync(file); } catch { continue; }
-      const ago = (nowMs - st.mtimeMs) / 1000;
-      if (ago > 6 * 3600) continue;
-      const id = name.slice(0, -'.jsonl'.length);
-      const t = sessionTitle(file, st);
-      out.push({ id, agent: 'claude', title: t.title, named: t.named, ago: Math.max(0, Math.round(ago)), agents: subagents(path.join(dir, id, 'subagents'), nowMs) });
-    }
-  }
+    try { files = (await fsp.readdir(dir)).filter((n) => n.endsWith('.jsonl')); } catch { return []; }
+    return (await Promise.all(files.map((name) => session(dir, name)))).filter(Boolean);
+  }));
+  const out = per.flat();
   // Codex sessions in the same folder (their sub-agents are not read here)
   try {
     for (const s of codexCrew(proj.root, 6 * 3600 * 1000)) {
@@ -385,6 +531,18 @@ function crew(proj) {
   } catch { /* the room goes on with Claude's */ }
   out.sort((a, b) => a.ago - b.ago);
   return out;
+}
+// One look serves every page that asks within 4 seconds (the 진행도 window and a browser tab poll the same folder
+// every 5); a look under way is shared too
+const crewShared = new Map(); // project key → { p, at }
+function crewFor(proj) {
+  const hit = crewShared.get(proj.key);
+  if (hit && (!hit.at || Date.now() - hit.at < 4000)) return hit.p;
+  const entry = { p: null, at: 0 };
+  entry.p = crew(proj).finally(() => { entry.at = Date.now(); });
+  crewShared.set(proj.key, entry);
+  capMap(crewShared, 50);
+  return entry.p;
 }
 
 /* ---------- what the page sends back ---------- */
@@ -504,9 +662,34 @@ function readBody(req) {
 }
 
 /* ---------- HTTP ---------- */
-function send(res, code, body = '', type = 'text/plain; charset=utf-8') {
-  res.writeHead(code, { 'Content-Type': type, 'Cache-Control': 'no-store' });
+function send(res, code, body = '', type = 'text/plain; charset=utf-8', headers = {}) {
+  res.writeHead(code, { 'Content-Type': type, 'Cache-Control': 'no-store', ...headers });
   res.end(body);
+}
+
+/*
+ * The page's policy. The record it shows may come with a repository someone else wrote: whatever of it lands in the
+ * page's HTML can't run as script (only this server's files and the page's own inline scripts, by their hashes, worked
+ * out from the page as served), can't send anything to another site, and no frame but MinsuTerm's own window (a
+ * file:// page) may hold the page (a page opened in a browser is not framed and still works).
+ */
+function pageCsp(html) {
+  const hashes = [];
+  for (const m of html.matchAll(/<script(?![^>]*\bsrc\s*=)[^>]*>([\s\S]*?)<\/script>/gi)) {
+    // (the browser hashes the text as parsed: line breaks become \n)
+    hashes.push(`'sha256-${crypto.createHash('sha256').update(m[1].replace(/\r\n?/g, '\n'), 'utf8').digest('base64')}'`);
+  }
+  return [
+    "default-src 'self'",
+    ["script-src 'self'", ...hashes].join(' '),
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data:",
+    "connect-src 'self'",
+    "object-src 'none'",
+    "base-uri 'none'",
+    "form-action 'none'",
+    'frame-ancestors file:',
+  ].join('; ');
 }
 
 let server = null;
@@ -521,12 +704,15 @@ async function handle(req, res) {
     const url = new URL(req.url, `http://${HOST}:${serverPort}`);
     if (req.method === 'GET') {
       switch (url.pathname) {
-        case '/': return send(res, 200, fs.readFileSync(PAGE), 'text/html; charset=utf-8'); // read every time: an updated page shows on reload
+        case '/': { // read every time: an updated page shows on reload
+          const html = fs.readFileSync(PAGE, 'utf8');
+          return send(res, 200, html, 'text/html; charset=utf-8', { 'Content-Security-Policy': pageCsp(html) });
+        }
         case '/data': return send(res, 200, JSON.stringify(readData(projectFor(url).root)), JSON_TYPE);
         case '/projects': return send(res, 200, JSON.stringify(listProjects()), JSON_TYPE);
         case '/trash': return send(res, 200, JSON.stringify(trashEntries()), JSON_TYPE);
         case '/events': return subscribe(projectFor(url), req, res);
-        case '/crew': return send(res, 200, JSON.stringify(crew(projectFor(url))), JSON_TYPE);
+        case '/crew': return send(res, 200, JSON.stringify(await crewFor(projectFor(url))), JSON_TYPE);
         case '/favicon.ico': return send(res, 204);
         // shared with the app window (one source for both): the sidebar's minions, which the room draws its sub-agents
         // as, and the progress bar styles and the agent characters' outfits picked in 꾸미기 → 진행도

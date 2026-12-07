@@ -836,7 +836,8 @@
     apply(fromHash());
   });
   window.addEventListener('message', (e) => {
-    if (window.parent === window || e.source !== window.parent) return;
+    // (MinsuTerm's window is a file:// page: a page of any other origin is not listened to)
+    if (window.parent === window || e.source !== window.parent || e.origin !== 'file://') return;
     if (e.data && typeof e.data === 'object' && e.data.type === 'minsuterm-theme') apply(e.data);
   });
 })();
@@ -1223,14 +1224,19 @@
   // 부모 창(MinsuTerm)에는 상태 몇 가지만 보낸다: 처음 불러오기를 마쳤는지(ready), 됐는지(ok),
   // 실시간 연결(live), 기록이 비었는지(empty). 기록 내용은 보내지 않는다
   const hostState = { ready: false, ok: false, live: false, empty: true };
+  // MinsuTerm holds the page in a file:// window (the server also refuses any other frame: frame-ancestors). Messages go
+  // to that origin only, and none go out when the page sits anywhere else
+  const HOST_ORIGIN = (() => {
+    try { const a = location.ancestorOrigins; return a && a.length === 1 && a[0] === 'file://' ? 'file://' : ''; } catch { return ''; }
+  })();
   function tellHost(patch) {
-    if (!EMBED || window.parent === window) return;
+    if (!EMBED || window.parent === window || !HOST_ORIGIN) return;
     let changed = false;
     for (const [k, v] of Object.entries(patch)) {
       if (hostState[k] !== v) { hostState[k] = v; changed = true; }
     }
     if (!changed) return;
-    try { window.parent.postMessage({ type: 'minsuterm-progress', ...hostState }, '*'); } catch { /* 부모에 못 보내도 화면은 그대로 */ }
+    try { window.parent.postMessage({ type: 'minsuterm-progress', ...hostState }, HOST_ORIGIN); } catch { /* 부모에 못 보내도 화면은 그대로 */ }
   }
   const isEmpty = (d) => !d.items.length && !d.notices.length && !d.requests.length && !d.sleep && !d.log.some((day) => day.items.length);
 
@@ -1310,8 +1316,20 @@
     await load(true);
     if (t !== token) return;
     connect();
-    crewTimer = setInterval(() => pollCrew(true), 5000);
+    startCrewPoll();
   }
+
+  // The room's crew is asked for every 5 seconds while the page can be seen (each look reads the folder's session
+  // files); hidden (a minimised window, a tab in the back), it waits, and asks at once when it shows again
+  function startCrewPoll() {
+    clearInterval(crewTimer);
+    crewTimer = setInterval(() => { if (!document.hidden) pollCrew(true); }, 5000);
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden || !scope || !data) return;
+    pollCrew(true);
+    startCrewPoll();
+  });
 
   function connect() {
     const t = token;
@@ -1389,8 +1407,15 @@
     } catch { /* 다음 차례에 다시 읽는다 */ }
   }
 
+  // An item's number is a whole number. The record may come with a repository someone else wrote, so an item whose
+  // id is anything else is left out (its id goes into the page's HTML and the server finds items by number)
+  const itemId = (v) => {
+    const n = typeof v === 'number' ? v : typeof v === 'string' && /^\s*\d{1,15}\s*$/.test(v) ? Number(v) : NaN;
+    return Number.isSafeInteger(n) ? n : null;
+  };
   function normalize(d) {
     for (const k of ['items', 'log', 'notices', 'requests']) if (!Array.isArray(d[k])) d[k] = [];
+    d.items = d.items.filter((i) => i && typeof i === 'object' && (i.id = itemId(i.id)) !== null);
     for (const i of d.items) if (!Array.isArray(i.notes)) i.notes = [];
     for (const day of d.log) if (!Array.isArray(day.items)) day.items = [];
     d.batch = d.batch ?? '';
@@ -1722,21 +1747,21 @@
     if (!i.wait && !(opinion && opinionOpen.has(i.id))) return '';
     const ph = opinion ? '다시 할지, 그만둘지, 더 기다릴지 적어 주십시오 · Ctrl+Enter로 보내기' : '이 항목에 답하기 · Ctrl+Enter로 보내기';
     const label = opinion ? T(`${D(`#${i.id}`)}에 의견 보내기`) : T(`${D(`#${i.id}`)}에 답하기`);
-    return `<div class="answer"><textarea class="ans-text no-i18n" data-id="${i.id}" rows="1" maxlength="2000" placeholder="${esc(T(ph))}" aria-label="${esc(label)}">${esc(answerDrafts.get(i.id) ?? '')}</textarea>
-      <button class="btn small" type="button" data-act="answer" data-id="${i.id}">${opinion ? '보내기' : '답하기'}</button></div>`;
+    return `<div class="answer"><textarea class="ans-text no-i18n" data-id="${esc(i.id)}" rows="1" maxlength="2000" placeholder="${esc(T(ph))}" aria-label="${esc(label)}">${esc(answerDrafts.get(i.id) ?? '')}</textarea>
+      <button class="btn small" type="button" data-act="answer" data-id="${esc(i.id)}">${opinion ? '보내기' : '답하기'}</button></div>`;
   }
 
   function itemHTML(i, g) {
     const flash = flashIds.has(i.id) ? ' flash' : '';
-    const title = `${whoHTML(i)}<span class="num">#${i.id}</span><span class="item-title no-i18n">${esc(i.title)}</span>${tagsHTML(i)}`;
+    const title = `${whoHTML(i)}<span class="num">#${esc(i.id)}</span><span class="item-title no-i18n">${esc(i.title)}</span>${tagsHTML(i)}`;
     const detail = i.detail ? `<span class="item-detail no-i18n">${esc(i.detail)}</span>` : '';
     if (g === 'now' || g === 'agent') {
       const open = openItems.has(i.id) || notesMatch(i);
       const notes = i.notes.length
         ? `<ol>${i.notes.slice().reverse().map((n) => noteHTML(n)).join('')}</ol>`
         : '<p class="muted">아직 진행 메모가 없습니다</p>';
-      return `<li class="item${open ? ' open' : ''}${flash}" data-id="${i.id}">
-        <button class="item-head" type="button" data-act="toggle" data-id="${i.id}" aria-expanded="${open}">
+      return `<li class="item${open ? ' open' : ''}${flash}" data-id="${esc(i.id)}">
+        <button class="item-head" type="button" data-act="toggle" data-id="${esc(i.id)}" aria-expanded="${open}">
           <span class="chev" aria-hidden="true">›</span><span class="item-main">${title}${detail}</span>
           ${i.notes.length ? `<span class="prog">진행 ${i.notes.length}</span>` : ''}
         </button>
@@ -1746,13 +1771,13 @@
     const mine = i.wait || g === 'hold' ? i.notes.filter((n) => n.by === 'user') : [];
     const sent = mine.length ? `<div class="notes"><ol>${mine.slice().reverse().map((n) => noteHTML(n, g === 'hold' && !i.wait)).join('')}</ol></div>` : '';
     if (g === 'next') {
-      return `<li class="item${flash}" data-id="${i.id}"><div class="item-row">
+      return `<li class="item${flash}" data-id="${esc(i.id)}"><div class="item-row">
         <span class="item-main">${title}${detail}</span>
-        <button class="btn small" type="button" data-act="bump" data-id="${i.id}">먼저 해 주십시오</button></div>${sent}${answerHTML(i)}</li>`;
+        <button class="btn small" type="button" data-act="bump" data-id="${esc(i.id)}">먼저 해 주십시오</button></div>${sent}${answerHTML(i)}</li>`;
     }
     const op = opinionOpen.has(i.id);
-    const opBtn = i.wait ? '' : `<button class="btn small" type="button" data-act="opinion" data-id="${i.id}" aria-expanded="${op}">${op ? '닫기' : '의견 보내기'}</button>`;
-    return `<li class="item hold${flash}" data-id="${i.id}"><div class="item-row"><span class="item-main">${whoHTML(i)}<span class="num">#${i.id}</span><span class="item-title no-i18n">${esc(i.title)}</span>${tagsHTML(i)}</span>${opBtn}</div>${sent}${answerHTML(i)}</li>`;
+    const opBtn = i.wait ? '' : `<button class="btn small" type="button" data-act="opinion" data-id="${esc(i.id)}" aria-expanded="${op}">${op ? '닫기' : '의견 보내기'}</button>`;
+    return `<li class="item hold${flash}" data-id="${esc(i.id)}"><div class="item-row"><span class="item-main">${whoHTML(i)}<span class="num">#${esc(i.id)}</span><span class="item-title no-i18n">${esc(i.title)}</span>${tagsHTML(i)}</span>${opBtn}</div>${sent}${answerHTML(i)}</li>`;
   }
 
   // 답을 쓰는 동안에는 목록을 다시 그리지 않는다 (쓰던 글의 커서와 한글 조합이 끊긴다). 칸을 떠나면 그린다
@@ -2150,7 +2175,7 @@
   function whoHTML(i) {
     if (!manyAgents()) return '';
     const o = itemOwner(i);
-    return `<span class="who no-i18n${o.gone ? ' gone' : ''}${whoOpen === i.id ? ' on' : ''}" role="button" tabindex="0" data-act="who" data-id="${i.id}" aria-label="${esc(T(`맡은 에이전트: ${D(o.name)}`))}">${agentIcon(o.kind)}${o.badge ? `<span class="who-n">${o.badge}</span>` : ''}</span>`;
+    return `<span class="who no-i18n${o.gone ? ' gone' : ''}${whoOpen === i.id ? ' on' : ''}" role="button" tabindex="0" data-act="who" data-id="${esc(i.id)}" aria-label="${esc(T(`맡은 에이전트: ${D(o.name)}`))}">${agentIcon(o.kind)}${o.badge ? `<span class="who-n">${o.badge}</span>` : ''}</span>`;
   }
   // 아이콘을 누르면 그 아래에 이름과 역할이 뜨고, 다시 누르거나 다른 곳을 누르면(또는 Esc, 스크롤) 닫힌다
   function toggleWho(el, id) {
@@ -2585,7 +2610,7 @@
   // ---------- minsuterm: 방 캐릭터 메뉴: 이름 바꾸기, 방에서 내쫓기 ----------
   // 세션 캐릭터(메인 에이전트와 다른 세션)를 우클릭하면 뜬다. 세션을 끝내고 이름을 바꾸는 일은 부모 창(MinsuTerm)이
   // 한다: 페이지는 세션 id만 보내고, MinsuTerm이 그 세션이 열린 탭을 직접 찾는다
-  const HOST = EMBED && window.parent !== window;
+  const HOST = EMBED && window.parent !== window && Boolean(HOST_ORIGIN);
   let hostSeq = 0;
   const hostWaits = new Map();
   function askHost(msg, ms = 2500) {
@@ -2594,11 +2619,11 @@
     return new Promise((resolve) => {
       const t = setTimeout(() => { hostWaits.delete(req); resolve(null); }, ms);
       hostWaits.set(req, (v) => { clearTimeout(t); hostWaits.delete(req); resolve(v); });
-      try { window.parent.postMessage({ type: 'minsuterm-room', req, ...msg }, '*'); } catch { hostWaits.get(req)?.(null); }
+      try { window.parent.postMessage({ type: 'minsuterm-room', req, ...msg }, HOST_ORIGIN); } catch { hostWaits.get(req)?.(null); }
     });
   }
   window.addEventListener('message', (e) => {
-    if (!HOST || e.source !== window.parent) return;
+    if (!HOST || e.source !== window.parent || e.origin !== HOST_ORIGIN) return;
     const d = e.data;
     if (d && typeof d === 'object' && d.type === 'minsuterm-room') hostWaits.get(d.req)?.(d);
   });
@@ -2996,7 +3021,7 @@
         const list = work(sleepFor).filter((i) => i.group === g);
         if (!list.length) return '';
         return `<fieldset><legend>${LABEL[g]}</legend>${list.map((i) => `<label class="check-row">
-            <input type="checkbox" value="${i.id}"${chosen.has(i.id) ? ' checked' : ''}><span class="no-i18n"><span class="num">#${i.id}</span>${esc(i.title)}</span></label>`).join('')}</fieldset>`;
+            <input type="checkbox" value="${esc(i.id)}"${chosen.has(i.id) ? ' checked' : ''}><span class="no-i18n"><span class="num">#${esc(i.id)}</span>${esc(i.title)}</span></label>`).join('')}</fieldset>`;
       }).join('');
       $('sleepList').innerHTML = blocks || '<p class="muted">마칠 작업이 없습니다. 보내면 바로 정리하고 잠듭니다.</p>';
     }
